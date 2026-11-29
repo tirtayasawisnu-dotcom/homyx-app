@@ -1,0 +1,6 @@
+{
+  "name": "Fieldnote",
+  "description": "A personal cloud workspace for notes and tasks powered by Firebase Authentication and Cloud Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1204 @@
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  addDoc,
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import {
+  Check,
+  ExternalLink,
+  Eye,
+  FileCheck2,
+  FileText,
+  Loader2,
+  Paperclip,
+  Printer,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { db } from '../firebase';
+import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import { type AdminAuditActor } from '../services/auditService';
+import { approveSuratWithNumber } from '../services/perumahanService';
+import type {
+  PengajuanSurat,
+  Perumahan,
+  TemplateSurat,
+  UserRole,
+  WargaDirectoryUser,
+  WargaPrivatePii,
+} from '../types/guyub';
+import {
+  getOptimizedCloudinaryUrl,
+  isPdfDocumentUrl,
+  uploadToCloudinary,
+} from '../utils/cloudinaryUploader';
+import { formatDateId } from '../utils/imageCompressor';
+import { mergeTemplateRedaksi } from '../utils/suratTemplateUtils';
+
+interface TabSuratProps {
+  perumahan: Perumahan;
+  userUid: string;
+  userEmail?: string;
+  role: UserRole;
+  currentWarga: WargaDirectoryUser | null;
+  currentPii?: WargaPrivatePii | null;
+  piiMap?: Record<string, WargaPrivatePii>;
+  wargaList?: WargaDirectoryUser[];
+  suratList: PengajuanSurat[];
+}
+
+const ALLOWED_SURAT_MIMES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+];
+
+export function TabSurat({
+  perumahan,
+  userUid,
+  userEmail,
+  role,
+  currentWarga,
+  currentPii,
+  piiMap = {},
+  wargaList = [],
+  suratList,
+}: TabSuratProps) {
+  const isPimpinan = role === 'ketua_rt' || role === 'sekretaris' || role === 'pengurus';
+  const isPengurus = isPimpinan || role === 'bendahara';
+  const auditActor: AdminAuditActor | undefined = isPengurus
+    ? { uid: userUid, nama: currentWarga?.nama || 'Pengurus', email: userEmail, role }
+    : undefined;
+
+  // Real-time subscription to template_surat isolated by perumahan.id
+  const [templates, setTemplates] = useState<TemplateSurat[]>([]);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, 'template_surat'),
+      where('perumahan_id', '==', perumahan.id)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<TemplateSurat, 'id'>) }))
+          .sort((a, b) => {
+            const ta = a.created_at?.toMillis?.() || 0;
+            const tb = b.created_at?.toMillis?.() || 0;
+            return tb - ta;
+          });
+        setTemplates(list);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'template_surat');
+      }
+    );
+    return () => unsub();
+  }, [perumahan.id]);
+
+  const activeTemplates = useMemo(
+    () => templates.filter((t) => t.aktif),
+    [templates]
+  );
+
+  // Merge active templates from template_surat with default fallback options
+  const jenisOptions = useMemo(() => {
+    const activeNames = activeTemplates.map((t) => t.nama_jenis_surat);
+    const fallback = perumahan.pengaturan_surat?.jenis_surat_tersedia || [
+      'Surat Pengantar KTP / KK',
+      'Surat Keterangan Domisili',
+    ];
+    const combined = [...activeNames];
+    for (const item of fallback) {
+      if (!combined.some((c) => c.toLowerCase() === item.toLowerCase())) {
+        combined.push(item);
+      }
+    }
+    return combined.length > 0 ? combined : ['Surat Pengantar KTP / KK'];
+  }, [activeTemplates, perumahan.pengaturan_surat?.jenis_surat_tersedia]);
+
+  const [jenisSurat, setJenisSurat] = useState(jenisOptions[0] || 'Surat Pengantar KTP / KK');
+
+  // Keep selected jenisSurat synchronized when activeTemplates load
+  useEffect(() => {
+    if (jenisOptions.length > 0 && !jenisOptions.includes(jenisSurat)) {
+      setJenisSurat(jenisOptions[0]);
+    }
+  }, [jenisOptions, jenisSurat]);
+
+  const selectedTemplate = useMemo(
+    () =>
+      activeTemplates.find(
+        (t) => t.nama_jenis_surat.toLowerCase() === jenisSurat.toLowerCase()
+      ) || null,
+    [activeTemplates, jenisSurat]
+  );
+
+  // Biodata fields for template variable substitution ({NIK}, {NO_KK}, {TTL}, {AGAMA}, {PEKERJAAN})
+  const [nikInput, setNikInput] = useState(currentPii?.nik || '');
+  const [noKkInput, setNoKkInput] = useState(currentPii?.no_kk || currentWarga?.no_kk || '');
+  const [ttlInput, setTtlInput] = useState('');
+  const [agamaInput, setAgamaInput] = useState('Islam');
+  const [pekerjaanInput, setPekerjaanInput] = useState('Wiraswasta / Karyawan');
+  const [keperluan, setKeperluan] = useState('');
+  const [keteranganLampiran, setKeteranganLampiran] = useState('');
+  const [fileLampiran, setFileLampiran] = useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const [uploadedLampiranUrl, setUploadedLampiranUrl] = useState<string>('');
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [previewSurat, setPreviewSurat] = useState<PengajuanSurat | null>(null);
+  const [selectedLampiran, setSelectedLampiran] = useState<PengajuanSurat | null>(null);
+  const [isUploadingModalDoc, setIsUploadingModalDoc] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (currentPii?.nik && !nikInput) {
+      setNikInput(currentPii.nik);
+    }
+    if ((currentPii?.no_kk || currentWarga?.no_kk) && !noKkInput) {
+      setNoKkInput(currentPii?.no_kk || currentWarga?.no_kk || '');
+    }
+  }, [currentPii, currentWarga, nikInput, noKkInput]);
+
+  useEffect(() => {
+    if (!fileLampiran) {
+      setLocalPreviewUrl(null);
+      return;
+    }
+    const objUrl = URL.createObjectURL(fileLampiran);
+    setLocalPreviewUrl(objUrl);
+    return () => URL.revokeObjectURL(objUrl);
+  }, [fileLampiran]);
+
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0];
+    if (!selected) return;
+
+    const isPdf =
+      selected.type === 'application/pdf' || selected.name.toLowerCase().endsWith('.pdf');
+    const isAllowedImage = ALLOWED_SURAT_MIMES.includes(selected.type);
+
+    if (!isPdf && !isAllowedImage) {
+      setFeedback('Format file harus berupa Gambar (JPEG, PNG, WEBP) atau Dokumen PDF.');
+      return;
+    }
+
+    if (selected.size > 10 * 1024 * 1024) {
+      setFeedback('Ukuran file maksimal 10 MB.');
+      return;
+    }
+
+    setFileLampiran(selected);
+    setFeedback(null);
+    setIsUploadingFile(true);
+    setUploadProgress(
+      isPdf
+        ? 'Mengunggah dokumen PDF ke Cloudinary (guyubyuk/surat)...'
+        : 'Mengompresi gambar (maks 1080px) & mengunggah ke Cloudinary (guyubyuk/surat)...'
+    );
+
+    try {
+      const secureUrl = await uploadToCloudinary(selected, 'guyubyuk/surat');
+      setUploadedLampiranUrl(secureUrl);
+      if (!keteranganLampiran.trim()) {
+        setKeteranganLampiran(
+          selectedTemplate?.syarat_lampiran_wajib
+            ? `${selectedTemplate.syarat_lampiran_wajib} (${selected.name})`
+            : selected.name
+        );
+      }
+      setUploadProgress('Lampiran berhasil diunggah ke Cloudinary & siap dikirim.');
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'Gagal mengunggah lampiran surat ke Cloudinary.'
+      );
+      setUploadProgress(null);
+    } finally {
+      setIsUploadingFile(false);
+    }
+  };
+
+  const handleClearAttachment = () => {
+    setFileLampiran(null);
+    setUploadedLampiranUrl('');
+    setUploadProgress(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleRequestSurat = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!keperluan.trim() || isUploadingFile) return;
+    setIsSubmitting(true);
+    setFeedback(null);
+
+    try {
+      let lampiranUrl = uploadedLampiranUrl;
+      if (!lampiranUrl && fileLampiran) {
+        const isPdf =
+          fileLampiran.type === 'application/pdf' ||
+          fileLampiran.name.toLowerCase().endsWith('.pdf');
+        setUploadProgress(
+          isPdf
+            ? 'Mengunggah dokumen PDF ke Cloudinary (guyubyuk/surat)...'
+            : 'Mengompresi gambar (maks 1080px) & mengunggah ke Cloudinary (guyubyuk/surat)...'
+        );
+        lampiranUrl = await uploadToCloudinary(fileLampiran, 'guyubyuk/surat');
+      }
+
+      const payload: Record<string, unknown> = {
+        pemohon_uid: userUid,
+        pemohon_nama: currentWarga?.nama || (isPengurus ? 'Pengurus' : 'Warga'),
+        no_rumah: currentWarga?.no_rumah || '-',
+        jenis_surat: jenisSurat.slice(0, 160),
+        keperluan: keperluan.trim().slice(0, 500),
+        status: 'menunggu',
+        created_at: serverTimestamp(),
+      };
+
+      if (selectedTemplate) {
+        payload.template_id = selectedTemplate.id;
+      }
+      if (nikInput.trim()) {
+        payload.nik = nikInput.trim().slice(0, 32);
+      }
+      if (noKkInput.trim()) {
+        payload.no_kk = noKkInput.trim().slice(0, 32);
+      }
+      if (ttlInput.trim()) {
+        payload.ttl = ttlInput.trim().slice(0, 120);
+      }
+      if (agamaInput.trim()) {
+        payload.agama = agamaInput.trim().slice(0, 64);
+      }
+      if (pekerjaanInput.trim()) {
+        payload.pekerjaan = pekerjaanInput.trim().slice(0, 120);
+      }
+
+      if (lampiranUrl) {
+        payload.lampiran_url = lampiranUrl;
+      }
+      if (keteranganLampiran.trim()) {
+        payload.keterangan_lampiran = keteranganLampiran.trim().slice(0, 200);
+      } else if (fileLampiran) {
+        payload.keterangan_lampiran = fileLampiran.name.slice(0, 200);
+      }
+
+      await addDoc(collection(db, 'perumahan', perumahan.id, 'pengajuan_surat'), payload);
+
+      setKeperluan('');
+      setKeteranganLampiran('');
+      handleClearAttachment();
+      setFeedback(
+        'Pengajuan surat dan lampiran dokumen berhasil dikirim. Menunggu persetujuan Ketua RT / Sekretaris.'
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `perumahan/${perumahan.id}/pengajuan_surat`);
+    } finally {
+      setIsSubmitting(false);
+      setUploadProgress(null);
+    }
+  };
+
+  const handlePengurusUploadLampiranOnModal = async (
+    surat: PengajuanSurat,
+    file: File
+  ) => {
+    if (!isPimpinan) return;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    const isAllowedImage = ALLOWED_SURAT_MIMES.includes(file.type);
+    if (!isPdf && !isAllowedImage) {
+      setFeedback('Format file harus berupa Gambar (JPEG, PNG, WEBP) atau Dokumen PDF.');
+      return;
+    }
+
+    setIsUploadingModalDoc(true);
+    setFeedback(null);
+    try {
+      const secureUrl = await uploadToCloudinary(file, 'guyubyuk/surat');
+      if (surat.status === 'menunggu') {
+        await updateDoc(doc(db, 'perumahan', perumahan.id, 'pengajuan_surat', surat.id), {
+          lampiran_url: secureUrl,
+          keterangan_lampiran: file.name.slice(0, 200),
+          status: 'menunggu',
+        });
+      }
+      setSelectedLampiran((prev) =>
+        prev && prev.id === surat.id
+          ? { ...prev, lampiran_url: secureUrl, keterangan_lampiran: file.name }
+          : prev
+      );
+      setFeedback('Lampiran surat berhasil diunggah ke Cloudinary & diperbarui.');
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'Gagal mengunggah lampiran surat ke Cloudinary.'
+      );
+    } finally {
+      setIsUploadingModalDoc(false);
+    }
+  };
+
+  const findMatchingTemplate = (surat: PengajuanSurat): TemplateSurat | null => {
+    if (surat.template_id) {
+      const byId = templates.find((t) => t.id === surat.template_id);
+      if (byId) return byId;
+    }
+    return (
+      templates.find(
+        (t) => t.nama_jenis_surat.toLowerCase() === surat.jenis_surat.toLowerCase()
+      ) || null
+    );
+  };
+
+  const handleDecision = async (surat: PengajuanSurat, decision: 'disetujui' | 'ditolak') => {
+    setFeedback(null);
+    try {
+      const matchedTpl = findMatchingTemplate(surat);
+      const no = await approveSuratWithNumber(
+        perumahan.id,
+        surat,
+        decision,
+        currentWarga?.nama || 'Ketua RT',
+        '',
+        auditActor,
+        matchedTpl?.format_nomor_khusus
+      );
+      setFeedback(
+        decision === 'disetujui'
+          ? `Surat disetujui dengan nomor resmi: ${no}`
+          : 'Pengajuan surat ditolak.'
+      );
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Gagal memproses surat.');
+    }
+  };
+
+  const visibleSurat =
+    isPimpinan || role === 'bendahara'
+      ? suratList
+      : suratList.filter((s) => s.pemohon_uid === userUid);
+
+  const isCurrentFilePdf =
+    Boolean(
+      fileLampiran &&
+        (fileLampiran.type === 'application/pdf' ||
+          fileLampiran.name.toLowerCase().endsWith('.pdf'))
+    ) || isPdfDocumentUrl(uploadedLampiranUrl, keteranganLampiran);
+
+  const activePreviewUrl = uploadedLampiranUrl || localPreviewUrl;
+
+  // Compute merged template text for previewSurat
+  const previewRenderedBody = useMemo(() => {
+    if (!previewSurat) return null;
+    const matchedTpl = findMatchingTemplate(previewSurat);
+    if (!matchedTpl) return null;
+
+    const applicantPii =
+      piiMap[previewSurat.pemohon_uid] ||
+      (previewSurat.pemohon_uid === userUid ? currentPii : undefined);
+    const applicantDir = wargaList.find((w) => w.uid === previewSurat.pemohon_uid);
+
+    const resolvedNik = previewSurat.nik || applicantPii?.nik || '-';
+    const resolvedNoKk =
+      previewSurat.no_kk || applicantPii?.no_kk || applicantDir?.no_kk || '-';
+    const resolvedBlok = previewSurat.no_rumah || applicantDir?.no_rumah || '-';
+    const resolvedTtl = previewSurat.ttl || '-';
+    const resolvedAgama = previewSurat.agama || '-';
+    const resolvedPekerjaan = previewSurat.pekerjaan || '-';
+    const resolvedTanggal = formatDateId(previewSurat.approved_at || new Date());
+
+    return mergeTemplateRedaksi(matchedTpl.redaksi_isi_surat, {
+      nama_warga: previewSurat.pemohon_nama,
+      nik: resolvedNik,
+      no_kk: resolvedNoKk,
+      blok_rumah: resolvedBlok,
+      ttl: resolvedTtl,
+      agama: resolvedAgama,
+      pekerjaan: resolvedPekerjaan,
+      keperluan: previewSurat.keperluan,
+      tanggal_surat: resolvedTanggal,
+    });
+  }, [previewSurat, templates, piiMap, currentPii, userUid, wargaList]);
+
+  return (
+    <div className="space-y-6">
+      <div className="no-print">
+        <h2 className="text-xl font-semibold text-slate-900">Surat-Menyurat & Cetak PDF A4</h2>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Terintegrasi langsung dengan <strong>Template surat perumahan</strong> ({activeTemplates.length} template baku aktif), penomoran atomik Firestore, dan lampiran Cloudinary.
+        </p>
+      </div>
+
+      {feedback && (
+        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900 no-print">
+          {feedback}
+        </div>
+      )}
+
+      {/* Request / Create Letter Form (Pengurus & Warga) */}
+      <form
+        onSubmit={handleRequestSurat}
+        className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 no-print"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 className="text-sm font-semibold text-slate-900">
+            {isPengurus ? 'Buat / Ajukan Surat & Dokumen Lingkungan' : 'Ajukan Surat Pengantar Baru'}
+          </h3>
+          <span className="text-xs text-slate-500">
+            Pemohon: {currentWarga?.nama || (isPengurus ? 'Pengurus' : 'Warga')} (Rumah{' '}
+            {currentWarga?.no_rumah || '-'})
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Jenis Surat (Sinkron Template Aktif)
+            </label>
+            <select
+              value={jenisSurat}
+              onChange={(e) => setJenisSurat(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+            >
+              {jenisOptions.map((j) => (
+                <option key={j} value={j}>
+                  {j}
+                </option>
+              ))}
+            </select>
+            {selectedTemplate && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-[11px] font-medium">
+                  <FileCheck2 className="w-3 h-3 text-emerald-700" />
+                  <span>Template Baku Perumahan Aktif</span>
+                </span>
+                {selectedTemplate.syarat_lampiran_wajib && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded text-[11px] font-medium">
+                    <Paperclip className="w-3 h-3 text-amber-700" />
+                    <span>Syarat Wajib: {selectedTemplate.syarat_lampiran_wajib}</span>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Keperluan Surat ({'{KEPERLUAN}'}) *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={500}
+              value={keperluan}
+              onChange={(e) => setKeperluan(e.target.value)}
+              placeholder="Contoh: Pembuatan KTP Baru di Kantor Kelurahan / Pengurusan Bank"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+        </div>
+
+        {/* Biodata Warga Fields for Automatic Variable Merging */}
+        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <p className="text-xs font-semibold text-slate-800">
+              Biodata Pemohon untuk Pengisian Variabel Template Surat Otomatis
+            </p>
+            <span className="text-[11px] text-slate-500">
+              Otomatis mengisi {'{NAMA_WARGA}'}, {'{NIK}'}, {'{NO_KK}'}, {'{BLOK_RUMAH}'}, {'{TTL}'}, {'{AGAMA}'}, {'{PEKERJAAN}'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                NIK ({'{NIK}'})
+              </label>
+              <input
+                type="text"
+                maxLength={32}
+                value={nikInput}
+                onChange={(e) => setNikInput(e.target.value)}
+                placeholder="16 Digit NIK"
+                className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                No. KK ({'{NO_KK}'})
+              </label>
+              <input
+                type="text"
+                maxLength={32}
+                value={noKkInput}
+                onChange={(e) => setNoKkInput(e.target.value)}
+                placeholder="16 Digit No. KK"
+                className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                Tempat, Tgl Lahir ({'{TTL}'})
+              </label>
+              <input
+                type="text"
+                maxLength={120}
+                value={ttlInput}
+                onChange={(e) => setTtlInput(e.target.value)}
+                placeholder="Jakarta, 17 Agustus 1985"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                Agama ({'{AGAMA}'})
+              </label>
+              <input
+                type="text"
+                maxLength={64}
+                value={agamaInput}
+                onChange={(e) => setAgamaInput(e.target.value)}
+                placeholder="Islam / Kristen / ..."
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                Pekerjaan ({'{PEKERJAAN}'})
+              </label>
+              <input
+                type="text"
+                maxLength={120}
+                value={pekerjaanInput}
+                onChange={(e) => setPekerjaanInput(e.target.value)}
+                placeholder="Karyawan Swasta / Wiraswasta"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Supporting Document Upload via Cloudinary (guyubyuk/surat) */}
+        <div className="pt-2 border-t border-slate-100 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+              <Paperclip className="w-3.5 h-3.5 text-slate-600" />
+              <span>
+                Lampiran Surat / Dokumen Lingkungan{' '}
+                {selectedTemplate?.syarat_lampiran_wajib
+                  ? `(Wajib: ${selectedTemplate.syarat_lampiran_wajib})`
+                  : '(Foto KTP/KK atau Dokumen PDF)'}
+              </span>
+            </label>
+            <span className="text-[11px] text-slate-500">
+              Format: JPEG, PNG, WEBP (kompres otomatis maks 1080px) atau PDF (Cloudinary · guyubyuk/surat)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+            <div>
+              {!fileLampiran && !uploadedLampiranUrl ? (
+                <div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    id="lampiran-surat-input"
+                    accept="image/jpeg, image/png, image/webp, application/pdf"
+                    onChange={(e) => void handleFileChange(e)}
+                    className="sr-only"
+                  />
+                  <label
+                    htmlFor="lampiran-surat-input"
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-700 bg-slate-50 border border-dashed border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer transition-colors"
+                  >
+                    <Upload className="w-4 h-4 text-slate-500" />
+                    <span>Pilih Foto (JPEG/PNG/WEBP) atau Dokumen PDF</span>
+                  </label>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                  <div className="flex items-center gap-2 truncate pr-2">
+                    <Paperclip className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="font-medium text-slate-800 truncate">
+                      {fileLampiran?.name || keteranganLampiran || 'Lampiran Surat'}
+                    </span>
+                    {fileLampiran && (
+                      <span className="text-[10px] text-slate-500 whitespace-nowrap">
+                        ({Math.round(fileLampiran.size / 1024)} KB)
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleClearAttachment}
+                    disabled={isUploadingFile}
+                    className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                    title="Hapus file"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <input
+                type="text"
+                maxLength={200}
+                value={keteranganLampiran}
+                onChange={(e) => setKeteranganLampiran(e.target.value)}
+                placeholder={
+                  selectedTemplate?.syarat_lampiran_wajib
+                    ? `Lampiran: ${selectedTemplate.syarat_lampiran_wajib}`
+                    : 'Keterangan lampiran (misal: Foto KTP Asli / Surat Pengantar PDF)'
+                }
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
+          </div>
+
+          {isUploadingFile && (
+            <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800 flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
+              <span>{uploadProgress || 'Mengunggah ke Cloudinary...'}</span>
+            </div>
+          )}
+
+          {/* Pratinjau Gambar atau Tombol Lihat / Unduh Surat PDF */}
+          {activePreviewUrl && !isUploadingFile && (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-700">
+                  {isCurrentFilePdf ? 'Lampiran Dokumen PDF Siap Dikirim' : 'Pratinjau Gambar Lampiran'}
+                </span>
+                {uploadedLampiranUrl && (
+                  <span className="text-[11px] font-medium text-emerald-700">
+                    ✓ Tersimpan di Cloudinary
+                  </span>
+                )}
+              </div>
+
+              {isCurrentFilePdf ? (
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <FileText className="w-5 h-5 text-rose-600 shrink-0" />
+                    <span className="truncate">
+                      {fileLampiran?.name || keteranganLampiran || 'Dokumen Surat.pdf'}
+                    </span>
+                  </div>
+                  <a
+                    href={activePreviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shrink-0"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Lihat / Unduh Surat PDF</span>
+                  </a>
+                </div>
+              ) : (
+                <img
+                  src={getOptimizedCloudinaryUrl(activePreviewUrl)}
+                  alt="Pratinjau Lampiran Surat"
+                  referrerPolicy="no-referrer"
+                  className="max-h-48 rounded-lg border border-slate-200 object-contain bg-white p-1"
+                />
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <button
+            type="submit"
+            disabled={isSubmitting || isUploadingFile || !keperluan.trim()}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition-colors"
+          >
+            {isSubmitting || isUploadingFile ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <FileText className="w-4 h-4" />
+            )}
+            <span>{isSubmitting ? 'Mengirim...' : 'Ajukan Surat'}</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Letters List */}
+      <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200 no-print">
+        {visibleSurat.length === 0 ? (
+          <p className="p-8 text-center text-sm text-slate-500">Belum ada pengajuan surat.</p>
+        ) : (
+          visibleSurat.map((s) => {
+            const isPdfAttachment = isPdfDocumentUrl(s.lampiran_url, s.keterangan_lampiran);
+            const matchedTpl = findMatchingTemplate(s);
+            return (
+              <div
+                key={s.id}
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-slate-800">{s.pemohon_nama}</span>
+                      <span aria-hidden="true" className="text-slate-300">
+                        ·
+                      </span>
+                      <span>Rumah {s.no_rumah || '-'}</span>
+                      <span aria-hidden="true" className="text-slate-300">
+                        ·
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          s.status === 'disetujui'
+                            ? 'text-emerald-700'
+                            : s.status === 'ditolak'
+                            ? 'text-red-700'
+                            : 'text-amber-700'
+                        }`}
+                      >
+                        {s.status === 'disetujui'
+                          ? `Disetujui (${s.nomor_surat})`
+                          : s.status === 'ditolak'
+                          ? 'Ditolak'
+                          : 'Menunggu Persetujuan'}
+                      </span>
+                      {matchedTpl && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-[10px] font-semibold">
+                          Template Baku
+                        </span>
+                      )}
+                    </p>
+                    <h4 className="text-base font-semibold text-slate-900 mt-0.5">
+                      {s.jenis_surat}
+                    </h4>
+                    <p className="text-sm text-slate-600 mt-0.5">Keperluan: {s.keperluan}</p>
+                  </div>
+
+                  {/* Pratinjau Gambar jika foto, atau tombol 'Lihat / Unduh Surat PDF' jika PDF */}
+                  {s.lampiran_url && (
+                    <div className="pt-1 flex flex-wrap items-center gap-3">
+                      {isPdfAttachment ? (
+                        <a
+                          href={s.lampiran_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Lihat / Unduh Surat PDF</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedLampiran(s)}
+                          className="group relative inline-block cursor-pointer"
+                          title="Klik untuk memperbesar lampiran foto"
+                        >
+                          <img
+                            src={getOptimizedCloudinaryUrl(s.lampiran_url)}
+                            alt={s.keterangan_lampiran || 'Lampiran Surat'}
+                            referrerPolicy="no-referrer"
+                            className="h-20 w-28 object-cover rounded-lg border border-slate-200 bg-slate-50 group-hover:opacity-90"
+                          />
+                        </button>
+                      )}
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md">
+                        <Paperclip className="w-3 h-3 text-emerald-600" />
+                        <span>{s.keterangan_lampiran || 'Dokumen Pendukung Terlampir'}</span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {s.lampiran_url && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLampiran(s)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg cursor-pointer transition-colors"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-slate-600" />
+                      <span>Detail Lampiran</span>
+                    </button>
+                  )}
+
+                  {!s.lampiran_url && isPimpinan && s.status === 'menunggu' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLampiran(s)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg cursor-pointer transition-colors"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-slate-600" />
+                      <span>Unggah Lampiran</span>
+                    </button>
+                  )}
+
+                  {s.status === 'menunggu' && isPimpinan && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleDecision(s, 'disetujui')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer transition-colors"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Setujui & Beri Nomor</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDecision(s, 'ditolak')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>Tolak</span>
+                      </button>
+                    </>
+                  )}
+
+                  {s.status === 'disetujui' && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewSurat(s)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer transition-colors"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Cetak PDF A4</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Supporting Document Verification & Upload Modal */}
+      {selectedLampiran && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 overflow-y-auto p-4 flex justify-center items-center">
+          <div className="w-full max-w-2xl bg-white rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                  <Paperclip className="w-4 h-4 text-emerald-600" />
+                  <span>Lampiran Surat / Dokumen Lingkungan</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pemohon: {selectedLampiran.pemohon_nama} (Rumah {selectedLampiran.no_rumah || '-'}
+                  ) · {selectedLampiran.jenis_surat}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedLampiran(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
+                <p>
+                  <strong className="text-slate-700">Keterangan Dokumen:</strong>{' '}
+                  <span className="text-slate-900">
+                    {selectedLampiran.keterangan_lampiran ||
+                      'Foto KTP / KK / Dokumen Surat Lingkungan'}
+                  </span>
+                </p>
+                <p>
+                  <strong className="text-slate-700">Keperluan:</strong>{' '}
+                  <span className="text-slate-900">{selectedLampiran.keperluan}</span>
+                </p>
+              </div>
+
+              {/* Pengurus upload/replace attachment option while status === 'menunggu' */}
+              {isPimpinan && selectedLampiran.status === 'menunggu' && (
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-slate-700">
+                    Unggah / Perbarui Lampiran Surat (Pengurus · guyubyuk/surat):
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {isUploadingModalDoc && (
+                      <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg, image/png, image/webp, application/pdf"
+                      disabled={isUploadingModalDoc}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handlePengurusUploadLampiranOnModal(selectedLampiran, f);
+                      }}
+                      className="text-xs text-slate-600"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Viewer: Image Preview or 'Lihat / Unduh Surat PDF' */}
+              <div className="border border-slate-200 rounded-lg p-3 bg-slate-100 flex flex-col items-center justify-center min-h-[250px]">
+                {selectedLampiran.lampiran_url &&
+                isPdfDocumentUrl(
+                  selectedLampiran.lampiran_url,
+                  selectedLampiran.keterangan_lampiran
+                ) ? (
+                  <div className="w-full space-y-3 p-4 text-center">
+                    <FileText className="w-16 h-16 text-rose-600 mx-auto" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">Dokumen PDF Terlampir</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Klik tombol di bawah untuk membuka atau mengunduh dokumen surat PDF.
+                      </p>
+                    </div>
+                    <a
+                      href={selectedLampiran.lampiran_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors shadow-sm"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>Lihat / Unduh Surat PDF</span>
+                    </a>
+                  </div>
+                ) : selectedLampiran.lampiran_url ? (
+                  <div className="space-y-3 w-full text-center">
+                    <img
+                      src={getOptimizedCloudinaryUrl(selectedLampiran.lampiran_url)}
+                      alt="Dokumen Pendukung Surat"
+                      referrerPolicy="no-referrer"
+                      className="max-h-[50vh] mx-auto rounded-lg shadow-sm border border-slate-200 object-contain bg-white"
+                    />
+                    <div>
+                      <a
+                        href={selectedLampiran.lampiran_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Buka Gambar Ukuran Penuh</span>
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">Belum ada file lampiran pada surat ini.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+              <div>
+                {selectedLampiran.status === 'menunggu' && isPimpinan && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleDecision(selectedLampiran, 'disetujui');
+                        setSelectedLampiran(null);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer transition-colors"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Verifikasi & Setujui</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleDecision(selectedLampiran, 'ditolak');
+                        setSelectedLampiran(null);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Tolak</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedLampiran(null)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer transition-colors"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* A4 Stamped Print Preview Modal (Combines Kop Surat & Stempel + Redaksi Template Baku + Biodata Warga) */}
+      {previewSurat && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 overflow-y-auto p-4 flex justify-center items-start">
+          <div className="w-full max-w-3xl bg-white rounded-xl p-6 sm:p-10 space-y-6 print-only-sheet">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-4 no-print">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Pratinjau Cetak Surat A4 (Kop Surat + Template Baku + Stempel)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {previewRenderedBody
+                    ? 'Menggunakan redaksi template surat baku perumahan & biodata warga.'
+                    : 'Menggunakan format surat standar perumahan.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Cetak / Simpan PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewSurat(null)}
+                  className="px-3 py-2 text-xs text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+
+            {/* Official A4 Letter Layout */}
+            <div className="text-slate-900 space-y-6 font-serif">
+              {/* Kop Surat Perumahan */}
+              <div className="text-center border-b-4 border-double border-slate-900 pb-4">
+                <p className="text-sm font-bold tracking-wide">
+                  {perumahan.pengaturan_surat?.kop_baris_1}
+                </p>
+                <p className="text-lg font-bold tracking-wide">
+                  {perumahan.pengaturan_surat?.kop_baris_2}
+                </p>
+                <p className="text-xs text-slate-700">
+                  {perumahan.pengaturan_surat?.kop_baris_3}
+                </p>
+              </div>
+
+              {/* Judul & Nomor Surat */}
+              <div className="text-center space-y-1">
+                <h4 className="text-base font-bold underline uppercase">
+                  {previewSurat.jenis_surat}
+                </h4>
+                <p className="text-sm font-mono">Nomor: {previewSurat.nomor_surat}</p>
+              </div>
+
+              {/* Isi Surat: Template Baku Perumahan (jika ada) atau Format Standar */}
+              {previewRenderedBody ? (
+                <div className="text-sm leading-relaxed whitespace-pre-line">
+                  {previewRenderedBody}
+                </div>
+              ) : (
+                <div className="text-sm leading-relaxed space-y-4">
+                  <p>
+                    Yang bertanda tangan di bawah ini{' '}
+                    {perumahan.pengaturan_surat?.jabatan_penandatangan} {perumahan.nama_perumahan} (
+                    {perumahan.rt_rw}), menerangkan dengan sebenarnya bahwa:
+                  </p>
+                  <table className="w-full text-sm">
+                    <tbody>
+                      <tr>
+                        <td className="py-1 w-44">Nama Lengkap</td>
+                        <td className="py-1">
+                          : <strong>{previewSurat.pemohon_nama}</strong>
+                        </td>
+                      </tr>
+                      {previewSurat.nik && (
+                        <tr>
+                          <td className="py-1">NIK</td>
+                          <td className="py-1 font-mono">: {previewSurat.nik}</td>
+                        </tr>
+                      )}
+                      {previewSurat.no_kk && (
+                        <tr>
+                          <td className="py-1">Nomor KK</td>
+                          <td className="py-1 font-mono">: {previewSurat.no_kk}</td>
+                        </tr>
+                      )}
+                      {previewSurat.ttl && (
+                        <tr>
+                          <td className="py-1">Tempat, Tgl Lahir</td>
+                          <td className="py-1">: {previewSurat.ttl}</td>
+                        </tr>
+                      )}
+                      {previewSurat.agama && (
+                        <tr>
+                          <td className="py-1">Agama</td>
+                          <td className="py-1">: {previewSurat.agama}</td>
+                        </tr>
+                      )}
+                      {previewSurat.pekerjaan && (
+                        <tr>
+                          <td className="py-1">Pekerjaan</td>
+                          <td className="py-1">: {previewSurat.pekerjaan}</td>
+                        </tr>
+                      )}
+                      <tr>
+                        <td className="py-1">Alamat / No. Rumah</td>
+                        <td className="py-1">
+                          : Blok / No. {previewSurat.no_rumah || '-'}, {perumahan.nama_perumahan},{' '}
+                          {perumahan.rt_rw}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-1">Keperluan</td>
+                        <td className="py-1">: {previewSurat.keperluan}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p>
+                    Demikian surat pengantar / keterangan ini dibuat dengan sebenarnya untuk dapat
+                    dipergunakan sebagaimana mestinya.
+                  </p>
+                </div>
+              )}
+
+              {/* Stempel & Tanda Tangan Perumahan */}
+              <div className="pt-8 flex justify-end">
+                <div className="text-center w-64 space-y-2">
+                  <p className="text-sm">
+                    {perumahan.kota || 'Setempat'},{' '}
+                    {formatDateId(previewSurat.approved_at || new Date())}
+                  </p>
+                  <p className="text-sm font-semibold">
+                    {perumahan.pengaturan_surat?.jabatan_penandatangan}
+                  </p>
+                  <div className="h-24 flex items-center justify-center">
+                    {perumahan.pengaturan_surat?.stempel_ttd_url ? (
+                      <img
+                        src={perumahan.pengaturan_surat.stempel_ttd_url}
+                        alt="Stempel & Tanda Tangan RT"
+                        referrerPolicy="no-referrer"
+                        className="max-h-24 object-contain"
+                      />
+                    ) : (
+                      <div className="text-xs text-slate-400 italic">[Tanda Tangan & Stempel]</div>
+                    )}
+                  </div>
+                  <p className="text-sm font-bold underline">
+                    {perumahan.pengaturan_surat?.nama_penandatangan}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,324 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { CreditCard, ExternalLink, Loader2, Trash2 } from 'lucide-react';
+import { db } from '../firebase';
+import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import {
+  calculateSubscriptionFee,
+  submitPembayaranLangganan,
+} from '../services/billingService';
+import type {
+  PembayaranLangganan,
+  Perumahan,
+  PlatformBillingConfig,
+  WargaDirectoryUser,
+} from '../types/guyub';
+import { uploadToCloudinary } from '../utils/cloudinaryUploader';
+import {
+  formatDateId,
+  formatDateTimeId,
+  formatRupiah,
+} from '../utils/imageCompressor';
+
+interface TabLanggananProps {
+  perumahan: Perumahan;
+  billingConfig: PlatformBillingConfig;
+  wargaList: WargaDirectoryUser[];
+  currentWarga: WargaDirectoryUser | null;
+}
+
+export function TabLangganan({
+  perumahan,
+  billingConfig,
+  wargaList,
+  currentWarga,
+}: TabLanggananProps) {
+  const [paket, setPaket] = useState<'bulanan' | 'tahunan'>('bulanan');
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [history, setHistory] = useState<PembayaranLangganan[]>([]);
+
+  useEffect(() => {
+    if (!proofFile) {
+      setProofPreviewUrl(null);
+      return;
+    }
+    const objUrl = URL.createObjectURL(proofFile);
+    setProofPreviewUrl(objUrl);
+    return () => URL.revokeObjectURL(objUrl);
+  }, [proofFile]);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, 'pembayaran_langganan'),
+      where('perumahan_id', '==', perumahan.id),
+      orderBy('created_at', 'desc'),
+      limit(20)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setHistory(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PembayaranLangganan, 'id'>) }))
+        );
+      },
+      (err) => {
+        // Fallback if composite index hasn't built yet
+        if (err.message.includes('index')) {
+          const simpleQ = query(
+            collection(db, 'pembayaran_langganan'),
+            where('perumahan_id', '==', perumahan.id),
+            limit(20)
+          );
+          onSnapshot(simpleQ, (s2) => {
+            setHistory(
+              s2.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PembayaranLangganan, 'id'>) }))
+            );
+          });
+          return;
+        }
+        handleFirestoreError(err, OperationType.LIST, 'pembayaran_langganan');
+      }
+    );
+    return () => unsub();
+  }, [perumahan.id]);
+
+  const kkAktif = useMemo(
+    () => wargaList.filter((w) => !w.is_deleted && w.status_hunian === 'aktif').length || 1,
+    [wargaList]
+  );
+
+  const calc = calculateSubscriptionFee(kkAktif, paket, billingConfig);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!proofFile) {
+      setFeedback('Unggah foto bukti transfer / QRIS terlebih dahulu.');
+      return;
+    }
+    setIsSending(true);
+    setFeedback(null);
+    try {
+      const secureUrl = await uploadToCloudinary(proofFile, 'guyubyuk/bukti_transfer');
+      await submitPembayaranLangganan({
+        perumahan_id: perumahan.id,
+        nama_perumahan: perumahan.nama_perumahan,
+        paket_dipilih: paket,
+        jumlah_kk_aktif: calc.jumlahKk,
+        tarif_per_kk: calc.tarifPerKk,
+        total_tagihan: calc.totalTagihan,
+        bukti_url: secureUrl,
+        dibayar_oleh_nama: currentWarga?.nama || 'Pengurus',
+      });
+      setProofFile(null);
+      setFeedback(
+        'Bukti pembayaran langganan berhasil diunggah ke Cloudinary & dikirim. Masa aktif perumahan akan diperpanjang otomatis begitu diverifikasi Admin Guyub.'
+      );
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Gagal mengirim pembayaran.');
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-semibold text-slate-900">Langganan & Tagihan SaaS GuyubYuk</h2>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Khusus Pengurus RT/RW. Biaya dihitung otomatis berdasarkan jumlah warga/KK aktif saat ini.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form onSubmit={handleSubmit} className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div>
+              <p className="text-xs text-slate-500">Status Paket Saat Ini</p>
+              <p className="text-base font-bold text-slate-900 uppercase">
+                {perumahan.paket_langganan} · s.d. {formatDateId(perumahan.masa_aktif_hingga)}
+              </p>
+            </div>
+            <CreditCard className="w-5 h-5 text-emerald-700" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setPaket('bulanan')}
+              className={`p-4 rounded-xl border text-left cursor-pointer ${
+                paket === 'bulanan'
+                  ? 'border-emerald-700 bg-emerald-50/50'
+                  : 'border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <p className="text-xs text-slate-500">Paket Bulanan (30 Hari)</p>
+              <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+                {formatRupiah(billingConfig.harga_per_kk_bulanan)} / KK
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaket('tahunan')}
+              className={`p-4 rounded-xl border text-left cursor-pointer ${
+                paket === 'tahunan'
+                  ? 'border-emerald-700 bg-emerald-50/50'
+                  : 'border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <p className="text-xs text-emerald-700 font-medium">Paket Tahunan (365 Hari)</p>
+              <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+                {formatRupiah(billingConfig.harga_per_kk_tahunan)} / KK
+              </p>
+            </button>
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between">
+            <div className="text-sm text-slate-600">
+              <span className="font-mono tabular-nums font-semibold text-slate-900">{calc.jumlahKk}</span> KK Aktif ×{' '}
+              <span className="font-mono tabular-nums">{formatRupiah(calc.tarifPerKk)}</span>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-slate-500">Total Tagihan</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-emerald-700">
+                {formatRupiah(calc.totalTagihan)}
+              </p>
+            </div>
+          </div>
+
+          {/* Super Admin Payment Channels */}
+          <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm">
+            {billingConfig.qris_image_url && (
+              <div className="text-center space-y-1.5">
+                <p className="text-xs font-semibold text-slate-700">
+                  QRIS Resmi: {billingConfig.qris_nama_merchant || 'GuyubYuk SaaS'}
+                </p>
+                <img
+                  src={billingConfig.qris_image_url}
+                  alt="QRIS Admin GuyubYuk"
+                  referrerPolicy="no-referrer"
+                  className="mx-auto max-h-48 rounded-lg border border-slate-200 bg-white p-1"
+                />
+              </div>
+            )}
+
+            {billingConfig.bank_norek && (
+              <div>
+                <p className="text-xs text-slate-500">Transfer Bank Admin Guyub</p>
+                <p className="font-semibold text-slate-900">
+                  {billingConfig.bank_nama} · <span className="font-mono">{billingConfig.bank_norek}</span>
+                </p>
+                <p className="text-xs text-slate-600">a.n. {billingConfig.bank_atas_nama}</p>
+              </div>
+            )}
+
+            {(paket === 'bulanan'
+              ? billingConfig.payment_link_bulanan_url
+              : billingConfig.payment_link_tahunan_url) && (
+              <a
+                href={
+                  paket === 'bulanan'
+                    ? billingConfig.payment_link_bulanan_url
+                    : billingConfig.payment_link_tahunan_url
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg"
+              >
+                <span>Bayar via Payment Link</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-700">
+              Unggah Bukti Transfer / QRIS (Cloudinary · guyubyuk/bukti_transfer)
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              required={!proofFile}
+              onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+              className="w-full text-sm text-slate-600"
+            />
+            {proofPreviewUrl && (
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700">
+                    Pratinjau Bukti Transfer ({proofFile?.name})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setProofFile(null)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Hapus Foto</span>
+                  </button>
+                </div>
+                <img
+                  src={proofPreviewUrl}
+                  alt="Pratinjau Bukti Langganan"
+                  className="max-h-44 mx-auto rounded-lg border border-slate-200 object-contain bg-white p-1"
+                />
+              </div>
+            )}
+          </div>
+
+          {feedback && <p className="text-xs text-emerald-800 font-medium">{feedback}</p>}
+
+          <button
+            type="submit"
+            disabled={isSending || !proofFile}
+            className="w-full py-3 px-4 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-2"
+          >
+            {isSending && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{isSending ? 'Mengunggah ke Cloudinary...' : 'Kirim Konfirmasi Pembayaran Langganan'}</span>
+          </button>
+        </form>
+
+        {/* Payment History */}
+        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <h3 className="text-base font-semibold text-slate-900">Riwayat Pembayaran Langganan</h3>
+          {history.length === 0 ? (
+            <p className="text-sm text-slate-500">Belum ada riwayat pembayaran langganan.</p>
+          ) : (
+            <div className="divide-y divide-slate-200">
+              {history.map((h) => (
+                <div key={h.id} className="py-3 first:pt-0 text-sm space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold capitalize">Paket {h.paket_dipilih}</span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {formatRupiah(h.total_tagihan)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    {h.jumlah_kk_aktif} KK · {formatDateTimeId(h.created_at)} ·{' '}
+                    <span
+                      className={`font-semibold ${
+                        h.status === 'lunas'
+                          ? 'text-emerald-700'
+                          : h.status === 'ditolak'
+                          ? 'text-red-700'
+                          : 'text-amber-700'
+                      }`}
+                    >
+                      {h.status === 'lunas'
+                        ? 'Lunas (Aktif Diperpanjang)'
+                        : h.status === 'ditolak'
+                        ? 'Ditolak'
+                        : 'Menunggu Verifikasi'}
+                    </span>
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

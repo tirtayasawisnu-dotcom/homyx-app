@@ -1,0 +1,464 @@
+{
+  "entities": {
+    "PlatformBillingConfig": {
+      "title": "PlatformBillingConfig",
+      "description": "Global SaaS pricing and payment method configuration managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "harga_per_kk_bulanan": { "type": "number" },
+        "harga_per_kk_tahunan": { "type": "number" },
+        "durasi_trial_hari": { "type": "number" },
+        "catatan_perubahan_harga": { "type": "string", "maxLength": 500 },
+        "metode_aktif": { "type": "string", "enum": ["qris_statis", "payment_link", "keduanya"], "maxLength": 32 },
+        "qris_image_url": { "type": "string", "maxLength": 1024 },
+        "qris_nama_merchant": { "type": "string", "maxLength": 120 },
+        "payment_link_bulanan_url": { "type": "string", "maxLength": 1024 },
+        "payment_link_tahunan_url": { "type": "string", "maxLength": 1024 },
+        "bank_nama": { "type": "string", "maxLength": 80 },
+        "bank_norek": { "type": "string", "maxLength": 64 },
+        "bank_atas_nama": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["harga_per_kk_bulanan", "harga_per_kk_tahunan", "durasi_trial_hari", "metode_aktif"]
+    },
+    "PlatformAnnouncement": {
+      "title": "PlatformAnnouncement",
+      "description": "Broadcast announcement from Super Admin to housing managers or residents.",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "isi": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "tipe": { "type": "string", "enum": ["info_harga", "pembaruan_fitur", "peringatan"], "maxLength": 32 },
+        "aktif": { "type": "boolean" },
+        "dibuat_oleh": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["judul", "isi", "tipe", "aktif", "dibuat_oleh", "created_at"]
+    },
+    "PembayaranLangganan": {
+      "title": "PembayaranLangganan",
+      "description": "SaaS subscription payment submission from housing managers.",
+      "type": "object",
+      "properties": {
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nama_perumahan": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "paket_dipilih": { "type": "string", "enum": ["bulanan", "tahunan"], "maxLength": 16 },
+        "jumlah_kk_aktif": { "type": "number" },
+        "tarif_per_kk": { "type": "number" },
+        "total_tagihan": { "type": "number" },
+        "bukti_url": { "type": "string", "maxLength": 1024 },
+        "dibayar_oleh_nama": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["menunggu_verifikasi", "lunas", "ditolak"], "maxLength": 32 },
+        "verified_by": { "type": "string", "maxLength": 128 },
+        "verified_at": { "type": "string", "format": "date-time" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["perumahan_id", "nama_perumahan", "paket_dipilih", "jumlah_kk_aktif", "tarif_per_kk", "total_tagihan", "dibayar_oleh_nama", "status", "created_at"]
+    },
+    "InvitedWarga": {
+      "title": "InvitedWarga",
+      "description": "Whitelist entry allowing residents or admins to authenticate without invite codes.",
+      "type": "object",
+      "properties": {
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "no_rumah": { "type": "string", "maxLength": 40 },
+        "no_kk": { "type": "string", "maxLength": 32 },
+        "nik": { "type": "string", "maxLength": 32 },
+        "no_hp": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 254 },
+        "pin_awal": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "security", "warga"], "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pending", "active"], "maxLength": 16 },
+        "status_hunian": { "type": "string", "enum": ["aktif", "alumni"], "maxLength": 16 },
+        "is_deleted": { "type": "boolean" },
+        "deleted_at": { "type": "string", "format": "date-time" },
+        "deleted_by": { "type": "string", "maxLength": 128 },
+        "activated_uid": { "type": "string", "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["perumahan_id", "nama", "role", "status", "status_hunian", "is_deleted", "created_at"]
+    },
+    "UserMapping": {
+      "title": "UserMapping",
+      "description": "Tenant and role lookup document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "security", "warga"], "maxLength": 32 },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["perumahan_id", "role", "updated_at"]
+    },
+    "Perumahan": {
+      "title": "Perumahan",
+      "description": "Master tenant document holding housing complex settings, dues, payment channels, letters, contacts, and CCTV.",
+      "type": "object",
+      "properties": {
+        "nama_perumahan": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "rt_rw": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "kelurahan": { "type": "string", "maxLength": 100 },
+        "kecamatan": { "type": "string", "maxLength": 100 },
+        "kota": { "type": "string", "maxLength": 100 },
+        "alamat_sekretariat": { "type": "string", "maxLength": 300 },
+        "kontak_pengurus": { "type": "string", "maxLength": 64 },
+        "paket_langganan": { "type": "string", "enum": ["trial", "bulanan", "tahunan"], "maxLength": 16 },
+        "masa_aktif_hingga": { "type": "string", "format": "date-time" },
+        "status_aktif": { "type": "boolean" },
+        "total_iuran_rutin": { "type": "number" },
+        "tanggal_jatuh_tempo": { "type": "number" },
+        "counter_nomor_surat": { "type": "number" }
+      },
+      "required": ["nama_perumahan", "rt_rw", "paket_langganan", "masa_aktif_hingga", "status_aktif", "total_iuran_rutin", "tanggal_jatuh_tempo", "counter_nomor_surat"]
+    },
+    "WargaDirectoryUser": {
+      "title": "WargaDirectoryUser",
+      "description": "Non-PII resident directory record inside a housing complex (safe for security/directory view).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "no_rumah": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["ketua_rt", "sekretaris", "bendahara", "security", "warga"], "maxLength": 32 },
+        "status_hunian": { "type": "string", "enum": ["aktif", "alumni"], "maxLength": 16 },
+        "is_deleted": { "type": "boolean" },
+        "deleted_at": { "type": "string", "format": "date-time" },
+        "deleted_by": { "type": "string", "maxLength": 128 },
+        "bulan_masuk": { "type": "string", "maxLength": 16 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "nama", "no_rumah", "role", "status_hunian", "is_deleted", "created_at", "updated_at"]
+    },
+    "WargaPrivatePii": {
+      "title": "WargaPrivatePii",
+      "description": "PII-isolated resident identity record (NIK, No. KK, phone, email) readable only by owner and Ketua RT / Sekretaris.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nik": { "type": "string", "maxLength": 32 },
+        "no_kk": { "type": "string", "maxLength": 32 },
+        "no_hp": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 254 },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updated_at"]
+    },
+    "IuranSekaliBayar": {
+      "title": "IuranSekaliBayar",
+      "description": "One-off community fee bill configured by housing managers.",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "nominal": { "type": "number" },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "aktif": { "type": "boolean" },
+        "created_by": { "type": "string", "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["judul", "nominal", "aktif", "created_by", "created_at"]
+    },
+    "PembayaranIuran": {
+      "title": "PembayaranIuran",
+      "description": "Resident monthly or one-off dues payment record supporting audit-ready voiding.",
+      "type": "object",
+      "properties": {
+        "uid_warga": { "type": "string", "maxLength": 128 },
+        "nama_warga": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "no_rumah": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "no_kk": { "type": "string", "maxLength": 32 },
+        "tipe": { "type": "string", "enum": ["rutin", "sekali_bayar"], "maxLength": 24 },
+        "tagihan_id": { "type": "string", "maxLength": 128 },
+        "periode_bulan": { "type": "number" },
+        "periode_tahun": { "type": "number" },
+        "nominal": { "type": "number" },
+        "metode": { "type": "string", "enum": ["transfer_qris", "tunai"], "maxLength": 24 },
+        "bukti_url": { "type": "string", "maxLength": 1024 },
+        "status": { "type": "string", "enum": ["menunggu_verifikasi", "lunas", "ditolak", "dibatalkan"], "maxLength": 32 },
+        "alasan_batal": { "type": "string", "maxLength": 300 },
+        "dibatalkan_oleh": { "type": "string", "maxLength": 120 },
+        "verified_by": { "type": "string", "maxLength": 128 },
+        "kas_id": { "type": "string", "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nama_warga", "no_rumah", "tipe", "periode_bulan", "periode_tahun", "nominal", "metode", "status", "created_at", "updated_at"]
+    },
+    "TransaksiKas": {
+      "title": "TransaksiKas",
+      "description": "Community cash ledger entry with 24-hour Bendahara lock and transparent voiding.",
+      "type": "object",
+      "properties": {
+        "jenis": { "type": "string", "enum": ["masuk", "keluar"], "maxLength": 16 },
+        "kategori": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "keterangan": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "nominal": { "type": "number" },
+        "sumber": { "type": "string", "enum": ["manual", "iuran_otomatis"], "maxLength": 24 },
+        "status": { "type": "string", "enum": ["sah", "dibatalkan"], "maxLength": 24 },
+        "alasan_batal": { "type": "string", "maxLength": 300 },
+        "dibatalkan_oleh": { "type": "string", "maxLength": 120 },
+        "created_by_uid": { "type": "string", "maxLength": 128 },
+        "created_by_nama": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jenis", "kategori", "keterangan", "nominal", "sumber", "status", "created_by_uid", "created_by_nama", "created_at", "updated_at"]
+    },
+    "Pengumuman": {
+      "title": "Pengumuman",
+      "description": "Neighborhood announcement created by housing managers.",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "isi": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "penting": { "type": "boolean" },
+        "author_uid": { "type": "string", "maxLength": 128 },
+        "author_nama": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["judul", "isi", "penting", "author_uid", "author_nama", "created_at"]
+    },
+    "LaporanWarga": {
+      "title": "LaporanWarga",
+      "description": "Resident complaint or security incident report.",
+      "type": "object",
+      "properties": {
+        "pelapor_uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "pelapor_nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "no_rumah": { "type": "string", "maxLength": 40 },
+        "kategori": { "type": "string", "enum": ["Keamanan", "Kebersihan", "Fasilitas", "Sosial", "Lainnya"], "maxLength": 32 },
+        "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "deskripsi": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "foto_url": { "type": "string", "maxLength": 1024 },
+        "status": { "type": "string", "enum": ["baru", "diproses", "selesai"], "maxLength": 24 },
+        "tanggapan_pengurus": { "type": "string", "maxLength": 1000 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pelapor_uid", "pelapor_nama", "kategori", "judul", "deskripsi", "status", "created_at", "updated_at"]
+    },
+    "PengajuanSurat": {
+      "title": "PengajuanSurat",
+      "description": "Resident official letter request with transactional numbering and PDF printing.",
+      "type": "object",
+      "properties": {
+        "pemohon_uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "pemohon_nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "no_rumah": { "type": "string", "maxLength": 40 },
+        "nik": { "type": "string", "maxLength": 32 },
+        "no_kk": { "type": "string", "maxLength": 32 },
+        "ttl": { "type": "string", "maxLength": 120 },
+        "agama": { "type": "string", "maxLength": 64 },
+        "pekerjaan": { "type": "string", "maxLength": 120 },
+        "template_id": { "type": "string", "maxLength": 128 },
+        "jenis_surat": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "keperluan": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "lampiran_url": { "type": "string", "maxLength": 1024 },
+        "keterangan_lampiran": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["menunggu", "disetujui", "ditolak"], "maxLength": 24 },
+        "nomor_surat": { "type": "string", "maxLength": 100 },
+        "catatan_pengurus": { "type": "string", "maxLength": 500 },
+        "approved_by": { "type": "string", "maxLength": 120 },
+        "approved_at": { "type": "string", "format": "date-time" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pemohon_uid", "pemohon_nama", "jenis_surat", "keperluan", "status", "created_at"]
+    },
+    "TemplateSurat": {
+      "title": "TemplateSurat",
+      "description": "Per-housing custom letter template stored in template_surat collection isolated by perumahan_id.",
+      "type": "object",
+      "properties": {
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nama_jenis_surat": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "format_nomor_khusus": { "type": "string", "maxLength": 120 },
+        "syarat_lampiran_wajib": { "type": "string", "maxLength": 300 },
+        "redaksi_isi_surat": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "nama_file_asli": { "type": "string", "maxLength": 200 },
+        "aktif": { "type": "boolean" },
+        "created_by_uid": { "type": "string", "maxLength": 128 },
+        "created_by_nama": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["perumahan_id", "nama_jenis_surat", "redaksi_isi_surat", "aktif", "created_at", "updated_at"]
+    },
+    "SinyalDarurat": {
+      "title": "SinyalDarurat",
+      "description": "Real-time SOS emergency alert with 10-minute per-house cooldown.",
+      "type": "object",
+      "properties": {
+        "pengirim_uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "pengirim_nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "no_rumah": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "jenis_darurat": { "type": "string", "maxLength": 64 },
+        "catatan": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["aktif", "ditangani", "selesai"], "maxLength": 24 },
+        "ditangani_oleh": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pengirim_uid", "pengirim_nama", "no_rumah", "jenis_darurat", "status", "created_at", "updated_at"]
+    },
+    "FaqPanduan": {
+      "title": "FaqPanduan",
+      "description": "Role-segmented FAQ and usage guide.",
+      "type": "object",
+      "properties": {
+        "target_role": { "type": "string", "enum": ["warga", "pengurus", "admin_guyub"], "maxLength": 24 },
+        "kategori": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "pertanyaan": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "jawaban": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "urutan": { "type": "number" }
+      },
+      "required": ["target_role", "kategori", "pertanyaan", "jawaban", "urutan"]
+    },
+    "LaporanBug": {
+      "title": "LaporanBug",
+      "description": "User-submitted UI issue or inaccurate data bug report.",
+      "type": "object",
+      "properties": {
+        "pelapor_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pelapor_nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pelapor_email": { "type": "string", "maxLength": 254 },
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nama_perumahan": { "type": "string", "maxLength": 160 },
+        "no_rumah": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "pengurus", "security", "satpam", "warga"], "maxLength": 32 },
+        "kategori": { "type": "string", "enum": ["Masalah UI / Tampilan", "Data Tidak Akurat", "Error / Bug Sistem", "Lainnya"], "maxLength": 48 },
+        "halaman_fitur": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "deskripsi": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "screenshot_url": { "type": "string", "maxLength": 600000 },
+        "status": { "type": "string", "enum": ["baru", "ditinjau", "selesai"], "maxLength": 24 },
+        "catatan_admin": { "type": "string", "maxLength": 1000 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pelapor_uid", "pelapor_nama", "perumahan_id", "kategori", "halaman_fitur", "judul", "deskripsi", "status", "created_at", "updated_at"]
+    },
+    "LogAktivitasAdmin": {
+      "title": "LogAktivitasAdmin",
+      "description": "Immutable admin audit trail recording important changes and backup downloads by housing managers.",
+      "type": "object",
+      "properties": {
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actor_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actor_nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actor_email": { "type": "string", "maxLength": 254 },
+        "actor_role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "pengurus", "security", "satpam", "warga"], "maxLength": 32 },
+        "kategori": { "type": "string", "enum": ["Tagihan & Iuran", "Keuangan Kas", "Data Warga", "Pengaturan & Backup", "Surat & Pengumuman", "Lainnya"], "maxLength": 48 },
+        "jenis_aktivitas": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "target_info": { "type": "string", "maxLength": 200 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["perumahan_id", "actor_uid", "actor_nama", "actor_role", "kategori", "jenis_aktivitas", "detail", "created_at"]
+    },
+    "CmsContent": {
+      "title": "CmsContent",
+      "description": "Content Management System (CMS) article, announcement, agenda, rule, or info banner scoped by perumahan_id.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Pengumuman Lingkungan", "Agenda Kegiatan", "Tata Tertib", "Banner Info Utama"], "maxLength": 64 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "status": { "type": "string", "enum": ["draft", "published"], "maxLength": 24 },
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageUrl": { "type": "string", "maxLength": 600000 },
+        "isPinned": { "type": "boolean" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorEmail": { "type": "string", "maxLength": 254 },
+        "authorRole": { "type": "string", "enum": ["admin", "superadmin"], "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "content", "status", "perumahan_id"]
+    }
+  },
+  "firestore": {
+    "/platform_config/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformBillingConfig" },
+      "description": "Global platform billing configuration (billing document)."
+    },
+    "/platform_announcements/{announceId}": {
+      "schema": { "$ref": "#/entities/PlatformAnnouncement" },
+      "description": "Super Admin broadcast announcements."
+    },
+    "/pembayaran_langganan/{trxId}": {
+      "schema": { "$ref": "#/entities/PembayaranLangganan" },
+      "description": "Per-housing SaaS subscription payment submissions."
+    },
+    "/invited_warga/{identifier}": {
+      "schema": { "$ref": "#/entities/InvitedWarga" },
+      "description": "Whitelist records for invited residents and managers."
+    },
+    "/user_mappings/{uid}": {
+      "schema": { "$ref": "#/entities/UserMapping" },
+      "description": "Authoritative tenant and role mapping per UID."
+    },
+    "/perumahan/{perumahanId}": {
+      "schema": { "$ref": "#/entities/Perumahan" },
+      "description": "Tenant root document for each housing complex."
+    },
+    "/perumahan/{perumahanId}/users/{uid}": {
+      "schema": { "$ref": "#/entities/WargaDirectoryUser" },
+      "description": "Non-PII resident directory inside a housing complex."
+    },
+    "/perumahan/{perumahanId}/users_pii/{uid}": {
+      "schema": { "$ref": "#/entities/WargaPrivatePii" },
+      "description": "Isolated PII (NIK, No. KK, phone, email) readable only by owner and Ketua RT / Sekretaris."
+    },
+    "/perumahan/{perumahanId}/iuran_sekali_bayar/{tagihanId}": {
+      "schema": { "$ref": "#/entities/IuranSekaliBayar" },
+      "description": "One-off community charges."
+    },
+    "/perumahan/{perumahanId}/pembayaran_iuran/{bayarId}": {
+      "schema": { "$ref": "#/entities/PembayaranIuran" },
+      "description": "Resident dues payment records."
+    },
+    "/perumahan/{perumahanId}/transaksi_kas/{kasId}": {
+      "schema": { "$ref": "#/entities/TransaksiKas" },
+      "description": "Community cash ledger transactions."
+    },
+    "/perumahan/{perumahanId}/pengumuman/{infoId}": {
+      "schema": { "$ref": "#/entities/Pengumuman" },
+      "description": "Neighborhood announcements."
+    },
+    "/perumahan/{perumahanId}/laporan/{laporanId}": {
+      "schema": { "$ref": "#/entities/LaporanWarga" },
+      "description": "Resident complaints and incident reports."
+    },
+    "/perumahan/{perumahanId}/pengajuan_surat/{suratId}": {
+      "schema": { "$ref": "#/entities/PengajuanSurat" },
+      "description": "Official neighborhood letter requests."
+    },
+    "/perumahan/{perumahanId}/sinyal_darurat/{alertId}": {
+      "schema": { "$ref": "#/entities/SinyalDarurat" },
+      "description": "Real-time SOS emergency alerts."
+    },
+    "/faq_panduan/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqPanduan" },
+      "description": "Public and role-based FAQ guides."
+    },
+    "/laporan_bug/{bugId}": {
+      "schema": { "$ref": "#/entities/LaporanBug" },
+      "description": "Bug reports for UI issues and inaccurate data submitted by residents and managers."
+    },
+    "/perumahan/{perumahanId}/log_aktivitas_admin/{logId}": {
+      "schema": { "$ref": "#/entities/LogAktivitasAdmin" },
+      "description": "Immutable admin audit log accessible strictly by Pengurus/Admin roles."
+    },
+    "/log_aktivitas_admin/{logId}": {
+      "schema": { "$ref": "#/entities/LogAktivitasAdmin" },
+      "description": "Global immutable admin audit log for Super Admin and CMS operations."
+    },
+    "/cms_contents/{contentId}": {
+      "schema": { "$ref": "#/entities/CmsContent" },
+      "description": "Real-time CMS contents displayed on resident home feed when status is published."
+    },
+    "/template_surat/{templateId}": {
+      "schema": { "$ref": "#/entities/TemplateSurat" },
+      "description": "Per-housing official letter templates isolated by perumahan_id."
+    }
+  }
+}

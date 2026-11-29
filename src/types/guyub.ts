@@ -1,0 +1,387 @@
+import type { Timestamp } from 'firebase/firestore';
+
+export type UserRole =
+  | 'super_admin'
+  | 'ketua_rt'
+  | 'sekretaris'
+  | 'bendahara'
+  | 'pengurus'
+  | 'security'
+  | 'satpam'
+  | 'warga';
+
+export type StatusHunian = 'aktif' | 'alumni';
+
+export interface PlatformBillingConfig {
+  harga_per_kk_bulanan: number;
+  harga_per_kk_tahunan: number;
+  durasi_trial_hari: number;
+  catatan_perubahan_harga?: string;
+  metode_aktif: 'qris_statis' | 'payment_link' | 'keduanya';
+  qris_image_url?: string;
+  qris_nama_merchant?: string;
+  payment_link_bulanan_url?: string;
+  payment_link_tahunan_url?: string;
+  bank_nama?: string;
+  bank_norek?: string;
+  bank_atas_nama?: string;
+  updated_at?: Timestamp;
+}
+
+export interface PlatformAnnouncement {
+  id: string;
+  judul: string;
+  isi: string;
+  tipe: 'info_harga' | 'pembaruan_fitur' | 'peringatan';
+  aktif: boolean;
+  dibuat_oleh: string;
+  created_at: Timestamp | null;
+}
+
+export interface PembayaranLangganan {
+  id: string;
+  perumahan_id: string;
+  nama_perumahan: string;
+  paket_dipilih: 'bulanan' | 'tahunan';
+  jumlah_kk_aktif: number;
+  tarif_per_kk: number;
+  total_tagihan: number;
+  bukti_url?: string;
+  dibayar_oleh_nama: string;
+  status: 'menunggu_verifikasi' | 'lunas' | 'ditolak';
+  verified_by?: string;
+  verified_at?: Timestamp | null;
+  catatan_admin?: string;
+  created_at: Timestamp | null;
+}
+
+export interface InvitedWarga {
+  id: string;
+  perumahan_id: string;
+  nama: string;
+  no_rumah?: string;
+  no_kk?: string;
+  nik?: string;
+  no_hp?: string;
+  email?: string;
+  pin_awal?: string;
+  role: UserRole;
+  status: 'pending' | 'active';
+  status_hunian: StatusHunian;
+  is_deleted: boolean;
+  deleted_at?: Timestamp | null;
+  deleted_by?: string;
+  activated_uid?: string;
+  bulan_masuk?: string;
+  created_at: Timestamp | null;
+}
+
+export interface UserMapping {
+  perumahan_id: string;
+  role: UserRole;
+  updated_at: Timestamp | null;
+}
+
+export interface PosIuranItem {
+  id: string;
+  nama: string;
+  nominal: number;
+}
+
+export interface PengaturanPembayaranWarga {
+  metode_aktif: 'qris_statis' | 'payment_link' | 'keduanya' | 'transfer_bank';
+  qris_image_url?: string;
+  qris_nama_merchant?: string;
+  payment_link_url?: string;
+  payment_link_label?: string;
+  bank_nama?: string;
+  bank_norek?: string;
+  bank_atas_nama?: string;
+}
+
+export interface PengaturanSurat {
+  kop_baris_1: string;
+  kop_baris_2: string;
+  kop_baris_3: string;
+  format_nomor_surat: string;
+  nama_penandatangan: string;
+  jabatan_penandatangan: string;
+  stempel_ttd_url?: string;
+  jenis_surat_tersedia: string[];
+}
+
+export interface NomorPentingItem {
+  id: string;
+  nama: string;
+  nomor: string;
+  kategori: 'Darurat' | 'Keamanan' | 'Kesehatan' | 'Pengurus' | 'Utilitas';
+  isWa: boolean;
+}
+
+export interface CctvItem {
+  id: string;
+  nama_titik: string;
+  lokasi: string;
+  stream_url: string;
+  tipe_stream: 'youtube' | 'hls' | 'embed' | 'direct';
+  aktif: boolean;
+  khusus_pengurus: boolean;
+}
+
+export interface Perumahan {
+  id: string;
+  nama_perumahan: string;
+  rt_rw: string;
+  kelurahan?: string;
+  kecamatan?: string;
+  kota?: string;
+  alamat_sekretariat?: string;
+  kontak_pengurus?: string;
+  paket_langganan: 'trial' | 'bulanan' | 'tahunan';
+  masa_aktif_hingga: Timestamp | null;
+  status_aktif: boolean;
+  pos_iuran_rutin: PosIuranItem[];
+  total_iuran_rutin: number;
+  tanggal_jatuh_tempo: number;
+  pengaturan_pembayaran: PengaturanPembayaranWarga;
+  pengaturan_surat: PengaturanSurat;
+  counter_nomor_surat: number;
+  nomor_penting: NomorPentingItem[];
+  daftar_cctv: CctvItem[];
+}
+
+export interface WargaDirectoryUser {
+  uid: string;
+  perumahan_id?: string;
+  nama: string;
+  no_rumah: string;
+  no_kk?: string;
+  role: Exclude<UserRole, 'super_admin'>;
+  status_hunian: StatusHunian;
+  is_deleted: boolean;
+  deleted_at?: Timestamp | null;
+  deleted_by?: string;
+  bulan_masuk?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+export interface WargaPrivatePii {
+  uid: string;
+  nik?: string;
+  no_kk?: string;
+  no_hp?: string;
+  email?: string;
+  updated_at: Timestamp | null;
+}
+
+export interface IuranSekaliBayar {
+  id: string;
+  judul: string;
+  nominal: number;
+  keterangan?: string;
+  aktif: boolean;
+  created_by: string;
+  created_at: Timestamp | null;
+}
+
+export interface PembayaranIuran {
+  id: string;
+  perumahan_id?: string;
+  batch_id?: string;
+  uid_warga?: string;
+  nama_warga: string;
+  no_rumah: string;
+  no_kk?: string;
+  tipe: 'rutin' | 'sekali_bayar';
+  tagihan_id?: string;
+  periode_bulan: number;
+  periode_tahun: number;
+  nominal: number;
+  metode: 'transfer_qris' | 'tunai';
+  bukti_url?: string;
+  status: 'menunggu_verifikasi' | 'lunas' | 'ditolak' | 'dibatalkan';
+  alasan_batal?: string;
+  dibatalkan_oleh?: string;
+  verified_by?: string;
+  kas_id?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+export interface TransaksiKas {
+  id: string;
+  jenis: 'masuk' | 'keluar';
+  kategori: string;
+  keterangan: string;
+  nominal: number;
+  sumber: 'manual' | 'iuran_otomatis';
+  status: 'sah' | 'dibatalkan';
+  alasan_batal?: string;
+  dibatalkan_oleh?: string;
+  bukti_url?: string;
+  created_by_uid: string;
+  created_by_nama: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+export interface Pengumuman {
+  id: string;
+  judul: string;
+  isi: string;
+  penting: boolean;
+  foto_url?: string;
+  author_uid: string;
+  author_nama: string;
+  created_at: Timestamp | null;
+}
+
+export interface LaporanWarga {
+  id: string;
+  pelapor_uid: string;
+  pelapor_nama: string;
+  no_rumah?: string;
+  kategori: 'Keamanan' | 'Kebersihan' | 'Fasilitas' | 'Sosial' | 'Lainnya';
+  judul: string;
+  deskripsi: string;
+  foto_url?: string;
+  status: 'baru' | 'diproses' | 'selesai';
+  tanggapan_pengurus?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+export interface TemplateSurat {
+  id: string;
+  perumahan_id: string;
+  nama_jenis_surat: string;
+  format_nomor_khusus?: string;
+  syarat_lampiran_wajib?: string;
+  redaksi_isi_surat: string;
+  nama_file_asli?: string;
+  aktif: boolean;
+  created_by_uid?: string;
+  created_by_nama?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+export interface PengajuanSurat {
+  id: string;
+  pemohon_uid: string;
+  pemohon_nama: string;
+  no_rumah?: string;
+  nik?: string;
+  no_kk?: string;
+  ttl?: string;
+  agama?: string;
+  pekerjaan?: string;
+  template_id?: string;
+  jenis_surat: string;
+  keperluan: string;
+  lampiran_url?: string;
+  keterangan_lampiran?: string;
+  status: 'menunggu' | 'disetujui' | 'ditolak';
+  nomor_surat?: string;
+  catatan_pengurus?: string;
+  approved_by?: string;
+  approved_at?: Timestamp | null;
+  created_at: Timestamp | null;
+}
+
+export interface SinyalDarurat {
+  id: string;
+  pengirim_uid: string;
+  pengirim_nama: string;
+  no_rumah: string;
+  jenis_darurat: string;
+  catatan?: string;
+  status: 'aktif' | 'ditangani' | 'selesai';
+  ditangani_oleh?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+export interface FaqPanduan {
+  id: string;
+  target_role: 'warga' | 'pengurus' | 'admin_guyub';
+  kategori: string;
+  pertanyaan: string;
+  jawaban: string;
+  urutan: number;
+}
+
+export type BugCategory =
+  | 'Masalah UI / Tampilan'
+  | 'Data Tidak Akurat'
+  | 'Error / Bug Sistem'
+  | 'Lainnya';
+
+export interface LaporanBug {
+  id: string;
+  pelapor_uid: string;
+  pelapor_nama: string;
+  pelapor_email?: string;
+  perumahan_id: string;
+  nama_perumahan?: string;
+  no_rumah?: string;
+  role?: UserRole;
+  kategori: BugCategory;
+  halaman_fitur: string;
+  judul: string;
+  deskripsi: string;
+  screenshot_url?: string;
+  status: 'baru' | 'ditinjau' | 'selesai';
+  catatan_admin?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+export type AuditCategory =
+  | 'Tagihan & Iuran'
+  | 'Keuangan Kas'
+  | 'Data Warga'
+  | 'Pengaturan & Backup'
+  | 'Surat & Pengumuman'
+  | 'Kelola Konten (CMS)'
+  | 'Lainnya';
+
+export interface LogAktivitasAdmin {
+  id: string;
+  perumahan_id: string;
+  actor_uid: string;
+  actor_nama: string;
+  actor_email?: string;
+  actor_role: UserRole;
+  kategori: AuditCategory;
+  jenis_aktivitas: string;
+  detail: string;
+  target_info?: string;
+  created_at: Timestamp | null;
+}
+
+export type CmsCategory =
+  | 'Pengumuman Lingkungan'
+  | 'Agenda Kegiatan'
+  | 'Tata Tertib'
+  | 'Banner Info Utama';
+
+export interface CmsContent {
+  id: string;
+  title: string;
+  category: CmsCategory;
+  content: string;
+  status: 'draft' | 'published';
+  perumahan_id: string;
+  imageUrl?: string | null;
+  isPinned?: boolean;
+  authorName?: string;
+  authorEmail?: string;
+  authorRole?: 'admin' | 'superadmin';
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
+}
+
+
+

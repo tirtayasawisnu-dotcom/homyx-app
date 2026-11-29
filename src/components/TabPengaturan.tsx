@@ -1,0 +1,1447 @@
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import {
+  CheckCircle2,
+  Download,
+  Edit3,
+  FileText,
+  Loader2,
+  Lock,
+  Paperclip,
+  Plus,
+  Power,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { db } from '../firebase';
+import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import {
+  recordAdminActivity,
+  type AdminAuditActor,
+  type AdminAuditPayload,
+} from '../services/auditService';
+import { downloadFullBackup, removeOnceOffBill } from '../services/perumahanService';
+import type {
+  IuranSekaliBayar,
+  NomorPentingItem,
+  Perumahan,
+  PosIuranItem,
+  TemplateSurat,
+  UserRole,
+} from '../types/guyub';
+import { uploadToCloudinary } from '../utils/cloudinaryUploader';
+import { formatRupiah } from '../utils/imageCompressor';
+import {
+  DEFAULT_REDAKSI_SURAT,
+  extractTextFromSuratFile,
+  SURAT_TEMPLATE_VARIABLES,
+} from '../utils/suratTemplateUtils';
+
+interface TabPengaturanProps {
+  perumahan: Perumahan;
+  userUid: string;
+  userEmail?: string;
+  actorNama?: string;
+  role: UserRole;
+  onceOffBills: IuranSekaliBayar[];
+  onGoToCctv: () => void;
+}
+
+export function TabPengaturan({
+  perumahan,
+  userUid,
+  userEmail,
+  actorNama,
+  role,
+  onceOffBills,
+  onGoToCctv,
+}: TabPengaturanProps) {
+  const isPimpinan = role === 'ketua_rt' || role === 'sekretaris' || role === 'pengurus';
+  const isPengurus = isPimpinan || role === 'bendahara';
+  const auditActor: AdminAuditActor | undefined = isPengurus
+    ? { uid: userUid, nama: actorNama || 'Pengurus', email: userEmail, role }
+    : undefined;
+  const [subTab, setSubTab] = useState<'perumahan' | 'pembayaran' | 'iuran' | 'surat' | 'kontak_cctv'>('perumahan');
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // 1. Perumahan Info
+  const [namaPerumahan, setNamaPerumahan] = useState(perumahan.nama_perumahan);
+  const [rtRw, setRtRw] = useState(perumahan.rt_rw);
+  const [kelurahan, setKelurahan] = useState(perumahan.kelurahan || '');
+  const [kecamatan, setKecamatan] = useState(perumahan.kecamatan || '');
+  const [kota, setKota] = useState(perumahan.kota || '');
+  const [alamatSekretariat, setAlamatSekretariat] = useState(perumahan.alamat_sekretariat || '');
+  const [kontakPengurus, setKontakPengurus] = useState(perumahan.kontak_pengurus || '');
+
+  // 2. Payment Settings (Locked to Ketua RT / Sekretaris!)
+  const [metodeAktif, setMetodeAktif] = useState(perumahan.pengaturan_pembayaran?.metode_aktif || 'keduanya');
+  const [qrisUrl, setQrisUrl] = useState(perumahan.pengaturan_pembayaran?.qris_image_url || '');
+  const [qrisMerchant, setQrisMerchant] = useState(perumahan.pengaturan_pembayaran?.qris_nama_merchant || '');
+  const [bankNama, setBankNama] = useState(perumahan.pengaturan_pembayaran?.bank_nama || '');
+  const [bankNorek, setBankNorek] = useState(perumahan.pengaturan_pembayaran?.bank_norek || '');
+  const [bankAtasNama, setBankAtasNama] = useState(perumahan.pengaturan_pembayaran?.bank_atas_nama || '');
+  const [payLinkUrl, setPayLinkUrl] = useState(perumahan.pengaturan_pembayaran?.payment_link_url || '');
+
+  // 3. Pos Iuran & Sekali Bayar
+  const [posList, setPosList] = useState<PosIuranItem[]>(perumahan.pos_iuran_rutin || []);
+  const [jatuhTempo, setJatuhTempo] = useState(perumahan.tanggal_jatuh_tempo || 10);
+  const [newPosNama, setNewPosNama] = useState('');
+  const [newPosNominal, setNewPosNominal] = useState('');
+  const [onceJudul, setOnceJudul] = useState('');
+  const [onceNominal, setOnceNominal] = useState('');
+  const [onceKet, setOnceKet] = useState('');
+
+  // 4. Surat-Menyurat & Template Surat Perumahan
+  const [kop1, setKop1] = useState(perumahan.pengaturan_surat?.kop_baris_1 || '');
+  const [kop2, setKop2] = useState(perumahan.pengaturan_surat?.kop_baris_2 || '');
+  const [kop3, setKop3] = useState(perumahan.pengaturan_surat?.kop_baris_3 || '');
+  const [fmtNomor, setFmtNomor] = useState(perumahan.pengaturan_surat?.format_nomor_surat || '{NO}/SRT-RT/{BLN}/{THN}');
+  const [namaTtd, setNamaTtd] = useState(perumahan.pengaturan_surat?.nama_penandatangan || '');
+  const [jabatanTtd, setJabatanTtd] = useState(perumahan.pengaturan_surat?.jabatan_penandatangan || '');
+  const [stempelUrl, setStempelUrl] = useState(perumahan.pengaturan_surat?.stempel_ttd_url || '');
+
+  // Template Surat Perumahan State (koleksi Firestore: template_surat)
+  const [templates, setTemplates] = useState<TemplateSurat[]>([]);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState<TemplateSurat | null>(null);
+  const [tplNamaJenis, setTplNamaJenis] = useState('');
+  const [tplFormatNomor, setTplFormatNomor] = useState('');
+  const [tplSyaratLampiran, setTplSyaratLampiran] = useState('');
+  const [tplRedaksi, setTplRedaksi] = useState(DEFAULT_REDAKSI_SURAT);
+  const [tplFileName, setTplFileName] = useState('');
+  const [tplAktif, setTplAktif] = useState(true);
+  const [isExtractingDoc, setIsExtractingDoc] = useState(false);
+  const [extractInfo, setExtractInfo] = useState<string | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const redaksiTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const docFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // 5. Nomor Penting
+  const [nomorList, setNomorList] = useState<NomorPentingItem[]>(perumahan.nomor_penting || []);
+  const [npNama, setNpNama] = useState('');
+  const [npNomor, setNpNomor] = useState('');
+  const [npKategori, setNpKategori] = useState<NomorPentingItem['kategori']>('Pengurus');
+  const [npIsWa, setNpIsWa] = useState(true);
+
+  // Real-time listener for template_surat isolated by perumahan_id
+  useEffect(() => {
+    const q = query(
+      collection(db, 'template_surat'),
+      where('perumahan_id', '==', perumahan.id)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<TemplateSurat, 'id'>) }))
+          .sort((a, b) => {
+            const ta = a.created_at?.toMillis?.() || 0;
+            const tb = b.created_at?.toMillis?.() || 0;
+            return tb - ta;
+          });
+        setTemplates(list);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'template_surat');
+      }
+    );
+    return () => unsub();
+  }, [perumahan.id]);
+
+  const savePerumahanPatch = async (
+    patch: Record<string, unknown>,
+    msg: string,
+    auditMeta?: AdminAuditPayload
+  ) => {
+    setIsSaving(true);
+    setFeedback(null);
+    try {
+      await updateDoc(doc(db, 'perumahan', perumahan.id), {
+        ...patch,
+        updated_at: serverTimestamp(),
+      });
+      if (auditMeta) {
+        await recordAdminActivity(perumahan.id, auditActor, auditMeta);
+      }
+      setFeedback(msg);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `perumahan/${perumahan.id}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleUploadQris = async (file: File) => {
+    if (!isPimpinan) return;
+    setIsSaving(true);
+    setFeedback(null);
+    try {
+      const secureUrl = await uploadToCloudinary(file, 'guyubyuk/qris');
+      setQrisUrl(secureUrl);
+      await updateDoc(doc(db, 'perumahan', perumahan.id), {
+        pengaturan_pembayaran: {
+          metode_aktif: metodeAktif,
+          qris_image_url: secureUrl,
+          qris_nama_merchant: qrisMerchant,
+          bank_nama: bankNama,
+          bank_norek: bankNorek,
+          bank_atas_nama: bankAtasNama,
+          payment_link_url: payLinkUrl,
+          payment_link_label: 'Bayar via Payment Link',
+        },
+        updated_at: serverTimestamp(),
+      });
+      setFeedback('Foto QRIS Perumahan berhasil diunggah ke Cloudinary & disimpan ke Firestore.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Gagal unggah QRIS ke Cloudinary.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleUploadStempel = async (file: File) => {
+    if (!isPimpinan) return;
+    setIsSaving(true);
+    setFeedback(null);
+    try {
+      const secureUrl = await uploadToCloudinary(file, 'guyubyuk/surat');
+      setStempelUrl(secureUrl);
+      await updateDoc(doc(db, 'perumahan', perumahan.id), {
+        pengaturan_surat: {
+          ...perumahan.pengaturan_surat,
+          kop_baris_1: kop1,
+          kop_baris_2: kop2,
+          kop_baris_3: kop3,
+          format_nomor_surat: fmtNomor,
+          nama_penandatangan: namaTtd,
+          jabatan_penandatangan: jabatanTtd,
+          stempel_ttd_url: secureUrl,
+        },
+        updated_at: serverTimestamp(),
+      });
+      setFeedback('Gambar stempel/TTD berhasil diunggah ke Cloudinary & disimpan ke Firestore.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Gagal unggah stempel.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const openAddTemplateModal = () => {
+    setEditingTemplate(null);
+    setTplNamaJenis('');
+    setTplFormatNomor('');
+    setTplSyaratLampiran('Foto KTP & KK');
+    setTplRedaksi(DEFAULT_REDAKSI_SURAT);
+    setTplFileName('');
+    setTplAktif(true);
+    setExtractInfo(null);
+    setShowTemplateModal(true);
+  };
+
+  const openEditTemplateModal = (tpl: TemplateSurat) => {
+    setEditingTemplate(tpl);
+    setTplNamaJenis(tpl.nama_jenis_surat);
+    setTplFormatNomor(tpl.format_nomor_khusus || '');
+    setTplSyaratLampiran(tpl.syarat_lampiran_wajib || '');
+    setTplRedaksi(tpl.redaksi_isi_surat);
+    setTplFileName(tpl.nama_file_asli || '');
+    setTplAktif(tpl.aktif);
+    setExtractInfo(null);
+    setShowTemplateModal(true);
+  };
+
+  const handleDocxOrPdfUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsExtractingDoc(true);
+    setExtractInfo(null);
+    try {
+      const { extractedText, usedFallbackFromScan } = await extractTextFromSuratFile(file);
+      setTplRedaksi(extractedText);
+      setTplFileName(file.name);
+      if (!tplNamaJenis.trim()) {
+        const cleanTitle = file.name.replace(/\.(docx|pdf)$/i, '').replace(/[_-]+/g, ' ').trim();
+        if (cleanTitle) setTplNamaJenis(cleanTitle);
+      }
+      setExtractInfo(
+        usedFallbackFromScan
+          ? `File "${file.name}" terbaca sebagai dokumen tanpa layer teks (scan), sehingga dimuat draf redaksi baku. Silakan sesuaikan isi & variabelnya.`
+          : `Teks dari "${file.name}" berhasil diekstrak otomatis ke editor Redaksi Isi Surat. Silakan ganti bagian nama/NIK warga dengan variabel otomatis di bawah.`
+      );
+    } catch (err) {
+      setExtractInfo(
+        err instanceof Error ? err.message : 'Gagal mengekstrak teks dari file surat.'
+      );
+    } finally {
+      setIsExtractingDoc(false);
+      if (docFileInputRef.current) {
+        docFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleInsertVariableBadge = (token: string) => {
+    const textarea = redaksiTextareaRef.current;
+    if (!textarea) {
+      setTplRedaksi((prev) => `${prev}${prev.endsWith(' ') || !prev ? '' : ' '}${token}`);
+      return;
+    }
+    const start = textarea.selectionStart ?? tplRedaksi.length;
+    const end = textarea.selectionEnd ?? tplRedaksi.length;
+    const updated = `${tplRedaksi.slice(0, start)}${token}${tplRedaksi.slice(end)}`;
+    setTplRedaksi(updated);
+    window.requestAnimationFrame(() => {
+      textarea.focus();
+      const nextCursor = start + token.length;
+      textarea.setSelectionRange(nextCursor, nextCursor);
+    });
+  };
+
+  const handleSaveTemplateSurat = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!tplNamaJenis.trim() || !tplRedaksi.trim()) return;
+    setIsSaving(true);
+    setFeedback(null);
+
+    try {
+      const cleanNama = tplNamaJenis.trim().slice(0, 160);
+      const cleanRedaksi = tplRedaksi.trim().slice(0, 8000);
+      const cleanFormat = tplFormatNomor.trim().slice(0, 120);
+      const cleanSyarat = tplSyaratLampiran.trim().slice(0, 300);
+      const cleanFileName = tplFileName.trim().slice(0, 200);
+
+      if (editingTemplate) {
+        await updateDoc(doc(db, 'template_surat', editingTemplate.id), {
+          perumahan_id: perumahan.id,
+          nama_jenis_surat: cleanNama,
+          format_nomor_khusus: cleanFormat,
+          syarat_lampiran_wajib: cleanSyarat,
+          redaksi_isi_surat: cleanRedaksi,
+          nama_file_asli: cleanFileName,
+          aktif: tplAktif,
+          created_by_uid: editingTemplate.created_by_uid || userUid,
+          created_by_nama: editingTemplate.created_by_nama || actorNama || 'Pengurus',
+          created_at: editingTemplate.created_at,
+          updated_at: serverTimestamp(),
+        });
+
+        await recordAdminActivity(perumahan.id, auditActor, {
+          kategori: 'Surat & Pengumuman',
+          jenis_aktivitas: 'Edit Template Surat Perumahan',
+          detail: `Memperbarui template surat "${cleanNama}" (${tplAktif ? 'Aktif' : 'Nonaktif'})`,
+          target_info: cleanNama,
+        });
+        setFeedback(`Template surat "${cleanNama}" berhasil diperbarui.`);
+      } else {
+        await addDoc(collection(db, 'template_surat'), {
+          perumahan_id: perumahan.id,
+          nama_jenis_surat: cleanNama,
+          format_nomor_khusus: cleanFormat,
+          syarat_lampiran_wajib: cleanSyarat,
+          redaksi_isi_surat: cleanRedaksi,
+          nama_file_asli: cleanFileName,
+          aktif: tplAktif,
+          created_by_uid: userUid,
+          created_by_nama: actorNama || 'Pengurus',
+          created_at: serverTimestamp(),
+          updated_at: serverTimestamp(),
+        });
+
+        await recordAdminActivity(perumahan.id, auditActor, {
+          kategori: 'Surat & Pengumuman',
+          jenis_aktivitas: 'Tambah Template Surat Perumahan',
+          detail: `Menambahkan template surat baku "${cleanNama}" ke koleksi template_surat (perumahan_id: ${perumahan.id})`,
+          target_info: cleanNama,
+        });
+        setFeedback(`Template surat "${cleanNama}" berhasil ditambahkan & langsung aktif di menu Surat-Menyurat.`);
+      }
+
+      setShowTemplateModal(false);
+      setEditingTemplate(null);
+    } catch (err) {
+      handleFirestoreError(
+        err,
+        editingTemplate ? OperationType.UPDATE : OperationType.CREATE,
+        'template_surat'
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleToggleTemplateAktif = async (tpl: TemplateSurat) => {
+    setIsSaving(true);
+    setFeedback(null);
+    try {
+      const nextStatus = !tpl.aktif;
+      await updateDoc(doc(db, 'template_surat', tpl.id), {
+        perumahan_id: tpl.perumahan_id,
+        nama_jenis_surat: tpl.nama_jenis_surat,
+        format_nomor_khusus: tpl.format_nomor_khusus || '',
+        syarat_lampiran_wajib: tpl.syarat_lampiran_wajib || '',
+        redaksi_isi_surat: tpl.redaksi_isi_surat,
+        nama_file_asli: tpl.nama_file_asli || '',
+        aktif: nextStatus,
+        created_by_uid: tpl.created_by_uid || userUid,
+        created_by_nama: tpl.created_by_nama || actorNama || 'Pengurus',
+        created_at: tpl.created_at,
+        updated_at: serverTimestamp(),
+      });
+      await recordAdminActivity(perumahan.id, auditActor, {
+        kategori: 'Surat & Pengumuman',
+        jenis_aktivitas: nextStatus ? 'Aktifkan Template Surat' : 'Nonaktifkan Template Surat',
+        detail: `Mengubah status template surat "${tpl.nama_jenis_surat}" menjadi ${
+          nextStatus ? 'Aktif' : 'Nonaktif'
+        }`,
+        target_info: tpl.nama_jenis_surat,
+      });
+      setFeedback(
+        `Template "${tpl.nama_jenis_surat}" kini berstatus ${nextStatus ? 'Aktif' : 'Nonaktif'}.`
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `template_surat/${tpl.id}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteTemplate = async (tpl: TemplateSurat) => {
+    setIsSaving(true);
+    setFeedback(null);
+    try {
+      await deleteDoc(doc(db, 'template_surat', tpl.id));
+      await recordAdminActivity(perumahan.id, auditActor, {
+        kategori: 'Surat & Pengumuman',
+        jenis_aktivitas: 'Hapus Template Surat Perumahan',
+        detail: `Menghapus template surat "${tpl.nama_jenis_surat}" dari koleksi template_surat`,
+        target_info: tpl.nama_jenis_surat,
+      });
+      setDeleteConfirmId(null);
+      setFeedback(`Template surat "${tpl.nama_jenis_surat}" berhasil dihapus.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `template_surat/${tpl.id}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSavePosIuran = async (e: FormEvent) => {
+    e.preventDefault();
+    const total = posList.reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+    await savePerumahanPatch(
+      {
+        pos_iuran_rutin: posList,
+        total_iuran_rutin: total,
+        tanggal_jatuh_tempo: Number(jatuhTempo),
+      },
+      `Pos iuran rutin disimpan. Total iuran rutin: ${formatRupiah(total)}.`,
+      {
+        kategori: 'Tagihan & Iuran',
+        jenis_aktivitas: 'Input / Ubah Pos & Tarif Iuran',
+        detail: `Mengatur ${posList.length} pos iuran rutin dengan total ${formatRupiah(total)}/bulan (jatuh tempo tgl ${jatuhTempo})`,
+        target_info: formatRupiah(total),
+      }
+    );
+  };
+
+  const handleCreateOnceOff = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!onceJudul.trim() || !onceNominal) return;
+    setIsSaving(true);
+    try {
+      const judulVal = onceJudul.trim();
+      const nominalVal = Number(onceNominal);
+      await addDoc(collection(db, 'perumahan', perumahan.id, 'iuran_sekali_bayar'), {
+        judul: judulVal,
+        nominal: nominalVal,
+        keterangan: onceKet.trim(),
+        aktif: true,
+        created_by: userUid,
+        created_at: serverTimestamp(),
+      });
+      await recordAdminActivity(perumahan.id, auditActor, {
+        kategori: 'Tagihan & Iuran',
+        jenis_aktivitas: 'Input Tagihan Sekali Bayar',
+        detail: `Membuat tagihan sekali bayar "${judulVal}" senilai ${formatRupiah(nominalVal)}`,
+        target_info: judulVal,
+      });
+      setOnceJudul('');
+      setOnceNominal('');
+      setOnceKet('');
+      setFeedback('Tagihan sekali bayar berhasil ditambahkan.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `perumahan/${perumahan.id}/iuran_sekali_bayar`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleBackup = async () => {
+    setIsSaving(true);
+    setFeedback(null);
+    try {
+      await downloadFullBackup(perumahan, auditActor);
+      setFeedback('Backup lengkap (.JSON & .CSV) berhasil diunduh ke perangkat Anda.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Gagal mengunduh backup.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-900">Pengaturan Lingkungan</h2>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Konfigurasi khusus untuk <span className="font-semibold">{perumahan.nama_perumahan}</span>.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={() => void handleBackup()}
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Download className="w-4 h-4" />
+          <span>Download Backup Data Lingkungan (.JSON & CSV)</span>
+        </button>
+      </div>
+
+      {/* 5 Sub-Tabs */}
+      <div className="flex flex-wrap gap-1.5 p-1 bg-slate-200/70 rounded-lg">
+        {(
+          [
+            ['perumahan', '1. Info Perumahan'],
+            ['pembayaran', '2. Pembayaran Warga'],
+            ['iuran', '3. Pos Iuran & Sekali Bayar'],
+            ['surat', '4. Surat & Stempel'],
+            ['kontak_cctv', '5. Kontak Penting & CCTV'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              setSubTab(key);
+              setFeedback(null);
+            }}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
+              subTab === key ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {feedback && (
+        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900">
+          {feedback}
+        </div>
+      )}
+
+      {/* Sub-Tab 1: Perumahan */}
+      {subTab === 'perumahan' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void savePerumahanPatch(
+              {
+                nama_perumahan: namaPerumahan,
+                rt_rw: rtRw,
+                kelurahan,
+                kecamatan,
+                kota,
+                alamat_sekretariat: alamatSekretariat,
+                kontak_pengurus: kontakPengurus,
+              },
+              'Informasi perumahan berhasil diperbarui.',
+              {
+                kategori: 'Pengaturan & Backup',
+                jenis_aktivitas: 'Ubah Info Perumahan',
+                detail: `Memperbarui profil lingkungan ${namaPerumahan} (${rtRw})`,
+                target_info: namaPerumahan,
+              }
+            );
+          }}
+          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+        >
+          {!isPimpinan && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
+              Hanya Ketua RT / Sekretaris yang dapat mengubah identitas perumahan.
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Nama Perumahan</label>
+              <input type="text" disabled={!isPimpinan} value={namaPerumahan} onChange={(e) => setNamaPerumahan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">RT / RW</label>
+              <input type="text" disabled={!isPimpinan} value={rtRw} onChange={(e) => setRtRw(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Kelurahan</label>
+              <input type="text" disabled={!isPimpinan} value={kelurahan} onChange={(e) => setKelurahan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Kecamatan</label>
+              <input type="text" disabled={!isPimpinan} value={kecamatan} onChange={(e) => setKecamatan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Kota / Kabupaten</label>
+              <input type="text" disabled={!isPimpinan} value={kota} onChange={(e) => setKota(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Kontak Sekretariat</label>
+              <input type="text" disabled={!isPimpinan} value={kontakPengurus} onChange={(e) => setKontakPengurus(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Alamat Sekretariat</label>
+            <input type="text" disabled={!isPimpinan} value={alamatSekretariat} onChange={(e) => setAlamatSekretariat(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+          </div>
+          {isPimpinan && (
+            <div className="flex justify-end">
+              <button type="submit" disabled={isSaving} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer">
+                Simpan Info Perumahan
+              </button>
+            </div>
+          )}
+        </form>
+      )}
+
+      {/* Sub-Tab 2: Pembayaran Warga (LOCKED to Ketua RT / Sekretaris) */}
+      {subTab === 'pembayaran' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!isPimpinan) return;
+            void savePerumahanPatch(
+              {
+                pengaturan_pembayaran: {
+                  metode_aktif: metodeAktif,
+                  qris_image_url: qrisUrl,
+                  qris_nama_merchant: qrisMerchant,
+                  bank_nama: bankNama,
+                  bank_norek: bankNorek,
+                  bank_atas_nama: bankAtasNama,
+                  payment_link_url: payLinkUrl,
+                  payment_link_label: 'Bayar via Payment Link',
+                },
+              },
+              'Pengaturan QRIS & rekening tujuan warga berhasil disimpan.',
+              {
+                kategori: 'Pengaturan & Backup',
+                jenis_aktivitas: 'Ubah Pengaturan Pembayaran',
+                detail: `Memperbarui kanal pembayaran warga (metode: ${metodeAktif}, bank: ${bankNama || '-'})`,
+                target_info: metodeAktif,
+              }
+            );
+          }}
+          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+        >
+          {!isPimpinan && (
+            <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+              <Lock className="w-4 h-4 shrink-0" />
+              <span>
+                Keamanan Keuangan: Hanya <strong>Ketua RT</strong> dan <strong>Sekretaris</strong> yang berwenang mengubah QRIS Statis, Nomor Rekening Tujuan, atau Payment Link warga.
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Metode Aktif</label>
+              <select disabled={!isPimpinan} value={metodeAktif} onChange={(e) => setMetodeAktif(e.target.value as typeof metodeAktif)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white disabled:bg-slate-50">
+                <option value="keduanya">QRIS + Rekening / Link</option>
+                <option value="qris_statis">QRIS Statis Saja</option>
+                <option value="transfer_bank">Transfer Bank Saja</option>
+                <option value="payment_link">Payment Link Saja</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Nama Merchant QRIS</label>
+              <input type="text" disabled={!isPimpinan} value={qrisMerchant} onChange={(e) => setQrisMerchant(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Nama Bank</label>
+              <input type="text" disabled={!isPimpinan} value={bankNama} onChange={(e) => setBankNama(e.target.value)} placeholder="BCA / Mandiri / BSI" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Nomor Rekening</label>
+              <input type="text" disabled={!isPimpinan} value={bankNorek} onChange={(e) => setBankNorek(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Atas Nama Rekening</label>
+              <input type="text" disabled={!isPimpinan} value={bankAtasNama} onChange={(e) => setBankAtasNama(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Payment Link URL (Opsional)</label>
+              <input type="url" disabled={!isPimpinan} value={payLinkUrl} onChange={(e) => setPayLinkUrl(e.target.value)} placeholder="https://..." className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-700">
+              Gambar QRIS Statis Perumahan (Cloudinary · guyubyuk/qris)
+            </label>
+            {qrisUrl && (
+              <div className="flex items-center gap-3">
+                <img
+                  src={qrisUrl}
+                  alt="Preview QRIS"
+                  referrerPolicy="no-referrer"
+                  className="h-40 rounded-lg border border-slate-200 p-1 bg-white object-contain"
+                />
+              </div>
+            )}
+            {isSaving && (
+              <div className="flex items-center gap-2 text-xs text-blue-700">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Mengunggah ke Cloudinary & menyimpan...</span>
+              </div>
+            )}
+            {isPimpinan && (
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleUploadQris(f);
+                }}
+                className="text-sm text-slate-600"
+              />
+            )}
+          </div>
+
+          {isPimpinan && (
+            <div className="flex justify-end">
+              <button type="submit" disabled={isSaving} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer">
+                Simpan Pengaturan Pembayaran
+              </button>
+            </div>
+          )}
+        </form>
+      )}
+
+      {/* Sub-Tab 3: Pos Iuran & Sekali Bayar */}
+      {subTab === 'iuran' && (
+        <div className="space-y-6">
+          <form onSubmit={handleSavePosIuran} className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-slate-900">Pos Iuran Bulanan Rutin</h3>
+              <div className="flex items-center gap-2 text-xs">
+                <span>Jatuh Tempo Tgl:</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={28}
+                  value={jatuhTempo}
+                  onChange={(e) => setJatuhTempo(Number(e.target.value))}
+                  className="w-16 px-2 py-1 border border-slate-300 rounded-md font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="divide-y divide-slate-200">
+              {posList.map((pos) => (
+                <div key={pos.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
+                  <span>{pos.nama}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono font-semibold">{formatRupiah(pos.nominal)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setPosList((prev) => prev.filter((p) => p.id !== pos.id))}
+                      className="text-red-600 hover:text-red-800 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              <input
+                type="text"
+                value={newPosNama}
+                onChange={(e) => setNewPosNama(e.target.value)}
+                placeholder="Nama pos (misal: Sampah)"
+                className="flex-1 min-w-[160px] px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+              <input
+                type="number"
+                value={newPosNominal}
+                onChange={(e) => setNewPosNominal(e.target.value)}
+                placeholder="Nominal (Rp)"
+                className="w-36 px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newPosNama.trim() || !newPosNominal) return;
+                  setPosList((prev) => [
+                    ...prev,
+                    { id: `pos_${Date.now().toString(36)}`, nama: newPosNama.trim(), nominal: Number(newPosNominal) },
+                  ]);
+                  setNewPosNama('');
+                  setNewPosNominal('');
+                }}
+                className="px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+              >
+                + Tambah Pos
+              </button>
+            </div>
+
+            {/* Upload QRIS Perumahan langsung dari tab Setting Iuran */}
+            <div className="pt-3 border-t border-slate-200 space-y-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Foto QRIS Iuran Perumahan (Cloudinary · guyubyuk/qris)
+              </label>
+              {qrisUrl && (
+                <img
+                  src={qrisUrl}
+                  alt="QRIS Iuran Perumahan"
+                  referrerPolicy="no-referrer"
+                  className="h-32 rounded-lg border border-slate-200 p-1 bg-white object-contain"
+                />
+              )}
+              {isPimpinan ? (
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleUploadQris(f);
+                  }}
+                  className="text-xs text-slate-600"
+                />
+              ) : (
+                <p className="text-xs text-slate-500">
+                  Hanya Ketua RT / Sekretaris yang dapat mengubah foto QRIS perumahan.
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+              <p className="text-sm font-semibold">
+                Total Rutin:{' '}
+                <span className="font-mono text-emerald-700">
+                  {formatRupiah(posList.reduce((s, p) => s + p.nominal, 0))}
+                </span>
+              </p>
+              <button type="submit" disabled={isSaving} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer">
+                Simpan Pos Iuran
+              </button>
+            </div>
+          </form>
+
+          <form onSubmit={handleCreateOnceOff} className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900">Tagihan Sekali Bayar (Insidental / THR / Renovasi)</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input type="text" required value={onceJudul} onChange={(e) => setOnceJudul(e.target.value)} placeholder="Judul tagihan (misal: THR Satpam)" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              <input type="number" required min={1000} value={onceNominal} onChange={(e) => setOnceNominal(e.target.value)} placeholder="Nominal (Rp)" className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg" />
+              <input type="text" value={onceKet} onChange={(e) => setOnceKet(e.target.value)} placeholder="Keterangan singkat" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </div>
+            <div className="flex justify-end">
+              <button type="submit" disabled={isSaving} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg cursor-pointer">
+                <Plus className="w-4 h-4" />
+                <span>Buat Tagihan Sekali Bayar</span>
+              </button>
+            </div>
+
+            {onceOffBills.length > 0 && (
+              <div className="divide-y divide-slate-200 pt-3 border-t border-slate-200">
+                {onceOffBills.map((b) => (
+                  <div key={b.id} className="py-2.5 flex items-center justify-between text-sm">
+                    <div>
+                      <p className="font-medium text-slate-900">{b.judul}</p>
+                      <p className="text-xs text-slate-500">{b.keterangan || '-'}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono font-semibold">{formatRupiah(b.nominal)}</span>
+                      <button
+                        type="button"
+                        onClick={() => void removeOnceOffBill(perumahan.id, b.id, auditActor, b.judul)}
+                        className="text-red-600 hover:text-red-800 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </form>
+        </div>
+      )}
+
+      {/* Sub-Tab 4: Surat & Stempel + Template Surat Perumahan */}
+      {subTab === 'surat' && (
+        <div className="space-y-6">
+          {/* Kop Surat & Stempel Form */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isPimpinan) return;
+              void savePerumahanPatch(
+                {
+                  pengaturan_surat: {
+                    ...perumahan.pengaturan_surat,
+                    kop_baris_1: kop1,
+                    kop_baris_2: kop2,
+                    kop_baris_3: kop3,
+                    format_nomor_surat: fmtNomor,
+                    nama_penandatangan: namaTtd,
+                    jabatan_penandatangan: jabatanTtd,
+                    stempel_ttd_url: stempelUrl,
+                  },
+                },
+                'Pengaturan Kop & Stempel Surat berhasil disimpan.',
+                {
+                  kategori: 'Pengaturan & Backup',
+                  jenis_aktivitas: 'Ubah Pengaturan Surat',
+                  detail: `Memperbarui kop surat, format nomor (${fmtNomor}), dan penandatangan (${namaTtd})`,
+                  target_info: fmtNomor,
+                }
+              );
+            }}
+            className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+          >
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">
+                Kop Surat Resmi, Penomoran & Stempel Lingkungan
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Kop surat dan stempel ini akan otomatis digabungkan dengan redaksi template surat baku saat dicetak PDF A4.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Kop Surat Baris 1</label>
+                <input type="text" disabled={!isPimpinan} value={kop1} onChange={(e) => setKop1(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Kop Surat Baris 2</label>
+                <input type="text" disabled={!isPimpinan} value={kop2} onChange={(e) => setKop2(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Kop Surat Baris 3 (Alamat)</label>
+                <input type="text" disabled={!isPimpinan} value={kop3} onChange={(e) => setKop3(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Format Nomor Default ({'{NO}'}, {'{BLN}'}, {'{THN}'})</label>
+                <input type="text" disabled={!isPimpinan} value={fmtNomor} onChange={(e) => setFmtNomor(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Nama Penandatangan</label>
+                <input type="text" disabled={!isPimpinan} value={namaTtd} onChange={(e) => setNamaTtd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Jabatan Penandatangan</label>
+                <input type="text" disabled={!isPimpinan} value={jabatanTtd} onChange={(e) => setJabatanTtd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-slate-700">Gambar Stempel & TTD Digital</label>
+              {stempelUrl && (
+                <img src={stempelUrl} alt="Stempel Surat" referrerPolicy="no-referrer" className="h-24 rounded-lg border border-slate-200 p-1 bg-white" />
+              )}
+              {isPimpinan && (
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleUploadStempel(f);
+                  }}
+                  className="text-sm text-slate-600"
+                />
+              )}
+            </div>
+
+            {isPimpinan && (
+              <div className="flex justify-end">
+                <button type="submit" disabled={isSaving} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer">
+                  Simpan Pengaturan Surat
+                </button>
+              </div>
+            )}
+          </form>
+
+          {/* Section: Template surat perumahan (Koleksi Firestore: template_surat) */}
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-emerald-700" />
+                  <h3 className="text-base font-semibold text-slate-900">
+                    Template surat perumahan
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Jadikan contoh surat baku lingkungan (<span className="font-mono font-semibold text-slate-700">{perumahan.id}</span>) sebagai template otomatis. Template yang berstatus <strong>Aktif</strong> langsung muncul di dropdown <em>Jenis Surat</em> pada menu Surat-Menyurat.
+                </p>
+              </div>
+
+              {isPengurus && (
+                <button
+                  type="button"
+                  onClick={openAddTemplateModal}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>+ Tambah template surat</span>
+                </button>
+              )}
+            </div>
+
+            {templates.length === 0 ? (
+              <div className="p-8 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50 space-y-2">
+                <FileText className="w-8 h-8 text-slate-400 mx-auto" />
+                <p className="text-sm font-medium text-slate-700">
+                  Belum ada template surat baku untuk perumahan ini.
+                </p>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  Klik tombol <strong>+ Tambah template surat</strong> untuk mengunggah contoh surat Word (.docx) / PDF lingkungan Anda atau mengetik redaksi surat dengan variabel otomatis.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {templates.map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className={`border rounded-xl p-4 flex flex-col justify-between gap-4 transition-colors ${
+                      tpl.aktif
+                        ? 'bg-white border-slate-200 hover:border-emerald-300'
+                        : 'bg-slate-50/80 border-slate-200 opacity-80'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-semibold text-slate-900">
+                            {tpl.nama_jenis_surat}
+                          </h4>
+                          <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                            Format Nomor:{' '}
+                            <span className="font-semibold text-slate-700">
+                              {tpl.format_nomor_khusus || fmtNomor || '{NO}/SRT-RT/{BLN}/{THN}'}
+                            </span>
+                          </p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ${
+                            tpl.aktif
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {tpl.aktif ? 'Aktif' : 'Nonaktif'}
+                        </span>
+                      </div>
+
+                      {tpl.syarat_lampiran_wajib && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-md text-[11px] text-amber-900">
+                          <Paperclip className="w-3 h-3 text-amber-700 shrink-0" />
+                          <span>
+                            Syarat Lampiran Wajib: <strong>{tpl.syarat_lampiran_wajib}</strong>
+                          </span>
+                        </div>
+                      )}
+
+                      {tpl.nama_file_asli && (
+                        <p className="text-[11px] text-slate-500">
+                          Sumber File Baku: <span className="font-mono text-slate-700">{tpl.nama_file_asli}</span>
+                        </p>
+                      )}
+
+                      <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-lg text-xs text-slate-700 font-mono whitespace-pre-line line-clamp-4">
+                        {tpl.redaksi_isi_surat}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditTemplateModal(tpl)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => void handleToggleTemplateAktif(tpl)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                            tpl.aktif
+                              ? 'text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200'
+                              : 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200'
+                          }`}
+                        >
+                          <Power className="w-3.5 h-3.5" />
+                          <span>{tpl.aktif ? 'Nonaktifkan' : 'Aktifkan'}</span>
+                        </button>
+                      </div>
+
+                      {deleteConfirmId === tpl.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => void handleDeleteTemplate(tpl)}
+                            className="px-2.5 py-1 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+                          >
+                            Ya, Hapus
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(null)}
+                            className="px-2 py-1 text-xs text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteConfirmId(tpl.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Hapus</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal '+ Tambah template surat' / 'Edit template surat' */}
+      {showTemplateModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleSaveTemplateSurat}
+            className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8 max-h-[92vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  {editingTemplate ? 'Edit Template Surat Perumahan' : '+ Tambah Template Surat Perumahan'}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tersimpan terisolasi di koleksi <span className="font-mono font-semibold">template_surat</span> untuk <span className="font-mono font-semibold">{perumahan.id}</span>.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTemplateModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nama Jenis Surat *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={160}
+                  value={tplNamaJenis}
+                  onChange={(e) => setTplNamaJenis(e.target.value)}
+                  placeholder="Misal: Surat Pengantar KTP/KK"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Format Nomor Khusus (Opsional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={tplFormatNomor}
+                  onChange={(e) => setTplFormatNomor(e.target.value)}
+                  placeholder={`Default: ${fmtNomor || '{NO}/SRT-RT/{BLN}/{THN}'}`}
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Syarat Lampiran Wajib
+                </label>
+                <input
+                  type="text"
+                  maxLength={300}
+                  value={tplSyaratLampiran}
+                  onChange={(e) => setTplSyaratLampiran(e.target.value)}
+                  placeholder="Misal: Foto KTP & KK"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div className="flex items-end pb-1">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={tplAktif}
+                    onChange={(e) => setTplAktif(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-700"
+                  />
+                  <span>Aktifkan template ini di dropdown Surat-Menyurat</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Area Unggah Contoh Surat Baku (.docx atau .pdf) */}
+            <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-800">
+                    Unggah Contoh Surat Baku (.docx atau .pdf) — Ekstrak Teks Otomatis
+                  </label>
+                  <p className="text-[11px] text-slate-500">
+                    Menggunakan <strong>mammoth</strong> untuk mengekstrak teks otomatis dari file Word (<span className="font-mono">.docx</span>) atau pembaca teks PDF (<span className="font-mono">.pdf</span>) ke kotak editor di bawah.
+                  </p>
+                </div>
+
+                <div>
+                  <input
+                    ref={docFileInputRef}
+                    type="file"
+                    id="upload-surat-baku-input"
+                    accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
+                    onChange={(e) => void handleDocxOrPdfUpload(e)}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor="upload-surat-baku-input"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer whitespace-nowrap"
+                  >
+                    {isExtractingDoc ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isExtractingDoc ? 'Mengekstrak Teks...' : 'Pilih File .docx / .pdf'}</span>
+                  </label>
+                </div>
+              </div>
+
+              {tplFileName && (
+                <p className="text-xs text-emerald-800 font-medium flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    File sumber: <strong className="font-mono">{tplFileName}</strong>
+                  </span>
+                </p>
+              )}
+
+              {extractInfo && (
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900">
+                  {extractInfo}
+                </div>
+              )}
+            </div>
+
+            {/* Tombol Sisipkan Variabel Cepat & Editor Redaksi Isi Surat */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-slate-800">
+                  Sisipkan Variabel Otomatis (Klik badge untuk memasukkan ke Redaksi Isi Surat):
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setTplRedaksi(DEFAULT_REDAKSI_SURAT)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Reset ke Contoh Redaksi Baku</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-100 border border-slate-200 rounded-lg">
+                {SURAT_TEMPLATE_VARIABLES.map((v) => (
+                  <button
+                    key={v.token}
+                    type="button"
+                    onClick={() => handleInsertVariableBadge(v.token)}
+                    title={`Sisipkan ${v.label} (contoh: ${v.example})`}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono font-semibold text-emerald-900 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-md shadow-2xs cursor-pointer transition-colors"
+                  >
+                    <span>{v.token}</span>
+                    <span className="text-[10px] font-sans font-normal text-slate-500">
+                      ({v.label})
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Redaksi Isi Surat *
+                </label>
+                <textarea
+                  ref={redaksiTextareaRef}
+                  required
+                  rows={11}
+                  maxLength={8000}
+                  value={tplRedaksi}
+                  onChange={(e) => setTplRedaksi(e.target.value)}
+                  placeholder="Ketik atau unggah file .docx/.pdf untuk mengisi redaksi surat..."
+                  className="w-full p-3 text-xs font-mono leading-relaxed border border-slate-300 rounded-lg bg-white"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Saat surat dicetak PDF A4 di menu Surat-Menyurat, seluruh variabel di atas akan otomatis diganti dengan biodata warga pemohon serta digabungkan dengan Kop Surat & Stempel perumahan.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setShowTemplateModal(false)}
+                className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving || !tplNamaJenis.trim() || !tplRedaksi.trim()}
+                className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+              >
+                {isSaving
+                  ? 'Menyimpan...'
+                  : editingTemplate
+                  ? 'Simpan Perubahan Template'
+                  : 'Simpan Template Surat'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Sub-Tab 5: Kontak Penting & CCTV */}
+      {subTab === 'kontak_cctv' && (
+        <div className="space-y-6">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900">Daftar Nomor Penting Lingkungan</h3>
+            <div className="divide-y divide-slate-200">
+              {nomorList.map((np) => (
+                <div key={np.id} className="py-2.5 flex items-center justify-between text-sm">
+                  <div>
+                    <span className="font-medium text-slate-900">{np.nama}</span>
+                    <span className="mx-2 text-slate-300">·</span>
+                    <span className="font-mono text-slate-600">{np.nomor}</span>
+                    <span className="mx-2 text-slate-300">·</span>
+                    <span className="text-xs text-slate-500">{np.kategori}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNomorList((prev) => prev.filter((item) => item.id !== np.id))}
+                    className="text-red-600 hover:text-red-800 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2">
+              <input type="text" value={npNama} onChange={(e) => setNpNama(e.target.value)} placeholder="Nama (misal: Pos Satpam)" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              <input type="text" value={npNomor} onChange={(e) => setNpNomor(e.target.value)} placeholder="Nomor Telepon / WA" className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg" />
+              <select value={npKategori} onChange={(e) => setNpKategori(e.target.value as NomorPentingItem['kategori'])} className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                <option value="Pengurus">Pengurus</option>
+                <option value="Keamanan">Keamanan</option>
+                <option value="Darurat">Darurat</option>
+                <option value="Kesehatan">Kesehatan</option>
+                <option value="Utilitas">Utilitas</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!npNama.trim() || !npNomor.trim()) return;
+                  setNomorList((prev) => [
+                    ...prev,
+                    { id: `np_${Date.now().toString(36)}`, nama: npNama.trim(), nomor: npNomor.trim(), kategori: npKategori, isWa: npIsWa },
+                  ]);
+                  setNpNama('');
+                  setNpNomor('');
+                }}
+                className="px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+              >
+                + Tambah Nomor
+              </button>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" checked={npIsWa} onChange={(e) => setNpIsWa(e.target.checked)} className="w-4 h-4" />
+              <span>Aktifkan tombol WhatsApp untuk nomor baru</span>
+            </label>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+              <button type="button" onClick={onGoToCctv} className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">
+                Kelola Kamera CCTV di Tab CCTV →
+              </button>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() =>
+                  void savePerumahanPatch(
+                    { nomor_penting: nomorList },
+                    'Daftar nomor penting berhasil disimpan.',
+                    {
+                      kategori: 'Pengaturan & Backup',
+                      jenis_aktivitas: 'Ubah Daftar Kontak Penting',
+                      detail: `Menyimpan ${nomorList.length} kontak penting lingkungan`,
+                      target_info: `${nomorList.length} kontak`,
+                    }
+                  )
+                }
+                className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
+              >
+                Simpan Nomor Penting
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

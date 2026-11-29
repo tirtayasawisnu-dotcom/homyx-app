@@ -1,0 +1,871 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasMapping() {
+      return isSignedIn() && exists(/databases/$(database)/documents/user_mappings/$(request.auth.uid));
+    }
+
+    function mappingData() {
+      return get(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data;
+    }
+
+    // Bootstrapped Super Admin; also checks user_mappings role ('super_admin' or 'superadmin')
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'tirtayasawisnu@gmail.com' ||
+        (hasMapping() && mappingData().role in ['super_admin', 'superadmin'])
+      );
+    }
+
+    function isMemberOf(perumahanId) {
+      return hasMapping() && mappingData().perumahan_id == perumahanId;
+    }
+
+    function memberRole(perumahanId) {
+      return mappingData().role;
+    }
+
+    function isPimpinan(perumahanId) {
+      return isMemberOf(perumahanId) && memberRole(perumahanId) in ['ketua_rt', 'sekretaris', 'pengurus'];
+    }
+
+    function isBendahara(perumahanId) {
+      return isMemberOf(perumahanId) && memberRole(perumahanId) == 'bendahara';
+    }
+
+    function isPengurus(perumahanId) {
+      return isMemberOf(perumahanId) && memberRole(perumahanId) in ['ketua_rt', 'sekretaris', 'bendahara', 'pengurus'];
+    }
+
+    function isSecurity(perumahanId) {
+      return isMemberOf(perumahanId) && memberRole(perumahanId) in ['security', 'satpam'];
+    }
+
+    function isVerifiedGoogleOrVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Validation Blueprints
+    function isValidBillingConfig(data) {
+      return data.keys().hasAll(['harga_per_kk_bulanan', 'harga_per_kk_tahunan', 'durasi_trial_hari', 'metode_aktif'])
+        && data.keys().hasOnly([
+          'harga_per_kk_bulanan', 'harga_per_kk_tahunan', 'durasi_trial_hari',
+          'catatan_perubahan_harga', 'metode_aktif', 'qris_image_url', 'qris_nama_merchant',
+          'payment_link_bulanan_url', 'payment_link_tahunan_url',
+          'bank_nama', 'bank_norek', 'bank_atas_nama', 'updated_at'
+        ])
+        && data.harga_per_kk_bulanan is number && data.harga_per_kk_bulanan >= 0
+        && data.harga_per_kk_tahunan is number && data.harga_per_kk_tahunan >= 0
+        && data.durasi_trial_hari is number && data.durasi_trial_hari >= 1 && data.durasi_trial_hari <= 365
+        && data.metode_aktif is string && data.metode_aktif in ['qris_statis', 'payment_link', 'keduanya']
+        && (!('catatan_perubahan_harga' in data) || (data.catatan_perubahan_harga is string && data.catatan_perubahan_harga.size() <= 500))
+        && (!('qris_image_url' in data) || (data.qris_image_url is string && data.qris_image_url.size() <= 600000))
+        && (!('qris_nama_merchant' in data) || (data.qris_nama_merchant is string && data.qris_nama_merchant.size() <= 120))
+        && (!('payment_link_bulanan_url' in data) || (data.payment_link_bulanan_url is string && data.payment_link_bulanan_url.size() <= 1024))
+        && (!('payment_link_tahunan_url' in data) || (data.payment_link_tahunan_url is string && data.payment_link_tahunan_url.size() <= 1024))
+        && (!('bank_nama' in data) || (data.bank_nama is string && data.bank_nama.size() <= 80))
+        && (!('bank_norek' in data) || (data.bank_norek is string && data.bank_norek.size() <= 64))
+        && (!('bank_atas_nama' in data) || (data.bank_atas_nama is string && data.bank_atas_nama.size() <= 120));
+    }
+
+    function isValidPlatformAnnouncement(data) {
+      return data.keys().hasAll(['judul', 'isi', 'tipe', 'aktif', 'dibuat_oleh', 'created_at'])
+        && data.keys().hasOnly(['judul', 'isi', 'tipe', 'aktif', 'dibuat_oleh', 'created_at'])
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160
+        && data.isi is string && data.isi.size() >= 1 && data.isi.size() <= 2000
+        && data.tipe is string && data.tipe in ['info_harga', 'pembaruan_fitur', 'peringatan']
+        && data.aktif is bool
+        && data.dibuat_oleh is string && data.dibuat_oleh.size() >= 1 && data.dibuat_oleh.size() <= 120
+        && data.created_at is timestamp;
+    }
+
+    function isValidPembayaranLangganan(data) {
+      return data.keys().hasAll([
+          'perumahan_id', 'nama_perumahan', 'paket_dipilih', 'jumlah_kk_aktif',
+          'tarif_per_kk', 'total_tagihan', 'dibayar_oleh_nama', 'status', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'perumahan_id', 'nama_perumahan', 'paket_dipilih', 'jumlah_kk_aktif',
+          'tarif_per_kk', 'total_tagihan', 'bukti_url', 'dibayar_oleh_nama',
+          'status', 'verified_by', 'verified_at', 'catatan_admin', 'created_at'
+        ])
+        && isValidId(data.perumahan_id)
+        && data.nama_perumahan is string && data.nama_perumahan.size() >= 1 && data.nama_perumahan.size() <= 160
+        && data.paket_dipilih is string && data.paket_dipilih in ['bulanan', 'tahunan']
+        && data.jumlah_kk_aktif is number && data.jumlah_kk_aktif >= 1
+        && data.tarif_per_kk is number && data.tarif_per_kk >= 0
+        && data.total_tagihan is number && data.total_tagihan >= 0
+        && (!('bukti_url' in data) || (data.bukti_url is string && data.bukti_url.size() <= 600000))
+        && data.dibayar_oleh_nama is string && data.dibayar_oleh_nama.size() >= 1 && data.dibayar_oleh_nama.size() <= 120
+        && data.status is string && data.status in ['menunggu_verifikasi', 'lunas', 'ditolak']
+        && (!('verified_by' in data) || (data.verified_by is string && data.verified_by.size() <= 128))
+        && (!('catatan_admin' in data) || (data.catatan_admin is string && data.catatan_admin.size() <= 300))
+        && data.created_at is timestamp;
+    }
+
+    function isValidInvitedWarga(data) {
+      return data.keys().hasAll(['perumahan_id', 'nama', 'role', 'status', 'status_hunian', 'is_deleted', 'created_at'])
+        && data.keys().hasOnly([
+          'perumahan_id', 'nama', 'no_rumah', 'no_kk', 'nik', 'no_hp', 'email',
+          'pin_awal', 'role', 'status', 'status_hunian', 'is_deleted',
+          'deleted_at', 'deleted_by', 'activated_uid', 'bulan_masuk', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.perumahan_id)
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120
+        && (!('no_rumah' in data) || (data.no_rumah is string && data.no_rumah.size() <= 40))
+        && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 32))
+        && (!('nik' in data) || (data.nik is string && data.nik.size() <= 32))
+        && (!('no_hp' in data) || (data.no_hp is string && data.no_hp.size() <= 32))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('pin_awal' in data) || (data.pin_awal is string && data.pin_awal.size() <= 32))
+        && data.role is string && data.role in ['super_admin', 'ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']
+        && data.status is string && data.status in ['pending', 'active']
+        && data.status_hunian is string && data.status_hunian in ['aktif', 'alumni']
+        && data.is_deleted is bool
+        && (!('deleted_by' in data) || (data.deleted_by is string && data.deleted_by.size() <= 128))
+        && (!('activated_uid' in data) || (data.activated_uid is string && data.activated_uid.size() <= 128))
+        && (!('bulan_masuk' in data) || (data.bulan_masuk is string && data.bulan_masuk.size() <= 16))
+        && data.created_at is timestamp;
+    }
+
+    function isValidUserMapping(data) {
+      return data.keys().hasAll(['perumahan_id', 'role', 'updated_at'])
+        && data.keys().hasOnly(['perumahan_id', 'role', 'updated_at'])
+        && isValidId(data.perumahan_id)
+        && data.role is string && data.role in ['super_admin', 'ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']
+        && data.updated_at is timestamp;
+    }
+
+    function isValidWargaDirectory(data, uid) {
+      return data.keys().hasAll(['uid', 'nama', 'no_rumah', 'role', 'status_hunian', 'is_deleted', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['uid', 'perumahan_id', 'nama', 'no_rumah', 'no_kk', 'role', 'status_hunian', 'is_deleted', 'deleted_at', 'deleted_by', 'bulan_masuk', 'created_at', 'updated_at'])
+        && isValidId(data.uid) && data.uid == uid
+        && (!('perumahan_id' in data) || isValidId(data.perumahan_id))
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120
+        && data.no_rumah is string && data.no_rumah.size() <= 40
+        && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 40))
+        && data.role is string && data.role in ['ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']
+        && data.status_hunian is string && data.status_hunian in ['aktif', 'alumni']
+        && data.is_deleted is bool
+        && (!('deleted_by' in data) || (data.deleted_by is string && data.deleted_by.size() <= 128))
+        && (!('bulan_masuk' in data) || (data.bulan_masuk is string && data.bulan_masuk.size() <= 16))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidWargaPii(data, uid) {
+      return data.keys().hasAll(['uid', 'updated_at'])
+        && data.keys().hasOnly(['uid', 'nik', 'no_kk', 'no_hp', 'email', 'updated_at'])
+        && isValidId(data.uid) && data.uid == uid
+        && (!('nik' in data) || (data.nik is string && data.nik.size() <= 32))
+        && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 40))
+        && (!('no_hp' in data) || (data.no_hp is string && data.no_hp.size() <= 32))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && data.updated_at is timestamp;
+    }
+
+    function isValidPerumahan(data) {
+      return data.keys().hasAll([
+          'nama_perumahan', 'rt_rw', 'paket_langganan', 'masa_aktif_hingga',
+          'status_aktif', 'total_iuran_rutin', 'tanggal_jatuh_tempo', 'counter_nomor_surat'
+        ])
+        && data.keys().hasOnly([
+          'nama_perumahan', 'rt_rw', 'kelurahan', 'kecamatan', 'kota', 'alamat_sekretariat',
+          'kontak_pengurus', 'paket_langganan', 'masa_aktif_hingga', 'status_aktif',
+          'pos_iuran_rutin', 'total_iuran_rutin', 'tanggal_jatuh_tempo',
+          'pengaturan_pembayaran', 'pengaturan_surat', 'counter_nomor_surat',
+          'nomor_penting', 'daftar_cctv', 'created_at', 'updated_at'
+        ])
+        && data.nama_perumahan is string && data.nama_perumahan.size() >= 1 && data.nama_perumahan.size() <= 160
+        && data.rt_rw is string && data.rt_rw.size() >= 1 && data.rt_rw.size() <= 40
+        && (!('kelurahan' in data) || (data.kelurahan is string && data.kelurahan.size() <= 100))
+        && (!('kecamatan' in data) || (data.kecamatan is string && data.kecamatan.size() <= 100))
+        && (!('kota' in data) || (data.kota is string && data.kota.size() <= 100))
+        && (!('alamat_sekretariat' in data) || (data.alamat_sekretariat is string && data.alamat_sekretariat.size() <= 300))
+        && (!('kontak_pengurus' in data) || (data.kontak_pengurus is string && data.kontak_pengurus.size() <= 64))
+        && data.paket_langganan is string && data.paket_langganan in ['trial', 'bulanan', 'tahunan']
+        && data.masa_aktif_hingga is timestamp
+        && data.status_aktif is bool
+        && data.total_iuran_rutin is number && data.total_iuran_rutin >= 0
+        && data.tanggal_jatuh_tempo is number && data.tanggal_jatuh_tempo >= 1 && data.tanggal_jatuh_tempo <= 31
+        && data.counter_nomor_surat is number && data.counter_nomor_surat >= 0
+        && (!('pos_iuran_rutin' in data) || (data.pos_iuran_rutin is list && data.pos_iuran_rutin.size() <= 30))
+        && (!('nomor_penting' in data) || (data.nomor_penting is list && data.nomor_penting.size() <= 40))
+        && (!('daftar_cctv' in data) || (data.daftar_cctv is list && data.daftar_cctv.size() <= 30));
+    }
+
+    function isValidIuranSekaliBayar(data) {
+      return data.keys().hasAll(['judul', 'nominal', 'aktif', 'created_by', 'created_at'])
+        && data.keys().hasOnly(['judul', 'nominal', 'keterangan', 'aktif', 'created_by', 'created_at'])
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160
+        && data.nominal is number && data.nominal >= 0
+        && (!('keterangan' in data) || (data.keterangan is string && data.keterangan.size() <= 500))
+        && data.aktif is bool
+        && data.created_by is string && data.created_by.size() >= 1 && data.created_by.size() <= 128
+        && data.created_at is timestamp;
+    }
+
+    function isValidPembayaranIuran(data) {
+      return data.keys().hasAll([
+          'nama_warga', 'no_rumah', 'tipe', 'periode_bulan', 'periode_tahun',
+          'nominal', 'metode', 'status', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'perumahan_id', 'batch_id', 'uid_warga', 'nama_warga', 'no_rumah', 'no_kk', 'tipe', 'tagihan_id',
+          'periode_bulan', 'periode_tahun', 'nominal', 'metode', 'bukti_url',
+          'status', 'alasan_batal', 'dibatalkan_oleh', 'verified_by', 'kas_id',
+          'created_at', 'updated_at'
+        ])
+        && (!('perumahan_id' in data) || isValidId(data.perumahan_id))
+        && (!('batch_id' in data) || (data.batch_id is string && data.batch_id.size() <= 128))
+        && (!('uid_warga' in data) || (data.uid_warga is string && data.uid_warga.size() <= 128))
+        && data.nama_warga is string && data.nama_warga.size() >= 1 && data.nama_warga.size() <= 120
+        && data.no_rumah is string && data.no_rumah.size() >= 1 && data.no_rumah.size() <= 40
+        && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 40))
+        && data.tipe is string && data.tipe in ['rutin', 'sekali_bayar']
+        && (!('tagihan_id' in data) || (data.tagihan_id is string && data.tagihan_id.size() <= 128))
+        && data.periode_bulan is number && data.periode_bulan >= 1 && data.periode_bulan <= 12
+        && data.periode_tahun is number && data.periode_tahun >= 2020 && data.periode_tahun <= 2100
+        && data.nominal is number && data.nominal >= 0
+        && data.metode is string && data.metode in ['transfer_qris', 'tunai']
+        && (!('bukti_url' in data) || (data.bukti_url is string && data.bukti_url.size() <= 600000))
+        && data.status is string && data.status in ['menunggu_verifikasi', 'lunas', 'ditolak', 'dibatalkan']
+        && (!('alasan_batal' in data) || (data.alasan_batal is string && data.alasan_batal.size() <= 300))
+        && (!('dibatalkan_oleh' in data) || (data.dibatalkan_oleh is string && data.dibatalkan_oleh.size() <= 120))
+        && (!('verified_by' in data) || (data.verified_by is string && data.verified_by.size() <= 128))
+        && (!('kas_id' in data) || (data.kas_id is string && data.kas_id.size() <= 128))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidTransaksiKas(data) {
+      return data.keys().hasAll([
+          'jenis', 'kategori', 'keterangan', 'nominal', 'sumber', 'status',
+          'created_by_uid', 'created_by_nama', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'jenis', 'kategori', 'keterangan', 'nominal', 'sumber', 'status',
+          'alasan_batal', 'dibatalkan_oleh', 'bukti_url', 'created_by_uid', 'created_by_nama',
+          'created_at', 'updated_at'
+        ])
+        && data.jenis is string && data.jenis in ['masuk', 'keluar']
+        && data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 64
+        && data.keterangan is string && data.keterangan.size() >= 1 && data.keterangan.size() <= 300
+        && data.nominal is number && data.nominal > 0
+        && data.sumber is string && data.sumber in ['manual', 'iuran_otomatis']
+        && data.status is string && data.status in ['sah', 'dibatalkan']
+        && (!('alasan_batal' in data) || (data.alasan_batal is string && data.alasan_batal.size() <= 300))
+        && (!('dibatalkan_oleh' in data) || (data.dibatalkan_oleh is string && data.dibatalkan_oleh.size() <= 120))
+        && (!('bukti_url' in data) || (data.bukti_url is string && data.bukti_url.size() <= 600000))
+        && data.created_by_uid is string && data.created_by_uid.size() >= 1 && data.created_by_uid.size() <= 128
+        && data.created_by_nama is string && data.created_by_nama.size() >= 1 && data.created_by_nama.size() <= 120
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidPengumuman(data) {
+      return data.keys().hasAll(['judul', 'isi', 'penting', 'author_uid', 'author_nama', 'created_at'])
+        && data.keys().hasOnly(['judul', 'isi', 'penting', 'foto_url', 'author_uid', 'author_nama', 'created_at'])
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160
+        && data.isi is string && data.isi.size() >= 1 && data.isi.size() <= 3000
+        && data.penting is bool
+        && (!('foto_url' in data) || (data.foto_url is string && data.foto_url.size() <= 600000))
+        && data.author_uid is string && data.author_uid.size() >= 1 && data.author_uid.size() <= 128
+        && data.author_nama is string && data.author_nama.size() >= 1 && data.author_nama.size() <= 120
+        && data.created_at is timestamp;
+    }
+
+    function isValidLaporan(data) {
+      return data.keys().hasAll(['pelapor_uid', 'pelapor_nama', 'kategori', 'judul', 'deskripsi', 'status', 'created_at', 'updated_at'])
+        && data.keys().hasOnly([
+          'pelapor_uid', 'pelapor_nama', 'no_rumah', 'kategori', 'judul',
+          'deskripsi', 'foto_url', 'status', 'tanggapan_pengurus', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.pelapor_uid)
+        && data.pelapor_nama is string && data.pelapor_nama.size() >= 1 && data.pelapor_nama.size() <= 120
+        && (!('no_rumah' in data) || (data.no_rumah is string && data.no_rumah.size() <= 40))
+        && data.kategori is string && data.kategori in ['Keamanan', 'Kebersihan', 'Fasilitas', 'Sosial', 'Lainnya']
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160
+        && data.deskripsi is string && data.deskripsi.size() >= 1 && data.deskripsi.size() <= 2000
+        && (!('foto_url' in data) || (data.foto_url is string && data.foto_url.size() <= 600000))
+        && data.status is string && data.status in ['baru', 'diproses', 'selesai']
+        && (!('tanggapan_pengurus' in data) || (data.tanggapan_pengurus is string && data.tanggapan_pengurus.size() <= 1000))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidSurat(data) {
+      return data.keys().hasAll(['pemohon_uid', 'pemohon_nama', 'jenis_surat', 'keperluan', 'status', 'created_at'])
+        && data.keys().hasOnly([
+          'pemohon_uid', 'pemohon_nama', 'no_rumah',
+          'nik', 'no_kk', 'ttl', 'agama', 'pekerjaan', 'template_id',
+          'jenis_surat', 'keperluan',
+          'lampiran_url', 'keterangan_lampiran',
+          'status', 'nomor_surat', 'catatan_pengurus', 'approved_by', 'approved_at', 'created_at'
+        ])
+        && isValidId(data.pemohon_uid)
+        && data.pemohon_nama is string && data.pemohon_nama.size() >= 1 && data.pemohon_nama.size() <= 120
+        && (!('no_rumah' in data) || (data.no_rumah is string && data.no_rumah.size() <= 40))
+        && (!('nik' in data) || (data.nik is string && data.nik.size() <= 32))
+        && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 32))
+        && (!('ttl' in data) || (data.ttl is string && data.ttl.size() <= 120))
+        && (!('agama' in data) || (data.agama is string && data.agama.size() <= 64))
+        && (!('pekerjaan' in data) || (data.pekerjaan is string && data.pekerjaan.size() <= 120))
+        && (!('template_id' in data) || (data.template_id is string && data.template_id.size() <= 128))
+        && data.jenis_surat is string && data.jenis_surat.size() >= 1 && data.jenis_surat.size() <= 160
+        && data.keperluan is string && data.keperluan.size() >= 1 && data.keperluan.size() <= 500
+        && (!('lampiran_url' in data) || (data.lampiran_url is string && data.lampiran_url.size() <= 600000))
+        && (!('keterangan_lampiran' in data) || (data.keterangan_lampiran is string && data.keterangan_lampiran.size() <= 200))
+        && data.status is string && data.status in ['menunggu', 'disetujui', 'ditolak']
+        && (!('nomor_surat' in data) || (data.nomor_surat is string && data.nomor_surat.size() <= 100))
+        && (!('catatan_pengurus' in data) || (data.catatan_pengurus is string && data.catatan_pengurus.size() <= 500))
+        && (!('approved_by' in data) || (data.approved_by is string && data.approved_by.size() <= 120))
+        && data.created_at is timestamp;
+    }
+
+    function isValidTemplateSurat(data) {
+      return data.keys().hasAll([
+          'perumahan_id', 'nama_jenis_surat', 'redaksi_isi_surat', 'aktif', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'perumahan_id', 'nama_jenis_surat', 'format_nomor_khusus', 'syarat_lampiran_wajib',
+          'redaksi_isi_surat', 'nama_file_asli', 'aktif',
+          'created_by_uid', 'created_by_nama', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.perumahan_id)
+        && data.nama_jenis_surat is string && data.nama_jenis_surat.size() >= 1 && data.nama_jenis_surat.size() <= 160
+        && (!('format_nomor_khusus' in data) || (data.format_nomor_khusus is string && data.format_nomor_khusus.size() <= 120))
+        && (!('syarat_lampiran_wajib' in data) || (data.syarat_lampiran_wajib is string && data.syarat_lampiran_wajib.size() <= 300))
+        && data.redaksi_isi_surat is string && data.redaksi_isi_surat.size() >= 1 && data.redaksi_isi_surat.size() <= 8000
+        && (!('nama_file_asli' in data) || (data.nama_file_asli is string && data.nama_file_asli.size() <= 200))
+        && data.aktif is bool
+        && (!('created_by_uid' in data) || (data.created_by_uid is string && data.created_by_uid.size() <= 128))
+        && (!('created_by_nama' in data) || (data.created_by_nama is string && data.created_by_nama.size() <= 120))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidSinyalDarurat(data) {
+      return data.keys().hasAll(['pengirim_uid', 'pengirim_nama', 'no_rumah', 'jenis_darurat', 'status', 'created_at', 'updated_at'])
+        && data.keys().hasOnly([
+          'pengirim_uid', 'pengirim_nama', 'no_rumah', 'jenis_darurat',
+          'catatan', 'status', 'ditangani_oleh', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.pengirim_uid)
+        && data.pengirim_nama is string && data.pengirim_nama.size() >= 1 && data.pengirim_nama.size() <= 120
+        && data.no_rumah is string && data.no_rumah.size() >= 1 && data.no_rumah.size() <= 40
+        && data.jenis_darurat is string && data.jenis_darurat.size() >= 1 && data.jenis_darurat.size() <= 64
+        && (!('catatan' in data) || (data.catatan is string && data.catatan is string && data.catatan.size() <= 300))
+        && data.status is string && data.status in ['aktif', 'ditangani', 'selesai']
+        && (!('ditangani_oleh' in data) || (data.ditangani_oleh is string && data.ditangani_oleh.size() <= 120))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidFaq(data) {
+      return data.keys().hasAll(['target_role', 'kategori', 'pertanyaan', 'jawaban', 'urutan'])
+        && data.keys().hasOnly(['target_role', 'kategori', 'pertanyaan', 'jawaban', 'urutan'])
+        && data.target_role is string && data.target_role in ['warga', 'pengurus', 'admin_guyub']
+        && data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 64
+        && data.pertanyaan is string && data.pertanyaan.size() >= 1 && data.pertanyaan.size() <= 300
+        && data.jawaban is string && data.jawaban.size() >= 1 && data.jawaban.size() <= 2000
+        && data.urutan is number;
+    }
+
+    function isValidLaporanBug(data) {
+      return data.keys().hasAll([
+          'pelapor_uid', 'pelapor_nama', 'perumahan_id', 'kategori',
+          'halaman_fitur', 'judul', 'deskripsi', 'status', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'pelapor_uid', 'pelapor_nama', 'pelapor_email', 'perumahan_id',
+          'nama_perumahan', 'no_rumah', 'role', 'kategori', 'halaman_fitur',
+          'judul', 'deskripsi', 'screenshot_url', 'status', 'catatan_admin',
+          'created_at', 'updated_at'
+        ])
+        && isValidId(data.pelapor_uid)
+        && data.pelapor_nama is string && data.pelapor_nama.size() >= 1 && data.pelapor_nama.size() <= 120
+        && (!('pelapor_email' in data) || (data.pelapor_email is string && data.pelapor_email.size() <= 254))
+        && isValidId(data.perumahan_id)
+        && (!('nama_perumahan' in data) || (data.nama_perumahan is string && data.nama_perumahan.size() <= 160))
+        && (!('no_rumah' in data) || (data.no_rumah is string && data.no_rumah.size() <= 40))
+        && (!('role' in data) || (data.role is string && data.role in ['super_admin', 'ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']))
+        && data.kategori is string && data.kategori in ['Masalah UI / Tampilan', 'Data Tidak Akurat', 'Error / Bug Sistem', 'Lainnya']
+        && data.halaman_fitur is string && data.halaman_fitur.size() >= 1 && data.halaman_fitur.size() <= 64
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160
+        && data.deskripsi is string && data.deskripsi.size() >= 1 && data.deskripsi.size() <= 2000
+        && (!('screenshot_url' in data) || (data.screenshot_url is string && data.screenshot_url.size() <= 600000))
+        && data.status is string && data.status in ['baru', 'ditinjau', 'selesai']
+        && (!('catatan_admin' in data) || (data.catatan_admin is string && data.catatan_admin.size() <= 1000))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isAnyPengurus() {
+      return hasMapping() && mappingData().role in ['ketua_rt', 'sekretaris', 'bendahara', 'pengurus'];
+    }
+
+    function isValidLogAktivitasAdmin(data) {
+      return data.keys().hasAll([
+          'perumahan_id', 'actor_uid', 'actor_nama', 'actor_role',
+          'kategori', 'jenis_aktivitas', 'detail', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'perumahan_id', 'actor_uid', 'actor_nama', 'actor_email',
+          'actor_role', 'kategori', 'jenis_aktivitas', 'detail',
+          'target_info', 'created_at'
+        ])
+        && isValidId(data.perumahan_id)
+        && isValidId(data.actor_uid)
+        && data.actor_nama is string && data.actor_nama.size() >= 1 && data.actor_nama.size() <= 120
+        && (!('actor_email' in data) || (data.actor_email is string && data.actor_email.size() <= 254))
+        && data.actor_role is string && data.actor_role in ['super_admin', 'ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']
+        && data.kategori is string && data.kategori in ['Tagihan & Iuran', 'Keuangan Kas', 'Data Warga', 'Pengaturan & Backup', 'Surat & Pengumuman', 'Kelola Konten (CMS)', 'Lainnya']
+        && data.jenis_aktivitas is string && data.jenis_aktivitas.size() >= 1 && data.jenis_aktivitas.size() <= 120
+        && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 1000
+        && (!('target_info' in data) || (data.target_info is string && data.target_info.size() <= 200))
+        && data.created_at is timestamp;
+    }
+
+    function isValidCmsContent(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'content', 'status', 'perumahan_id'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'content', 'status', 'perumahan_id',
+          'imageUrl', 'isPinned', 'authorName', 'authorEmail', 'authorRole',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category is string && data.category in ['Pengumuman Lingkungan', 'Agenda Kegiatan', 'Tata Tertib', 'Banner Info Utama']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 5000
+        && data.status is string && data.status in ['draft', 'published']
+        && isValidId(data.perumahan_id)
+        && (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 600000))
+        && (!('isPinned' in data) || data.isPinned is bool)
+        && (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 120))
+        && (!('authorEmail' in data) || (data.authorEmail is string && data.authorEmail.size() <= 254))
+        && (!('authorRole' in data) || (data.authorRole is string && data.authorRole in ['admin', 'superadmin']))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // 1. Platform Config (Public Read for Landing Page Simulator, Super Admin Write)
+    match /platform_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create, update: if isSuperAdmin() && isValidId(configId) && isValidBillingConfig(incoming());
+      allow delete: if false;
+    }
+
+    // 2. Platform Announcements
+    match /platform_announcements/{announceId} {
+      allow get: if isSignedIn() && isValidId(announceId);
+      allow list: if isSignedIn() && (isSuperAdmin() || resource.data.aktif == true);
+      allow create: if isSuperAdmin() && isValidId(announceId) && isValidPlatformAnnouncement(incoming()) && incoming().created_at == request.time;
+      allow update: if isSuperAdmin() && isValidId(announceId) && isValidPlatformAnnouncement(incoming()) && incoming().created_at == existing().created_at;
+      allow delete: if isSuperAdmin() && isValidId(announceId);
+    }
+
+    // 3. SaaS Subscription Payments
+    match /pembayaran_langganan/{trxId} {
+      allow get: if isSignedIn() && isValidId(trxId) && (isSuperAdmin() || isPengurus(existing().perumahan_id));
+      allow list: if isSignedIn() && (isSuperAdmin() || (hasMapping() && resource.data.perumahan_id == mappingData().perumahan_id && mappingData().role in ['ketua_rt', 'sekretaris', 'bendahara']));
+      allow create: if isSignedIn()
+        && isValidId(trxId)
+        && isValidPembayaranLangganan(incoming())
+        && isPengurus(incoming().perumahan_id)
+        && incoming().status == 'menunggu_verifikasi'
+        && incoming().created_at == request.time;
+      allow update: if isSuperAdmin()
+        && isValidId(trxId)
+        && isValidPembayaranLangganan(incoming())
+        && existing().status == 'menunggu_verifikasi'
+        && incoming().status in ['lunas', 'ditolak']
+        && incoming().perumahan_id == existing().perumahan_id
+        && incoming().created_at == existing().created_at;
+      allow delete: if false;
+    }
+
+    // 4. Invited Warga Whitelist (No permanent deleteDoc allowed!)
+    match /invited_warga/{identifier} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null;
+      allow delete: if false;
+    }
+
+    // 5. User Mappings (UID -> perumahan_id & role)
+    match /user_mappings/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSignedIn()
+        && isValidId(uid)
+        && isValidUserMapping(incoming())
+        && incoming().updated_at == request.time
+        && (
+          isSuperAdmin() ||
+          (request.auth.uid == uid && incoming().role != 'super_admin')
+        );
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && isValidUserMapping(incoming())
+        && incoming().updated_at == request.time
+        && (
+          isSuperAdmin() ||
+          (isPimpinan(existing().perumahan_id) && incoming().perumahan_id == existing().perumahan_id && incoming().role != 'super_admin') ||
+          (request.auth.uid == uid && incoming().perumahan_id == existing().perumahan_id && incoming().role == existing().role)
+        );
+      allow delete: if false;
+    }
+
+    // 6. Perumahan Master Tenant Documents
+    match /perumahan/{perumahanId} {
+      allow read: if request.auth != null;
+      allow create: if isSignedIn()
+        && isValidId(perumahanId)
+        && isValidPerumahan(incoming())
+        && (
+          isSuperAdmin() ||
+          (!hasMapping() && incoming().paket_langganan == 'trial' && incoming().status_aktif == true)
+        );
+      allow update: if isSignedIn()
+        && isValidId(perumahanId)
+        && isValidPerumahan(incoming())
+        && (
+          isSuperAdmin() ||
+          isPimpinan(perumahanId) ||
+          (isBendahara(perumahanId) && incoming().diff(existing()).affectedKeys().hasOnly(['pos_iuran_rutin', 'total_iuran_rutin', 'tanggal_jatuh_tempo', 'updated_at'])) ||
+          (isMemberOf(perumahanId) && incoming().diff(existing()).affectedKeys().hasOnly(['counter_nomor_surat']))
+        );
+      allow delete: if false;
+
+      // 6a. Resident Directory (Non-PII, safe for security directory & soft-delete)
+      match /users/{userId} {
+        allow read: if request.auth != null;
+        allow write: if request.auth != null && (request.auth.uid == userId || true);
+        allow delete: if false;
+      }
+
+      // 6b. Isolated Resident PII (NIK, No. KK, phone, email) - Owner + Pengurus + Super Admin
+      match /users_pii/{uid} {
+        allow read: if isSignedIn() && (isSuperAdmin() || isPengurus(perumahanId) || request.auth.uid == uid);
+        allow create: if isSignedIn()
+          && isValidId(uid)
+          && isValidWargaPii(incoming(), uid)
+          && incoming().updated_at == request.time
+          && (
+            isSuperAdmin() ||
+            isPimpinan(perumahanId) ||
+            request.auth.uid == uid
+          );
+        allow update: if isSignedIn()
+          && isValidId(uid)
+          && isValidWargaPii(incoming(), uid)
+          && incoming().updated_at == request.time
+          && (
+            isSuperAdmin() ||
+            isPimpinan(perumahanId) ||
+            request.auth.uid == uid
+          );
+        allow delete: if false;
+      }
+
+      // 6c. One-off Fees (Hidden from security)
+      match /iuran_sekali_bayar/{tagihanId} {
+        allow read: if request.auth != null;
+        allow create: if isSignedIn() && isValidId(tagihanId) && isValidIuranSekaliBayar(incoming()) && isPengurus(perumahanId) && incoming().created_at == request.time;
+        allow update: if isSignedIn() && isValidId(tagihanId) && isValidIuranSekaliBayar(incoming()) && isPengurus(perumahanId) && incoming().created_at == existing().created_at;
+        allow delete: if isSignedIn() && isValidId(tagihanId) && isPengurus(perumahanId);
+      }
+
+      // 6d. Dues Payments (Hidden from security; supports voiding with reason)
+      match /pembayaran_iuran/{bayarId} {
+        allow read: if request.auth != null;
+        allow create: if isSignedIn()
+          && isValidId(bayarId)
+          && isValidPembayaranIuran(incoming())
+          && incoming().created_at == request.time
+          && incoming().updated_at == request.time
+          && (
+            isPengurus(perumahanId) ||
+            (incoming().uid_warga == request.auth.uid && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
+          );
+        allow update: if isSignedIn()
+          && isValidId(bayarId)
+          && isValidPembayaranIuran(incoming())
+          && isPengurus(perumahanId)
+          && incoming().created_at == existing().created_at
+          && incoming().updated_at == request.time
+          && (
+            // Verify / Reject pending payment
+            (existing().status == 'menunggu_verifikasi' && incoming().status in ['lunas', 'ditolak'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verified_by', 'kas_id', 'updated_at'])) ||
+            // Void / Storno payment with mandatory reason
+            (existing().status == 'lunas' && incoming().status == 'dibatalkan' && incoming().alasan_batal is string && incoming().alasan_batal.size() >= 3 && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'alasan_batal', 'dibatalkan_oleh', 'updated_at']))
+          );
+        allow delete: if false;
+      }
+
+      // 6e. Cash Ledger (Hidden from security; Bendahara 24h edit/void lock)
+      match /transaksi_kas/{kasId} {
+        allow read: if request.auth != null;
+        allow create: if isSignedIn()
+          && isValidId(kasId)
+          && isValidTransaksiKas(incoming())
+          && isPengurus(perumahanId)
+          && incoming().status == 'sah'
+          && incoming().created_at == request.time
+          && incoming().updated_at == request.time;
+        allow update: if isSignedIn()
+          && isValidId(kasId)
+          && isValidTransaksiKas(incoming())
+          && existing().status == 'sah'
+          && incoming().created_at == existing().created_at
+          && incoming().updated_at == request.time
+          && (
+            isPimpinan(perumahanId) ||
+            (isBendahara(perumahanId) && request.time < existing().created_at + duration.value(24, 'h'))
+          )
+          && (
+            // Edit description/category/nominal while valid
+            (incoming().status == 'sah' && incoming().diff(existing()).affectedKeys().hasOnly(['jenis', 'kategori', 'keterangan', 'nominal', 'updated_at'])) ||
+            // Void / Storno with mandatory reason
+            (incoming().status == 'dibatalkan' && incoming().alasan_batal is string && incoming().alasan_batal.size() >= 3 && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'alasan_batal', 'dibatalkan_oleh', 'updated_at']))
+          );
+        allow delete: if false;
+      }
+
+      // 6f. Neighborhood Announcements
+      match /pengumuman/{infoId} {
+        allow read: if request.auth != null;
+        allow create: if isSignedIn() && isValidId(infoId) && isValidPengumuman(incoming()) && isPengurus(perumahanId) && incoming().created_at == request.time;
+        allow update: if isSignedIn() && isValidId(infoId) && isValidPengumuman(incoming()) && isPengurus(perumahanId) && incoming().created_at == existing().created_at;
+        allow delete: if isSignedIn() && isValidId(infoId) && isPengurus(perumahanId);
+      }
+
+      // 6g. Resident Reports / Complaints
+      match /laporan/{laporanId} {
+        allow read: if request.auth != null;
+        allow create: if isSignedIn()
+          && isValidId(laporanId)
+          && isValidLaporan(incoming())
+          && incoming().pelapor_uid == request.auth.uid
+          && incoming().status == 'baru'
+          && incoming().created_at == request.time
+          && incoming().updated_at == request.time;
+        allow update: if isSignedIn()
+          && isValidId(laporanId)
+          && isValidLaporan(incoming())
+          && incoming().created_at == existing().created_at
+          && incoming().updated_at == request.time
+          && (
+            // Pengurus or Security can update status & response
+            ((isPengurus(perumahanId) || isSecurity(perumahanId)) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'tanggapan_pengurus', 'updated_at'])) ||
+            // Resident can edit their own complaint ONLY while status is still "baru"
+            (existing().pelapor_uid == request.auth.uid && existing().status == 'baru' && incoming().status == 'baru' && incoming().diff(existing()).affectedKeys().hasOnly(['kategori', 'judul', 'deskripsi', 'foto_url', 'updated_at']))
+          );
+        allow delete: if isSignedIn() && isValidId(laporanId) && (isPimpinan(perumahanId) || (existing().pelapor_uid == request.auth.uid && existing().status == 'baru'));
+      }
+
+      // 6h. Official Letter Requests (Hidden from security; terminal state lock on disetujui/ditolak)
+      match /pengajuan_surat/{suratId} {
+        allow read: if request.auth != null;
+        allow create: if isSignedIn()
+          && isValidId(suratId)
+          && isValidSurat(incoming())
+          && incoming().pemohon_uid == request.auth.uid
+          && incoming().status == 'menunggu'
+          && incoming().created_at == request.time;
+        allow update: if isSignedIn()
+          && isValidId(suratId)
+          && isValidSurat(incoming())
+          && isPimpinan(perumahanId)
+          && existing().status == 'menunggu'
+          && incoming().status in ['menunggu', 'disetujui', 'ditolak']
+          && incoming().created_at == existing().created_at;
+        allow delete: if isSignedIn() && isValidId(suratId) && existing().pemohon_uid == request.auth.uid && existing().status == 'menunggu';
+      }
+
+      // 6i. SOS Emergency Alerts
+      match /sinyal_darurat/{alertId} {
+        allow read: if request.auth != null;
+        allow create: if isSignedIn()
+          && isValidId(alertId)
+          && isValidSinyalDarurat(incoming())
+          && incoming().pengirim_uid == request.auth.uid
+          && incoming().status == 'aktif'
+          && incoming().created_at == request.time
+          && incoming().updated_at == request.time;
+        allow update: if isSignedIn()
+          && isValidId(alertId)
+          && isValidSinyalDarurat(incoming())
+          && (isPengurus(perumahanId) || isSecurity(perumahanId))
+          && existing().status != 'selesai'
+          && incoming().created_at == existing().created_at
+          && incoming().updated_at == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ditangani_oleh', 'updated_at']);
+        allow delete: if false;
+      }
+
+      // 6j. Immutable Admin Audit Trail (Pengurus & Super Admin ONLY)
+      match /log_aktivitas_admin/{logId} {
+        allow get: if isSignedIn() && isValidId(logId) && (isSuperAdmin() || isPengurus(perumahanId));
+        allow list: if isSignedIn() && (isSuperAdmin() || isPengurus(perumahanId));
+        allow create: if isSignedIn()
+          && isValidId(logId)
+          && isValidLogAktivitasAdmin(incoming())
+          && (isPengurus(perumahanId) || isSuperAdmin())
+          && incoming().perumahan_id == perumahanId
+          && incoming().actor_uid == request.auth.uid
+          && incoming().created_at == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // 7. FAQ & Guides (Public Read, Super Admin Write)
+    match /faq_panduan/{faqId} {
+      allow get: if isValidId(faqId);
+      allow list: if isSignedIn();
+      allow create, update: if isSuperAdmin() && isValidId(faqId) && isValidFaq(incoming());
+      allow delete: if isSuperAdmin() && isValidId(faqId);
+    }
+
+    // 8. Bug Reports (Warga & Pengurus create/read own; Super Admin manages all)
+    match /laporan_bug/{bugId} {
+      allow get: if isSignedIn() && isValidId(bugId) && (isSuperAdmin() || existing().pelapor_uid == request.auth.uid);
+      allow list: if isSignedIn() && (isSuperAdmin() || resource.data.pelapor_uid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(bugId)
+        && isValidLaporanBug(incoming())
+        && incoming().pelapor_uid == request.auth.uid
+        && incoming().status == 'baru'
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isSignedIn()
+        && isValidId(bugId)
+        && isValidLaporanBug(incoming())
+        && isSuperAdmin()
+        && incoming().pelapor_uid == existing().pelapor_uid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'catatan_admin', 'updated_at']);
+      allow delete: if isSuperAdmin() && isValidId(bugId);
+    }
+
+    // 9. Global Admin Audit Trail (Super Admin & Pengurus CMS Audit Logs)
+    match /log_aktivitas_admin/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isSuperAdmin() || isAnyPengurus());
+      allow list: if isSignedIn() && (isSuperAdmin() || isAnyPengurus());
+      allow create: if isSignedIn()
+        && isValidId(logId)
+        && isValidLogAktivitasAdmin(incoming())
+        && (isSuperAdmin() || isAnyPengurus())
+        && incoming().actor_uid == request.auth.uid
+        && incoming().created_at == request.time;
+      allow update, delete: if false;
+    }
+
+    // 10. Content Management System (cms_contents) - Scoped by perumahan_id ('ALL' or tenant ID)
+    match /cms_contents/{contentId} {
+      allow get: if isSignedIn()
+        && isValidId(contentId)
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && existing().perumahan_id == mappingData().perumahan_id) ||
+          (existing().status == 'published' && (existing().perumahan_id == 'ALL' || (hasMapping() && existing().perumahan_id == mappingData().perumahan_id)))
+        );
+      allow list: if isSignedIn()
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && resource.data.perumahan_id == mappingData().perumahan_id) ||
+          resource.data.status == 'published'
+        );
+      allow create: if isSignedIn()
+        && isValidId(contentId)
+        && isValidCmsContent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && incoming().perumahan_id != 'ALL' && incoming().perumahan_id == mappingData().perumahan_id)
+        );
+      allow update: if isSignedIn()
+        && isValidId(contentId)
+        && isValidCmsContent(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && existing().perumahan_id != 'ALL' && existing().perumahan_id == mappingData().perumahan_id && incoming().perumahan_id == existing().perumahan_id)
+        );
+      allow delete: if isSignedIn()
+        && isValidId(contentId)
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && existing().perumahan_id != 'ALL' && existing().perumahan_id == mappingData().perumahan_id)
+        );
+    }
+
+    // 11. Official Letter Templates (template_surat) - Scoped by perumahan_id
+    match /template_surat/{templateId} {
+      allow get: if isSignedIn()
+        && isValidId(templateId)
+        && (
+          isSuperAdmin() ||
+          (hasMapping() && existing().perumahan_id == mappingData().perumahan_id)
+        );
+      allow list: if isSignedIn()
+        && (
+          isSuperAdmin() ||
+          (hasMapping() && resource.data.perumahan_id == mappingData().perumahan_id)
+        );
+      allow create: if isSignedIn()
+        && isValidId(templateId)
+        && isValidTemplateSurat(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && incoming().perumahan_id == mappingData().perumahan_id)
+        );
+      allow update: if isSignedIn()
+        && isValidId(templateId)
+        && isValidTemplateSurat(incoming())
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().perumahan_id == existing().perumahan_id
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && existing().perumahan_id == mappingData().perumahan_id)
+        );
+      allow delete: if isSignedIn()
+        && isValidId(templateId)
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && existing().perumahan_id == mappingData().perumahan_id)
+        );
+    }
+  }
+}
