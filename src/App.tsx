@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import {
   Bug,
@@ -25,6 +25,7 @@ import { Banners } from './components/Banners';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FormLaporanBug } from './components/FormLaporanBug';
 import { LandingPage } from './components/LandingPage';
+import { LegalPages } from './components/LegalPages';
 import { SosFloatingButton } from './components/SosFloatingButton';
 import { SuperAdminPanel } from './components/SuperAdminPanel';
 import { TabBeranda } from './components/TabBeranda';
@@ -51,6 +52,7 @@ import type {
   Pengumuman,
   PlatformAnnouncement,
   SinyalDarurat,
+  TagihanIuran,
   TransaksiKas,
   WargaDirectoryUser,
   WargaPrivatePii,
@@ -69,6 +71,11 @@ type TenantTabId =
   | 'langganan'
   | 'faq';
 
+function normalizeRoutePath(pathname: string): string {
+  const trimmed = pathname.replace(/\/+$/, '');
+  return trimmed || '/';
+}
+
 function TenantPortal() {
   const {
     user,
@@ -86,13 +93,34 @@ function TenantPortal() {
     signOutUser,
   } = useFirebase();
 
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    normalizeRoutePath(window.location.pathname)
+  );
   const [activeTab, setActiveTab] = useState<TenantTabId>('beranda');
   const [showBugModal, setShowBugModal] = useState(false);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(normalizeRoutePath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = useCallback((path: string) => {
+    const normalized = normalizeRoutePath(path);
+    if (normalizeRoutePath(window.location.pathname) !== normalized) {
+      window.history.pushState({}, '', normalized);
+    }
+    setCurrentPath(normalized);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
   const [platformAnnouncements, setPlatformAnnouncements] = useState<PlatformAnnouncement[]>([]);
   const [pengumumanList, setPengumumanList] = useState<Pengumuman[]>([]);
   const [laporanList, setLaporanList] = useState<LaporanWarga[]>([]);
   const [onceOffBills, setOnceOffBills] = useState<IuranSekaliBayar[]>([]);
   const [iuranList, setIuranList] = useState<PembayaranIuran[]>([]);
+  const [tagihanList, setTagihanList] = useState<TagihanIuran[]>([]);
   const [kasList, setKasList] = useState<TransaksiKas[]>([]);
   const [suratList, setSuratList] = useState<PengajuanSurat[]>([]);
   const [wargaList, setWargaList] = useState<WargaDirectoryUser[]>([]);
@@ -108,9 +136,15 @@ function TenantPortal() {
   // Subscribe to per-tenant collections strictly scoped to user's role & limit(50)
   useEffect(() => {
     if (!user || !perumahanId || !role || role === 'super_admin' || perumahanId === 'global_admin') {
+      setOnceOffBills([]);
+      setIuranList([]);
+      setTagihanList([]);
       return;
     }
 
+    setOnceOffBills([]);
+    setIuranList([]);
+    setTagihanList([]);
     const unsubs: Array<() => void> = [];
     const isSecurity = role === 'security' || role === 'satpam';
     const isPimpinan = role === 'ketua_rt' || role === 'sekretaris' || role === 'pengurus';
@@ -156,7 +190,7 @@ function TenantPortal() {
       )
     );
 
-    // 4. Warga Directory (Non-PII) - Strictly filtered by no_kk & perumahan_id for role === 'warga'
+    // 4. Warga Directory (Non-PII) - Strictly filtered by perumahan_id (and no_kk for role === 'warga')
     if (isWarga) {
       if (currentUserNoKk) {
         unsubs.push(
@@ -168,7 +202,9 @@ function TenantPortal() {
               limit(20)
             ),
             (snap) => {
-              const docs = snap.docs.map((d) => d.data() as WargaDirectoryUser);
+              const docs = snap.docs
+                .map((d) => d.data() as WargaDirectoryUser)
+                .filter((u) => u.perumahan_id === perumahanId);
               if (docs.length > 0) {
                 setWargaList(docs);
               } else if (currentWarga) {
@@ -184,9 +220,17 @@ function TenantPortal() {
     } else {
       unsubs.push(
         onSnapshot(
-          query(collection(db, 'perumahan', perumahanId, 'users'), limit(200)),
+          query(
+            collection(db, 'perumahan', perumahanId, 'users'),
+            where('perumahan_id', '==', perumahanId),
+            limit(200)
+          ),
           (snap) => {
-            setWargaList(snap.docs.map((d) => d.data() as WargaDirectoryUser));
+            setWargaList(
+              snap.docs
+                .map((d) => d.data() as WargaDirectoryUser)
+                .filter((u) => u.perumahan_id === perumahanId)
+            );
           },
           (err) => handleFirestoreError(err, OperationType.LIST, `perumahan/${perumahanId}/users`)
         )
@@ -210,38 +254,58 @@ function TenantPortal() {
     if (!isSecurity) {
       unsubs.push(
         onSnapshot(
-          query(collection(db, 'perumahan', perumahanId, 'iuran_sekali_bayar'), limit(50)),
+          query(
+            collection(db, 'perumahan', perumahanId, 'iuran_sekali_bayar'),
+            where('perumahan_id', '==', perumahanId),
+            limit(50)
+          ),
           (snap) => {
             setOnceOffBills(
-              snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<IuranSekaliBayar, 'id'>) }))
+              snap.docs
+                .map((d) => ({ id: d.id, ...(d.data() as Omit<IuranSekaliBayar, 'id'>) }))
+                .filter((item) => item.perumahan_id === perumahanId)
             );
           },
           (err) => handleFirestoreError(err, OperationType.LIST, `perumahan/${perumahanId}/iuran_sekali_bayar`)
         )
       );
 
-      // Pembayaran Iuran: For role === 'warga', strictly query by no_kk and perumahan_id
+      // Tagihan Iuran (Deterministic ID collection: ${perumahan_id}_${warga_id}_${periode_bulan})
+      // Strictly filtered by where('perumahan_id', '==', perumahanId)
+      unsubs.push(
+        onSnapshot(
+          query(
+            collection(db, 'tagihan_iuran'),
+            where('perumahan_id', '==', perumahanId),
+            limit(1000)
+          ),
+          (snap) => {
+            const docs = snap.docs
+              .map((d) => ({ id: d.id, ...(d.data() as Omit<TagihanIuran, 'id'>) }))
+              .filter((t) => {
+                if (t.perumahan_id !== perumahanId) return false;
+                if (!isWarga) return true;
+                const tNoKk = (t.no_kk || t.no_rumah || '').trim();
+                return (
+                  t.warga_id === user.uid ||
+                  t.uid_warga === user.uid ||
+                  Boolean(currentUserNoKk && tNoKk === currentUserNoKk)
+                );
+              })
+              .sort((a, b) => {
+                const ta = a.created_at?.toMillis() ?? 0;
+                const tb = b.created_at?.toMillis() ?? 0;
+                return tb - ta;
+              });
+            setTagihanList(docs);
+          },
+          (err) => handleFirestoreError(err, OperationType.LIST, 'tagihan_iuran')
+        )
+      );
+
+      // Pembayaran Iuran: Strictly filter by perumahan_id (and no_kk for role === 'warga')
       if (isWarga) {
         if (currentUserNoKk) {
-          let byNoKkDocs: PembayaranIuran[] = [];
-          let byUidDocs: PembayaranIuran[] = [];
-          const mergeWargaIuran = () => {
-            const map = new Map<string, PembayaranIuran>();
-            for (const item of [...byNoKkDocs, ...byUidDocs]) {
-              // Strict guard: only keep items belonging to the resident's no_kk (or legacy items for their uid/house if no_kk wasn't set yet)
-              const itemNoKk = (item.no_kk || item.no_rumah || '').trim();
-              if (itemNoKk === currentUserNoKk || (!item.no_kk && item.uid_warga === user.uid)) {
-                map.set(item.id, item);
-              }
-            }
-            const merged = Array.from(map.values()).sort((a, b) => {
-              const ta = a.created_at?.toMillis() ?? 0;
-              const tb = b.created_at?.toMillis() ?? 0;
-              return tb - ta;
-            });
-            setIuranList(merged);
-          };
-
           unsubs.push(
             onSnapshot(
               query(
@@ -251,31 +315,21 @@ function TenantPortal() {
                 limit(50)
               ),
               (snap) => {
-                byNoKkDocs = snap.docs.map((d) => ({
-                  id: d.id,
-                  ...(d.data() as Omit<PembayaranIuran, 'id'>),
-                }));
-                mergeWargaIuran();
-              },
-              (err) =>
-                handleFirestoreError(err, OperationType.LIST, `perumahan/${perumahanId}/pembayaran_iuran`)
-            )
-          );
-
-          // Also query by no_kk alone for payments created before perumahan_id field was added on the subcollection doc
-          unsubs.push(
-            onSnapshot(
-              query(
-                collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'),
-                where('no_kk', '==', currentUserNoKk),
-                limit(50)
-              ),
-              (snap) => {
-                byUidDocs = snap.docs.map((d) => ({
-                  id: d.id,
-                  ...(d.data() as Omit<PembayaranIuran, 'id'>),
-                }));
-                mergeWargaIuran();
+                const scoped = snap.docs
+                  .map((d) => ({
+                    id: d.id,
+                    ...(d.data() as Omit<PembayaranIuran, 'id'>),
+                  }))
+                  .filter((item) => {
+                    const itemNoKk = (item.no_kk || item.no_rumah || '').trim();
+                    return item.perumahan_id === perumahanId && itemNoKk === currentUserNoKk;
+                  })
+                  .sort((a, b) => {
+                    const ta = a.created_at?.toMillis() ?? 0;
+                    const tb = b.created_at?.toMillis() ?? 0;
+                    return tb - ta;
+                  });
+                setIuranList(scoped);
               },
               (err) =>
                 handleFirestoreError(err, OperationType.LIST, `perumahan/${perumahanId}/pembayaran_iuran`)
@@ -289,13 +343,19 @@ function TenantPortal() {
           onSnapshot(
             query(
               collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'),
-              orderBy('created_at', 'desc'),
-              limit(100)
+              where('perumahan_id', '==', perumahanId),
+              limit(1000)
             ),
             (snap) => {
-              setIuranList(
-                snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PembayaranIuran, 'id'>) }))
-              );
+              const scoped = snap.docs
+                .map((d) => ({ id: d.id, ...(d.data() as Omit<PembayaranIuran, 'id'>) }))
+                .filter((item) => item.perumahan_id === perumahanId)
+                .sort((a, b) => {
+                  const ta = a.created_at?.toMillis() ?? 0;
+                  const tb = b.created_at?.toMillis() ?? 0;
+                  return tb - ta;
+                });
+              setIuranList(scoped);
             },
             (err) =>
               handleFirestoreError(err, OperationType.LIST, `perumahan/${perumahanId}/pembayaran_iuran`)
@@ -491,6 +551,26 @@ function TenantPortal() {
     return items;
   }, [role]);
 
+  if (currentPath === '/privacy-policy') {
+    return (
+      <LegalPages
+        page="privacy"
+        billingConfig={billingConfig}
+        onNavigate={navigateTo}
+      />
+    );
+  }
+
+  if (currentPath === '/terms-of-service') {
+    return (
+      <LegalPages
+        page="terms"
+        billingConfig={billingConfig}
+        onNavigate={navigateTo}
+      />
+    );
+  }
+
   if (!isAuthReady || isSyncingProfile) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
@@ -503,7 +583,7 @@ function TenantPortal() {
   }
 
   if (!user || !mapping || unregisteredUser) {
-    return <LandingPage />;
+    return <LandingPage onNavigate={navigateTo} />;
   }
 
   if (mapping.role === 'super_admin') {
@@ -626,6 +706,7 @@ function TenantPortal() {
             laporanList={laporanList}
             onceOffBills={onceOffBills}
             iuranList={iuranList}
+            tagihanList={tagihanList}
           />
         )}
 
@@ -651,7 +732,10 @@ function TenantPortal() {
             currentPii={currentPii}
             piiMap={piiMap}
             wargaList={wargaList}
+            inviteList={inviteList}
             iuranList={iuranList}
+            tagihanList={tagihanList}
+            onceOffBills={onceOffBills}
           />
         )}
 
@@ -756,6 +840,8 @@ function TenantPortal() {
               perumahan={perumahan}
               billingConfig={billingConfig}
               wargaList={wargaList}
+              inviteList={inviteList}
+              piiMap={piiMap}
               currentWarga={currentWarga}
             />
           )}
@@ -763,10 +849,10 @@ function TenantPortal() {
         {activeTab === 'faq' && (
           <TabFaq
             defaultRole={
-              mapping.role === 'warga' ||
-              mapping.role === 'security' ||
-              mapping.role === 'satpam'
+              mapping.role === 'warga'
                 ? 'warga'
+                : mapping.role === 'security' || mapping.role === 'satpam'
+                ? 'satpam'
                 : 'pengurus'
             }
             userUid={user.uid}
@@ -776,6 +862,10 @@ function TenantPortal() {
             namaPerumahan={perumahan.nama_perumahan}
             noRumah={currentWarga?.no_rumah}
             role={mapping.role}
+            perumahan={perumahan}
+            billingConfig={billingConfig}
+            wargaList={wargaList}
+            onNavigate={navigateTo}
           />
         )}
       </main>

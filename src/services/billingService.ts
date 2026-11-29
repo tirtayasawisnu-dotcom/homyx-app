@@ -22,12 +22,13 @@ export const DEFAULT_BILLING_CONFIG: PlatformBillingConfig = {
   catatan_perubahan_harga: '',
   metode_aktif: 'keduanya',
   qris_image_url: '',
-  qris_nama_merchant: 'GuyubYuk SaaS Official',
+  qris_nama_merchant: 'GuyubYuk Perumahan Official',
   payment_link_bulanan_url: '',
   payment_link_tahunan_url: '',
   bank_nama: 'BCA',
   bank_norek: '',
   bank_atas_nama: 'PT Guyub Digital Nusantara',
+  whatsapp_admin_pusat: '',
 };
 
 export function calculateSubscriptionFee(

@@ -1,60 +1,24 @@
-import { useEffect, useState } from 'react';
-import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
-import { ChevronDown, HelpCircle } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { ChevronDown, HelpCircle, MessageCircle, ShieldCheck, Users } from 'lucide-react';
 import { db } from '../firebase';
-import type { FaqPanduan, UserRole } from '../types/guyub';
+import {
+  BUILTIN_FAQS,
+  buildWhatsAppUrl,
+  normalizeWaPhone628,
+} from '../data/faqSeedData';
+import type {
+  FaqPanduan,
+  InvitedWarga,
+  Perumahan,
+  PlatformBillingConfig,
+  UserRole,
+  WargaDirectoryUser,
+} from '../types/guyub';
 import { FormLaporanBug } from './FormLaporanBug';
 
-const BUILTIN_FAQS: FaqPanduan[] = [
-  {
-    id: 'w1',
-    target_role: 'warga',
-    kategori: 'Pembayaran Iuran',
-    pertanyaan: 'Bagaimana cara membayar iuran bulanan dari HP?',
-    jawaban:
-      'Buka tab Beranda, tekan tombol hijau besar "Bayar Iuran Bulan Ini", transfer atau pindai QRIS yang tertera, lalu unggah foto bukti bayar. Bendahara akan memverifikasi sehingga status otomatis berubah menjadi Lunas.',
-    urutan: 1,
-  },
-  {
-    id: 'w2',
-    target_role: 'warga',
-    kategori: 'Darurat SOS',
-    pertanyaan: 'Kapan saya boleh menekan tombol merah DARURAT SOS?',
-    jawaban:
-      'Gunakan tombol SOS hanya untuk keadaan darurat nyata (pencurian, kebakaran, atau butuh ambulans). Untuk mencegah penyalahgunaan, setiap rumah memiliki jeda 10 menit sebelum dapat menekan SOS kembali.',
-    urutan: 2,
-  },
-  {
-    id: 'p1',
-    target_role: 'pengurus',
-    kategori: 'Audit & Koreksi',
-    pertanyaan: 'Bagaimana jika Bendahara salah input transaksi kas atau iuran tunai?',
-    jawaban:
-      'Gunakan tombol "Batalkan (Void)" dan isi alasan pembatalan. Transaksi tidak dihapus diam-diam melainkan dicoret transparan untuk menjaga akuntabilitas kas warga. Untuk transaksi >24 jam, pembatalan memerlukan Ketua RT atau Sekretaris.',
-    urutan: 3,
-  },
-  {
-    id: 'p2',
-    target_role: 'pengurus',
-    kategori: 'Pergantian Pengurus',
-    pertanyaan: 'Bagaimana cara memindahkan jabatan Ketua RT saat masa bakti berakhir?',
-    jawaban:
-      'Masuk ke tab Data Warga, klik ikon Serah Terima Jabatan pada baris Ketua RT, lalu pilih warga pengganti. Sistem menjaga agar minimal selalu ada 1 Ketua RT aktif.',
-    urutan: 4,
-  },
-  {
-    id: 'a1',
-    target_role: 'admin_guyub',
-    kategori: 'Verifikasi SaaS',
-    pertanyaan: 'Apa yang terjadi setelah Super Admin menyetujui bukti bayar langganan?',
-    jawaban:
-      'Sistem menjalankan runTransaction Firestore untuk menandai transaksi sebagai Lunas dan memperpanjang masa_aktif_hingga perumahan secara atomik (30 hari untuk bulanan, 365 hari untuk tahunan).',
-    urutan: 5,
-  },
-];
-
 interface TabFaqProps {
-  defaultRole?: 'warga' | 'pengurus' | 'admin_guyub';
+  defaultRole?: 'warga' | 'satpam' | 'pengurus' | 'admin_guyub';
   userUid?: string;
   userEmail?: string;
   pelaporNama?: string;
@@ -62,6 +26,10 @@ interface TabFaqProps {
   namaPerumahan?: string;
   noRumah?: string;
   role?: UserRole;
+  perumahan?: Perumahan | null;
+  billingConfig?: PlatformBillingConfig;
+  wargaList?: WargaDirectoryUser[];
+  onNavigate?: (path: string) => void;
 }
 
 export function TabFaq({
@@ -73,28 +41,177 @@ export function TabFaq({
   namaPerumahan,
   noRumah,
   role,
+  perumahan,
+  billingConfig,
+  wargaList = [],
+  onNavigate,
 }: TabFaqProps) {
-  const [roleTab, setRoleTab] = useState<'warga' | 'pengurus' | 'admin_guyub'>(defaultRole);
-  const [faqs, setFaqs] = useState<FaqPanduan[]>(BUILTIN_FAQS);
+  const [roleTab, setRoleTab] = useState<'warga' | 'satpam' | 'pengurus' | 'admin_guyub'>(defaultRole);
+  const [firestoreFaqs, setFirestoreFaqs] = useState<FaqPanduan[]>([]);
+  const [hasFirestoreFaqs, setHasFirestoreFaqs] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [tenantInvites, setTenantInvites] = useState<InvitedWarga[]>([]);
 
   useEffect(() => {
-    const q = query(collection(db, 'faq_panduan'), orderBy('urutan', 'asc'), limit(50));
+    setRoleTab(defaultRole);
+  }, [defaultRole]);
+
+  useEffect(() => {
+    const q = query(collection(db, 'faq_panduan'), orderBy('urutan', 'asc'), limit(100));
     const unsub = onSnapshot(
       q,
       (snap) => {
         if (!snap.empty) {
-          setFaqs(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FaqPanduan, 'id'>) })));
+          setFirestoreFaqs(
+            snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FaqPanduan, 'id'>) }))
+          );
+          setHasFirestoreFaqs(true);
+        } else {
+          setFirestoreFaqs([]);
+          setHasFirestoreFaqs(false);
         }
       },
       () => {
-        // Keep built-in defaults
+        setHasFirestoreFaqs(false);
       }
     );
     return () => unsub();
   }, []);
 
-  const filtered = faqs.filter((f) => f.target_role === roleTab);
+  const isWargaOrSatpam =
+    role === 'warga' || role === 'security' || role === 'satpam';
+
+  // For Warga & Satpam, fetch active invited_warga records of the same perumahan_id to locate Ketua RT / Pengurus phone
+  useEffect(() => {
+    if (!perumahanId || !isWargaOrSatpam) {
+      setTenantInvites([]);
+      return;
+    }
+    const q = query(
+      collection(db, 'invited_warga'),
+      where('perumahan_id', '==', perumahanId),
+      limit(150)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setTenantInvites(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<InvitedWarga, 'id'>) }))
+        );
+      },
+      () => {
+        // Fallback smoothly to perumahan.kontak_pengurus / nomor_penting
+      }
+    );
+    return () => unsub();
+  }, [perumahanId, isWargaOrSatpam]);
+
+  // Use Firestore FAQs for a role tab when present; otherwise gracefully fall back to up-to-date BUILTIN_FAQS
+  const filtered = useMemo(() => {
+    if (hasFirestoreFaqs) {
+      const fromDb = firestoreFaqs.filter((f) => f.target_role === roleTab);
+      if (fromDb.length > 0) return fromDb;
+    }
+    return BUILTIN_FAQS.filter((f) => f.target_role === roleTab);
+  }, [hasFirestoreFaqs, firestoreFaqs, roleTab]);
+
+  // Resolve active Ketua RT / Pengurus contact for the same perumahan_id (for Warga & Satpam)
+  const pengurusContact = useMemo(() => {
+    const activeDirectoryUids = new Set(
+      wargaList
+        .filter((u) => !u.is_deleted && u.status_hunian === 'aktif')
+        .map((u) => u.uid)
+    );
+
+    const activePengurusInvites = tenantInvites.filter((inv) => {
+      if (inv.perumahan_id !== perumahanId) return false;
+      if (inv.is_deleted || inv.status_hunian === 'alumni') return false;
+      if (!['ketua_rt', 'pengurus', 'sekretaris', 'bendahara'].includes(inv.role)) return false;
+      if (inv.activated_uid && activeDirectoryUids.size > 0 && !activeDirectoryUids.has(inv.activated_uid)) {
+        // Keep if directory only fetched own KK (warga role), skip only if explicitly deactivated in tenantInvites
+      }
+      return normalizeWaPhone628(inv.no_hp).length >= 9;
+    });
+
+    const ketuaRtInvite = activePengurusInvites.find((inv) => inv.role === 'ketua_rt');
+    if (ketuaRtInvite) {
+      return {
+        phone: normalizeWaPhone628(ketuaRtInvite.no_hp),
+        label: `Ketua RT · ${ketuaRtInvite.nama}`,
+      };
+    }
+
+    const otherPengurusInvite = activePengurusInvites[0];
+    if (otherPengurusInvite) {
+      const roleText =
+        otherPengurusInvite.role === 'sekretaris'
+          ? 'Sekretaris'
+          : otherPengurusInvite.role === 'bendahara'
+          ? 'Bendahara'
+          : 'Pengurus';
+      return {
+        phone: normalizeWaPhone628(otherPengurusInvite.no_hp),
+        label: `${roleText} · ${otherPengurusInvite.nama}`,
+      };
+    }
+
+    const directKontak = normalizeWaPhone628(perumahan?.kontak_pengurus);
+    if (directKontak.length >= 9) {
+      return {
+        phone: directKontak,
+        label: `Pengurus ${namaPerumahan || 'Lingkungan'}`,
+      };
+    }
+
+    const pentingPengurus = (perumahan?.nomor_penting || []).find(
+      (np) => np.kategori === 'Pengurus' && normalizeWaPhone628(np.nomor).length >= 9
+    );
+    if (pentingPengurus) {
+      return {
+        phone: normalizeWaPhone628(pentingPengurus.nomor),
+        label: pentingPengurus.nama || 'Pengurus Lingkungan',
+      };
+    }
+
+    return null;
+  }, [tenantInvites, wargaList, perumahanId, perumahan?.kontak_pengurus, perumahan?.nomor_penting, namaPerumahan]);
+
+  const adminPusatWaPhone = normalizeWaPhone628(billingConfig?.whatsapp_admin_pusat);
+  const pengurusWaUrl = useMemo(() => {
+    if (!pengurusContact) return null;
+    const houseSuffix = noRumah ? ` (Rumah ${noRumah})` : '';
+    const msg = `Halo ${pengurusContact.label} di ${
+      namaPerumahan || perumahanId || 'lingkungan'
+    }, saya ${pelaporNama || 'Warga'}${houseSuffix}. Saya ingin meminta bantuan terkait penggunaan aplikasi GuyubYuk.`;
+    return buildWhatsAppUrl(pengurusContact.phone, msg);
+  }, [pengurusContact, namaPerumahan, perumahanId, pelaporNama, noRumah]);
+
+  const adminPusatWaUrl = useMemo(() => {
+    if (!adminPusatWaPhone) return null;
+    const roleLabel =
+      role === 'ketua_rt'
+        ? 'Ketua RT'
+        : role === 'sekretaris'
+        ? 'Sekretaris'
+        : role === 'bendahara'
+        ? 'Bendahara'
+        : role === 'pengurus'
+        ? 'Pengurus'
+        : role === 'security' || role === 'satpam'
+        ? 'Satpam'
+        : 'Warga';
+    const houseSuffix = noRumah ? `, Rumah ${noRumah}` : '';
+    const msg = `Halo Admin Pusat GuyubYuk, saya ${pelaporNama || 'Pengguna'} (${roleLabel}${houseSuffix}) dari ${
+      namaPerumahan || perumahanId || 'lingkungan GuyubYuk'
+    }. Saya membutuhkan bantuan terkait aplikasi GuyubYuk.`;
+    return buildWhatsAppUrl(adminPusatWaPhone, msg);
+  }, [adminPusatWaPhone, role, pelaporNama, noRumah, namaPerumahan, perumahanId]);
+
+  const isPengurus =
+    role === 'ketua_rt' ||
+    role === 'sekretaris' ||
+    role === 'bendahara' ||
+    role === 'pengurus';
 
   return (
     <div className="space-y-6">
@@ -104,14 +221,17 @@ export function TabFaq({
           <span>Pusat Bantuan & Panduan Penggunaan</span>
         </h2>
         <p className="text-sm text-slate-500 mt-0.5">
-          Pilih panduan sesuai peran Anda di lingkungan.
+          Pilih panduan sesuai peran Anda di lingkungan (diperbarui sesuai fitur terbaru aplikasi).
         </p>
       </div>
 
-      <div className="inline-flex p-1 bg-slate-200/70 rounded-lg">
+      <div className="inline-flex flex-wrap gap-1 p-1 bg-slate-200/70 rounded-lg">
         <button
           type="button"
-          onClick={() => setRoleTab('warga')}
+          onClick={() => {
+            setRoleTab('warga');
+            setOpenId(null);
+          }}
           className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
             roleTab === 'warga' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
           }`}
@@ -120,7 +240,22 @@ export function TabFaq({
         </button>
         <button
           type="button"
-          onClick={() => setRoleTab('pengurus')}
+          onClick={() => {
+            setRoleTab('satpam');
+            setOpenId(null);
+          }}
+          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
+            roleTab === 'satpam' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          }`}
+        >
+          Panduan Satpam / Keamanan
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setRoleTab('pengurus');
+            setOpenId(null);
+          }}
           className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
             roleTab === 'pengurus' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
           }`}
@@ -129,7 +264,10 @@ export function TabFaq({
         </button>
         <button
           type="button"
-          onClick={() => setRoleTab('admin_guyub')}
+          onClick={() => {
+            setRoleTab('admin_guyub');
+            setOpenId(null);
+          }}
           className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
             roleTab === 'admin_guyub' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
           }`}
@@ -152,7 +290,7 @@ export function TabFaq({
                   className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-slate-50 cursor-pointer"
                 >
                   <div>
-                    <p className="text-xs text-slate-500">{item.kategori}</p>
+                    <p className="text-xs font-medium text-emerald-700">{item.kategori}</p>
                     <p className="text-sm font-semibold text-slate-900 mt-0.5">{item.pertanyaan}</p>
                   </div>
                   <ChevronDown
@@ -162,7 +300,7 @@ export function TabFaq({
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                  <div className="px-5 pb-4 text-sm text-slate-600 leading-relaxed whitespace-pre-line">
                     {item.jawaban}
                   </div>
                 )}
@@ -183,6 +321,114 @@ export function TabFaq({
           role={role}
         />
       )}
+
+      {/* Kartu Bantuan WhatsApp Dinamis */}
+      <section className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <MessageCircle className="w-5 h-5 text-emerald-700" />
+              <span>Masih Butuh Bantuan?</span>
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
+              {isPengurus
+                ? 'Jika Anda mengalami kendala operasional lingkungan, import data warga, atau verifikasi langganan perumahan, hubungi langsung tim Customer Support Admin Pusat GuyubYuk via WhatsApp.'
+                : 'Butuh bantuan terkait iuran, surat pengantar, atau akses akun? Hubungi Pengurus Lingkungan Anda atau Admin Pusat Aplikasi GuyubYuk via WhatsApp.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+          {isWargaOrSatpam && (
+            pengurusWaUrl ? (
+              <a
+                href={pengurusWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors"
+              >
+                <Users className="w-4 h-4 shrink-0" />
+                <span>Hubungi Pengurus Lingkungan</span>
+                {pengurusContact?.label && (
+                  <span className="text-xs font-normal text-emerald-100 hidden sm:inline">
+                    ({pengurusContact.label})
+                  </span>
+                )}
+              </a>
+            ) : (
+              <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg">
+                <Users className="w-4 h-4 text-slate-400 shrink-0" />
+                <span>
+                  Nomor WhatsApp Pengurus Lingkungan belum diatur di menu Pengaturan / Data Warga.
+                </span>
+              </div>
+            )
+          )}
+
+          {adminPusatWaUrl ? (
+            <a
+              href={adminPusatWaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-lg shadow-xs transition-colors ${
+                isPengurus
+                  ? 'text-white bg-emerald-700 hover:bg-emerald-800'
+                  : 'text-white bg-green-600 hover:bg-green-700'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>
+                {isPengurus ? 'Hubungi WhatsApp Admin Pusat' : 'Hubungi Admin Pusat Aplikasi'}
+              </span>
+            </a>
+          ) : (
+            <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg">
+              <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
+              <span>
+                Nomor WhatsApp Admin Pusat belum diatur oleh Super Admin di Konsol Super Admin.
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Tautan Dokumen Legal Resmi */}
+      <footer className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+        <span>Dokumen Legal Resmi GuyubYuk · Berlaku untuk Warga, Pengurus &amp; Satpam</span>
+        <div className="flex items-center gap-3">
+          <a
+            href="/privacy-policy"
+            onClick={(e) => {
+              e.preventDefault();
+              if (onNavigate) {
+                onNavigate('/privacy-policy');
+              } else {
+                window.history.pushState({}, '', '/privacy-policy');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }
+            }}
+            className="font-medium text-slate-700 hover:text-emerald-700 hover:underline whitespace-nowrap"
+          >
+            Kebijakan Privasi
+          </a>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <a
+            href="/terms-of-service"
+            onClick={(e) => {
+              e.preventDefault();
+              if (onNavigate) {
+                onNavigate('/terms-of-service');
+              } else {
+                window.history.pushState({}, '', '/terms-of-service');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }
+            }}
+            className="font-medium text-slate-700 hover:text-emerald-700 hover:underline whitespace-nowrap"
+          >
+            Syarat &amp; Ketentuan
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }

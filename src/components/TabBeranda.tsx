@@ -27,7 +27,12 @@ import {
 import { db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import { recordAdminActivity, type AdminAuditActor } from '../services/auditService';
-import { submitWargaIuranProof } from '../services/perumahanService';
+import {
+  buildTagihanDocId,
+  formatPeriodeBulan,
+  resolveEffectiveRincianPos,
+  submitWargaIuranProof,
+} from '../services/perumahanService';
 import type {
   CmsContent,
   IuranSekaliBayar,
@@ -35,6 +40,8 @@ import type {
   PembayaranIuran,
   Pengumuman,
   Perumahan,
+  RincianPosSnapshotItem,
+  TagihanIuran,
   UserRole,
   WargaDirectoryUser,
   WargaPrivatePii,
@@ -57,6 +64,7 @@ interface TabBerandaProps {
   laporanList: LaporanWarga[];
   onceOffBills: IuranSekaliBayar[];
   iuranList: PembayaranIuran[];
+  tagihanList?: TagihanIuran[];
 }
 
 export function TabBeranda({
@@ -70,6 +78,7 @@ export function TabBeranda({
   laporanList,
   onceOffBills,
   iuranList,
+  tagihanList = [],
 }: TabBerandaProps) {
   const isPengurus =
     role === 'ketua_rt' || role === 'sekretaris' || role === 'bendahara' || role === 'pengurus';
@@ -119,6 +128,7 @@ export function TabBeranda({
   const now = new Date();
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
+  const currentPeriodeStr = formatPeriodeBulan(currentYear, currentMonth);
 
   const currentHouse = currentWarga?.no_rumah || '';
   const currentUserNoKk = (
@@ -128,10 +138,47 @@ export function TabBeranda({
     ''
   ).trim();
 
+  const currentMonthTagihan = useMemo(() => {
+    const deterministicId = buildTagihanDocId(
+      perumahan.id,
+      currentUserNoKk || userUid,
+      currentPeriodeStr
+    );
+    return tagihanList.find((t) => {
+      if (t.perumahan_id !== perumahan.id) return false;
+      if (t.status === 'dibatalkan' || t.status === 'ditolak') return false;
+      if (t.is_susulan || t.pos_id) return false;
+      if (t.id === deterministicId) return true;
+      const samePeriod =
+        t.periode_bulan === currentPeriodeStr ||
+        (t.bulan === currentMonth && t.tahun === currentYear);
+      if (!samePeriod) return false;
+      const tNoKk = (t.no_kk || t.no_rumah || '').trim();
+      return Boolean(
+        (currentUserNoKk && tNoKk === currentUserNoKk) ||
+          t.warga_id === userUid ||
+          t.uid_warga === userUid ||
+          (currentHouse && t.no_rumah === currentHouse)
+      );
+    });
+  }, [
+    tagihanList,
+    perumahan.id,
+    currentUserNoKk,
+    userUid,
+    currentPeriodeStr,
+    currentMonth,
+    currentYear,
+    currentHouse,
+  ]);
+
   const currentMonthPayment = useMemo(() => {
     return iuranList.find(
       (p) =>
+        (!p.perumahan_id || p.perumahan_id === perumahan.id) &&
         p.tipe === 'rutin' &&
+        !p.is_susulan &&
+        !p.pos_id &&
         p.periode_bulan === currentMonth &&
         p.periode_tahun === currentYear &&
         p.status !== 'dibatalkan' &&
@@ -140,7 +187,36 @@ export function TabBeranda({
           p.uid_warga === userUid ||
           (currentHouse && p.no_rumah === currentHouse))
     );
-  }, [iuranList, currentMonth, currentYear, userUid, currentHouse, currentUserNoKk]);
+  }, [iuranList, perumahan.id, currentMonth, currentYear, userUid, currentHouse, currentUserNoKk]);
+
+  // Supplemental bills (Tagihan Susulan Bulan Ini) for the logged-in household
+  const currentMonthSusulanBills = useMemo(() => {
+    return tagihanList.filter((t) => {
+      if (t.perumahan_id !== perumahan.id) return false;
+      if (t.status === 'dibatalkan' || t.status === 'ditolak') return false;
+      if (!t.is_susulan && !t.pos_id) return false;
+      const samePeriod =
+        t.periode_bulan === currentPeriodeStr ||
+        (t.bulan === currentMonth && t.tahun === currentYear);
+      if (!samePeriod) return false;
+      const tNoKk = (t.no_kk || t.no_rumah || '').trim();
+      return Boolean(
+        (currentUserNoKk && tNoKk === currentUserNoKk) ||
+          t.warga_id === userUid ||
+          t.uid_warga === userUid ||
+          (currentHouse && t.no_rumah === currentHouse)
+      );
+    });
+  }, [
+    tagihanList,
+    perumahan.id,
+    currentPeriodeStr,
+    currentMonth,
+    currentYear,
+    currentUserNoKk,
+    userUid,
+    currentHouse,
+  ]);
 
   // Payment modal state
   const [payModal, setPayModal] = useState<{
@@ -148,6 +224,9 @@ export function TabBeranda({
     tagihanId?: string;
     judul: string;
     nominal: number;
+    rincian_pos?: RincianPosSnapshotItem[];
+    pos_id?: string;
+    is_susulan?: boolean;
   } | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
@@ -204,6 +283,9 @@ export function TabBeranda({
         periode_bulan: currentMonth,
         periode_tahun: currentYear,
         nominal: payModal.nominal,
+        rincian_pos: payModal.rincian_pos,
+        pos_id: payModal.pos_id,
+        is_susulan: payModal.is_susulan,
         bukti_url: secureUrl,
       });
       setPayMsg('Bukti transfer berhasil diunggah ke Cloudinary & dikirim. Menunggu verifikasi Bendahara/Pengurus.');
@@ -333,7 +415,47 @@ export function TabBeranda({
     }
   };
 
-  const activeOnceOff = onceOffBills.filter((b) => b.aktif);
+  const activeOnceOff = onceOffBills.filter(
+    (b) => b.aktif && (!b.perumahan_id || b.perumahan_id === perumahan.id)
+  );
+  const tarifRutin = Math.max(0, Number(perumahan.total_iuran_rutin ?? 0));
+
+  const currentMonthEffectiveNominal = Math.max(
+    0,
+    Number(
+      currentMonthPayment?.total_nominal ??
+        currentMonthPayment?.nominal ??
+        currentMonthTagihan?.total_nominal ??
+        currentMonthTagihan?.nominal ??
+        tarifRutin
+    )
+  );
+
+  const currentMonthSnapshotPos = useMemo<RincianPosSnapshotItem[]>(() => {
+    const rawSnapshot =
+      currentMonthPayment?.rincian_pos && currentMonthPayment.rincian_pos.length > 0
+        ? currentMonthPayment.rincian_pos
+        : currentMonthTagihan?.rincian_pos;
+    return resolveEffectiveRincianPos(
+      rawSnapshot,
+      currentMonthEffectiveNominal,
+      perumahan.pos_iuran_rutin || [],
+      currentPeriodeStr
+    );
+  }, [
+    currentMonthPayment,
+    currentMonthTagihan,
+    currentMonthEffectiveNominal,
+    perumahan.pos_iuran_rutin,
+    currentPeriodeStr,
+  ]);
+
+  const isCurrentMonthPaid =
+    currentMonthPayment?.status === 'lunas' || currentMonthTagihan?.status === 'lunas';
+  const isCurrentMonthPending =
+    !isCurrentMonthPaid &&
+    (currentMonthPayment?.status === 'menunggu_verifikasi' ||
+      currentMonthTagihan?.status === 'menunggu_verifikasi');
 
   return (
     <div className="space-y-6">
@@ -346,25 +468,65 @@ export function TabBeranda({
               <span className="font-mono tabular-nums">{perumahan.tanggal_jatuh_tempo}</span>
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-slate-900">
-              {formatRupiah(perumahan.total_iuran_rutin)}
+              {formatRupiah(currentMonthEffectiveNominal)}
             </h2>
-            {perumahan.pos_iuran_rutin?.length > 0 && (
+            {currentMonthEffectiveNominal <= 0 ? (
               <p className="text-xs text-slate-500">
-                Rincian:{' '}
-                {perumahan.pos_iuran_rutin
-                  .map((pos) => `${pos.nama} (${formatRupiah(pos.nominal)})`)
-                  .join(' · ')}
+                {isPengurus
+                  ? 'Tarif iuran bulanan masih Rp 0. Atur pos & nominal iuran di menu Pengaturan > Pos Iuran.'
+                  : 'Tarif iuran bulanan belum diatur oleh pengurus (Rp 0). Belum ada tagihan bulan ini.'}
               </p>
+            ) : (
+              currentMonthSnapshotPos.length > 0 && (
+                <p className="text-xs text-slate-500">
+                  Rincian:{' '}
+                  {currentMonthSnapshotPos
+                    .map((pos) => `${pos.nama} (${formatRupiah(pos.nominal)})`)
+                    .join(' · ')}
+                </p>
+              )
             )}
           </div>
 
           <div className="shrink-0">
-            {currentMonthPayment?.status === 'lunas' ? (
-              <div className="inline-flex items-center gap-2.5 px-5 py-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-semibold text-sm">
-                <CheckCircle2 className="w-5 h-5" />
-                <span>Iuran Bulan Ini Sudah Lunas</span>
+            {currentMonthEffectiveNominal <= 0 ? (
+              <div className="inline-flex items-center gap-2 px-5 py-3.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-xl font-semibold text-sm">
+                <span>Belum Ada Tagihan (Rp 0)</span>
               </div>
-            ) : currentMonthPayment?.status === 'menunggu_verifikasi' ? (
+            ) : isCurrentMonthPaid ? (
+              <div className="bg-emerald-50/90 border border-emerald-200 text-emerald-950 rounded-xl p-3.5 sm:p-4 min-w-[250px] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-emerald-800 font-bold text-xs sm:text-sm">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Struk / Kuitansi Lunas</span>
+                  </div>
+                  <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-emerald-700 text-white rounded">
+                    LUNAS
+                  </span>
+                </div>
+                {currentMonthSnapshotPos.length > 0 && (
+                  <div className="pt-1.5 border-t border-emerald-200/80 space-y-1 text-xs text-emerald-900">
+                    {currentMonthSnapshotPos.map((pos, idx) => (
+                      <div
+                        key={pos.id || `${pos.nama}_${idx}`}
+                        className="flex items-center justify-between gap-4"
+                      >
+                        <span className="text-emerald-800">{pos.nama}:</span>
+                        <span className="font-mono tabular-nums font-medium">
+                          {formatRupiah(pos.nominal)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="pt-1.5 border-t border-emerald-300 flex items-center justify-between gap-4 text-xs sm:text-sm font-bold text-emerald-950">
+                  <span>Total Dibayar:</span>
+                  <span className="font-mono tabular-nums">
+                    {formatRupiah(currentMonthEffectiveNominal)}
+                  </span>
+                </div>
+              </div>
+            ) : isCurrentMonthPending ? (
               <div className="inline-flex items-center gap-2.5 px-5 py-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl font-semibold text-sm">
                 <span>Bukti Terkirim · Menunggu Verifikasi Bendahara</span>
               </div>
@@ -374,8 +536,10 @@ export function TabBeranda({
                 onClick={() =>
                   setPayModal({
                     tipe: 'rutin',
+                    tagihanId: currentMonthTagihan?.id,
                     judul: `Iuran Rutin ${NAMA_BULAN_ID[currentMonth - 1]} ${currentYear}`,
-                    nominal: perumahan.total_iuran_rutin,
+                    nominal: currentMonthEffectiveNominal,
+                    rincian_pos: currentMonthSnapshotPos,
                   })
                 }
                 className="w-full md:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-4 text-base font-bold text-white bg-emerald-700 rounded-xl hover:bg-emerald-800 transition-colors cursor-pointer"
@@ -388,6 +552,86 @@ export function TabBeranda({
         </section>
       )}
 
+      {/* Tagihan Susulan Bulan Ini (Jika Pengurus Menerbitkan Tagihan Susulan Pos Rutin Baru) */}
+      {!isSecurity && currentMonthSusulanBills.length > 0 && (
+        <section className="bg-amber-50/70 border border-amber-200 rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-amber-950">
+                Tagihan Susulan Bulan Ini ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear})
+              </h3>
+              <p className="text-xs text-amber-800">
+                Tagihan susulan pos iuran rutin baru (terpisah dari tagihan utama bulan berjalan).
+              </p>
+            </div>
+          </div>
+          <div className="divide-y divide-amber-200/80">
+            {currentMonthSusulanBills.map((sb) => {
+              const matchedPay = iuranList.find(
+                (p) =>
+                  p.status !== 'dibatalkan' &&
+                  p.status !== 'ditolak' &&
+                  (p.tagihan_id === sb.id ||
+                    (p.is_susulan &&
+                      p.pos_id === sb.pos_id &&
+                      p.periode_bulan === currentMonth &&
+                      p.periode_tahun === currentYear &&
+                      ((currentUserNoKk && (p.no_kk || p.no_rumah || '').trim() === currentUserNoKk) ||
+                        p.uid_warga === userUid)))
+              );
+              const sbStatus = matchedPay?.status || sb.status;
+              const sbNominal = sb.total_nominal ?? sb.nominal;
+              const sbPosName =
+                sb.rincian_pos?.[0]?.nama || sb.keterangan || 'Pos Iuran Rutin Susulan';
+
+              return (
+                <div
+                  key={sb.id}
+                  className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{sbPosName}</p>
+                    <p className="text-[11px] font-mono text-slate-500">ID: {sb.id}</p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-mono tabular-nums font-bold text-sm text-slate-900">
+                      {formatRupiah(sbNominal)}
+                    </span>
+                    {sbStatus === 'lunas' ? (
+                      <span className="px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-md">
+                        Lunas ✓
+                      </span>
+                    ) : sbStatus === 'menunggu_verifikasi' ? (
+                      <span className="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-100 border border-amber-300 rounded-md">
+                        Menunggu Verifikasi
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPayModal({
+                            tipe: 'rutin',
+                            tagihanId: sb.id,
+                            judul: `Tagihan Susulan: ${sbPosName} (${NAMA_BULAN_ID[currentMonth - 1]} ${currentYear})`,
+                            nominal: sbNominal,
+                            rincian_pos: sb.rincian_pos,
+                            pos_id: sb.pos_id,
+                            is_susulan: true,
+                          })
+                        }
+                        className="px-3.5 py-2 text-xs font-semibold text-white bg-amber-700 rounded-lg hover:bg-amber-800 cursor-pointer"
+                      >
+                        Bayar Tagihan Susulan
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* One-off Bills if any */}
       {!isSecurity && activeOnceOff.length > 0 && (
         <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
@@ -396,6 +640,7 @@ export function TabBeranda({
             {activeOnceOff.map((bill) => {
               const paid = iuranList.find(
                 (p) =>
+                  (!p.perumahan_id || p.perumahan_id === perumahan.id) &&
                   p.tipe === 'sekali_bayar' &&
                   p.tagihan_id === bill.id &&
                   p.status !== 'dibatalkan' &&

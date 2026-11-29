@@ -16,7 +16,8 @@
         "payment_link_tahunan_url": { "type": "string", "maxLength": 1024 },
         "bank_nama": { "type": "string", "maxLength": 80 },
         "bank_norek": { "type": "string", "maxLength": 64 },
-        "bank_atas_nama": { "type": "string", "maxLength": 120 }
+        "bank_atas_nama": { "type": "string", "maxLength": 120 },
+        "whatsapp_admin_pusat": { "type": "string", "maxLength": 32 }
       },
       "required": ["harga_per_kk_bulanan", "harga_per_kk_tahunan", "durasi_trial_hari", "metode_aktif"]
     },
@@ -131,14 +132,21 @@
     },
     "WargaPrivatePii": {
       "title": "WargaPrivatePii",
-      "description": "PII-isolated resident identity record (NIK, No. KK, phone, email) readable only by owner and Ketua RT / Sekretaris.",
+      "description": "PII-isolated resident identity record (NIK, No. KK, phone, email, demographic letter biodata) readable only by owner and Ketua RT / Sekretaris.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "nik": { "type": "string", "maxLength": 32 },
-        "no_kk": { "type": "string", "maxLength": 32 },
+        "no_kk": { "type": "string", "maxLength": 40 },
         "no_hp": { "type": "string", "maxLength": 32 },
         "email": { "type": "string", "maxLength": 254 },
+        "ttl": { "type": "string", "maxLength": 120 },
+        "agama": { "type": "string", "maxLength": 64 },
+        "pekerjaan": { "type": "string", "maxLength": 120 },
+        "jenis_kelamin": { "type": "string", "maxLength": 32 },
+        "status_perkawinan": { "type": "string", "maxLength": 40 },
+        "kewarganegaraan": { "type": "string", "maxLength": 64 },
+        "variabel_custom": { "type": "object" },
         "updated_at": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "updated_at"]
@@ -148,6 +156,7 @@
       "description": "One-off community fee bill configured by housing managers.",
       "type": "object",
       "properties": {
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
         "nominal": { "type": "number" },
         "keterangan": { "type": "string", "maxLength": 500 },
@@ -159,21 +168,25 @@
     },
     "PembayaranIuran": {
       "title": "PembayaranIuran",
-      "description": "Resident monthly or one-off dues payment record supporting audit-ready voiding.",
+      "description": "Resident monthly or one-off dues payment record supporting audit-ready voiding and pos snapshot.",
       "type": "object",
       "properties": {
         "uid_warga": { "type": "string", "maxLength": 128 },
         "nama_warga": { "type": "string", "minLength": 1, "maxLength": 120 },
         "no_rumah": { "type": "string", "minLength": 1, "maxLength": 40 },
-        "no_kk": { "type": "string", "maxLength": 32 },
+        "no_kk": { "type": "string", "maxLength": 128 },
         "tipe": { "type": "string", "enum": ["rutin", "sekali_bayar"], "maxLength": 24 },
         "tagihan_id": { "type": "string", "maxLength": 128 },
         "periode_bulan": { "type": "number" },
         "periode_tahun": { "type": "number" },
         "nominal": { "type": "number" },
-        "metode": { "type": "string", "enum": ["transfer_qris", "tunai"], "maxLength": 24 },
+        "total_nominal": { "type": "number" },
+        "rincian_pos": { "type": "array" },
+        "pos_id": { "type": "string", "maxLength": 128 },
+        "is_susulan": { "type": "boolean" },
+        "metode": { "type": "string", "enum": ["transfer_qris", "tunai", "belum_dipilih"], "maxLength": 24 },
         "bukti_url": { "type": "string", "maxLength": 1024 },
-        "status": { "type": "string", "enum": ["menunggu_verifikasi", "lunas", "ditolak", "dibatalkan"], "maxLength": 32 },
+        "status": { "type": "string", "enum": ["belum_bayar", "menunggu_verifikasi", "lunas", "ditolak", "dibatalkan"], "maxLength": 32 },
         "alasan_batal": { "type": "string", "maxLength": 300 },
         "dibatalkan_oleh": { "type": "string", "maxLength": 120 },
         "verified_by": { "type": "string", "maxLength": 128 },
@@ -182,6 +195,42 @@
         "updated_at": { "type": "string", "format": "date-time" }
       },
       "required": ["nama_warga", "no_rumah", "tipe", "periode_bulan", "periode_tahun", "nominal", "metode", "status", "created_at", "updated_at"]
+    },
+    "TagihanIuran": {
+      "title": "TagihanIuran",
+      "description": "Deterministic monthly or supplemental dues bill document keyed by ${perumahan_id}_${warga_id}_${periode_bulan} (or _${pos_id}) in tagihan_iuran collection.",
+      "type": "object",
+      "properties": {
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "warga_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid_warga": { "type": "string", "maxLength": 128 },
+        "nama_warga": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "no_rumah": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "no_kk": { "type": "string", "maxLength": 128 },
+        "periode_bulan": { "type": "string", "minLength": 7, "maxLength": 16 },
+        "bulan": { "type": "number" },
+        "tahun": { "type": "number" },
+        "nominal": { "type": "number" },
+        "total_nominal": { "type": "number" },
+        "rincian_pos": { "type": "array" },
+        "pos_id": { "type": "string", "maxLength": 128 },
+        "is_susulan": { "type": "boolean" },
+        "tipe": { "type": "string", "enum": ["rutin", "sekali_bayar"], "maxLength": 24 },
+        "keterangan": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["belum_bayar", "menunggu_verifikasi", "lunas", "ditolak", "dibatalkan"], "maxLength": 32 },
+        "metode": { "type": "string", "enum": ["transfer_qris", "tunai", "belum_dipilih"], "maxLength": 24 },
+        "bukti_url": { "type": "string", "maxLength": 1024 },
+        "batch_id": { "type": "string", "maxLength": 128 },
+        "kas_id": { "type": "string", "maxLength": 128 },
+        "verified_by": { "type": "string", "maxLength": 128 },
+        "alasan_batal": { "type": "string", "maxLength": 300 },
+        "dibatalkan_oleh": { "type": "string", "maxLength": 120 },
+        "created_by_uid": { "type": "string", "maxLength": 128 },
+        "created_by_nama": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["perumahan_id", "warga_id", "nama_warga", "no_rumah", "periode_bulan", "bulan", "tahun", "nominal", "tipe", "status", "created_at", "updated_at"]
     },
     "TransaksiKas": {
       "title": "TransaksiKas",
@@ -247,10 +296,14 @@
         "nik": { "type": "string", "maxLength": 32 },
         "no_kk": { "type": "string", "maxLength": 32 },
         "ttl": { "type": "string", "maxLength": 120 },
+        "jenis_kelamin": { "type": "string", "maxLength": 32 },
+        "status_perkawinan": { "type": "string", "maxLength": 40 },
+        "kewarganegaraan": { "type": "string", "maxLength": 64 },
         "agama": { "type": "string", "maxLength": 64 },
         "pekerjaan": { "type": "string", "maxLength": 120 },
+        "variabel_custom": { "type": "object" },
         "template_id": { "type": "string", "maxLength": 128 },
-        "jenis_surat": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "jenis_surat": { "type": "string", "minLength": 1, "maxLength": 160 },
         "keperluan": { "type": "string", "minLength": 1, "maxLength": 500 },
         "lampiran_url": { "type": "string", "maxLength": 1024 },
         "keterangan_lampiran": { "type": "string", "maxLength": 200 },
@@ -304,7 +357,7 @@
       "description": "Role-segmented FAQ and usage guide.",
       "type": "object",
       "properties": {
-        "target_role": { "type": "string", "enum": ["warga", "pengurus", "admin_guyub"], "maxLength": 24 },
+        "target_role": { "type": "string", "enum": ["warga", "satpam", "pengurus", "admin_guyub"], "maxLength": 24 },
         "kategori": { "type": "string", "minLength": 1, "maxLength": 64 },
         "pertanyaan": { "type": "string", "minLength": 1, "maxLength": 300 },
         "jawaban": { "type": "string", "minLength": 1, "maxLength": 2000 },
@@ -459,6 +512,10 @@
     "/template_surat/{templateId}": {
       "schema": { "$ref": "#/entities/TemplateSurat" },
       "description": "Per-housing official letter templates isolated by perumahan_id."
+    },
+    "/tagihan_iuran/{tagihanId}": {
+      "schema": { "$ref": "#/entities/TagihanIuran" },
+      "description": "Deterministic monthly dues bill documents keyed by ${perumahan_id}_${warga_id}_${periode_bulan}."
     }
   }
 }

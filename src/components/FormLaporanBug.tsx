@@ -36,12 +36,14 @@ const BUG_CATEGORIES: BugCategory[] = [
 
 const HALAMAN_OPTIONS = [
   'Beranda & Lapor',
+  'Data Warga / Direktori Rumah',
   'Iuran & Tunggakan',
   'Keuangan Kas',
-  'Surat PDF',
+  'Info & Pengumuman (CMS)',
+  'Surat-Menyurat',
   'CCTV',
-  'Data Warga',
   'Pengaturan & Backup',
+  'Langganan Perumahan',
   'Login / Profil Akun',
   'Lainnya',
 ];

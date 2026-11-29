@@ -7,11 +7,14 @@ import {
   calculateSubscriptionFee,
   submitPembayaranLangganan,
 } from '../services/billingService';
+import { countUniqueActiveKkForPerumahan } from '../services/perumahanService';
 import type {
+  InvitedWarga,
   PembayaranLangganan,
   Perumahan,
   PlatformBillingConfig,
   WargaDirectoryUser,
+  WargaPrivatePii,
 } from '../types/guyub';
 import { uploadToCloudinary } from '../utils/cloudinaryUploader';
 import {
@@ -24,6 +27,8 @@ interface TabLanggananProps {
   perumahan: Perumahan;
   billingConfig: PlatformBillingConfig;
   wargaList: WargaDirectoryUser[];
+  inviteList?: InvitedWarga[];
+  piiMap?: Record<string, WargaPrivatePii>;
   currentWarga: WargaDirectoryUser | null;
 }
 
@@ -31,6 +36,8 @@ export function TabLangganan({
   perumahan,
   billingConfig,
   wargaList,
+  inviteList = [],
+  piiMap = {},
   currentWarga,
 }: TabLanggananProps) {
   const [paket, setPaket] = useState<'bulanan' | 'tahunan'>('bulanan');
@@ -86,8 +93,9 @@ export function TabLangganan({
   }, [perumahan.id]);
 
   const kkAktif = useMemo(
-    () => wargaList.filter((w) => !w.is_deleted && w.status_hunian === 'aktif').length || 1,
-    [wargaList]
+    () =>
+      countUniqueActiveKkForPerumahan(perumahan.id, wargaList, inviteList, piiMap) || 1,
+    [perumahan.id, wargaList, inviteList, piiMap]
   );
 
   const calc = calculateSubscriptionFee(kkAktif, paket, billingConfig);
@@ -126,9 +134,9 @@ export function TabLangganan({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-slate-900">Langganan & Tagihan SaaS GuyubYuk</h2>
+        <h2 className="text-xl font-semibold text-slate-900">Langganan & Tagihan Perumahan GuyubYuk</h2>
         <p className="text-sm text-slate-500 mt-0.5">
-          Khusus Pengurus RT/RW. Biaya dihitung otomatis berdasarkan jumlah warga/KK aktif saat ini.
+          Khusus Pengurus RT/RW. Biaya dihitung otomatis dari jumlah <span className="font-semibold text-slate-700">No. KK unik</span> yang memiliki minimal 1 warga aktif di perumahan ini (bukan total akun individu).
         </p>
       </div>
 
@@ -176,9 +184,14 @@ export function TabLangganan({
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between">
-            <div className="text-sm text-slate-600">
-              <span className="font-mono tabular-nums font-semibold text-slate-900">{calc.jumlahKk}</span> KK Aktif ×{' '}
-              <span className="font-mono tabular-nums">{formatRupiah(calc.tarifPerKk)}</span>
+            <div className="text-sm text-slate-600 space-y-0.5">
+              <div>
+                <span className="font-mono tabular-nums font-semibold text-slate-900">{calc.jumlahKk}</span> KK Aktif (No. KK Unik) ×{' '}
+                <span className="font-mono tabular-nums">{formatRupiah(calc.tarifPerKk)}</span>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                1 No. KK dihitung 1 rumah tangga meskipun memiliki beberapa akun anggota keluarga aktif.
+              </p>
             </div>
             <div className="text-right">
               <p className="text-xs text-slate-500">Total Tagihan</p>
@@ -193,7 +206,7 @@ export function TabLangganan({
             {billingConfig.qris_image_url && (
               <div className="text-center space-y-1.5">
                 <p className="text-xs font-semibold text-slate-700">
-                  QRIS Resmi: {billingConfig.qris_nama_merchant || 'GuyubYuk SaaS'}
+                  QRIS Resmi: {billingConfig.qris_nama_merchant || 'GuyubYuk Perumahan'}
                 </p>
                 <img
                   src={billingConfig.qris_image_url}

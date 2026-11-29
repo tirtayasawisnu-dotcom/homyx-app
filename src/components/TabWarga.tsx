@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   ArchiveRestore,
   CheckCircle2,
@@ -17,9 +18,12 @@ import {
 import * as XLSX from 'xlsx';
 import { recordAdminActivity, type AdminAuditActor } from '../services/auditService';
 import {
+  emptyArchivedWarga,
   gantiPenghuniRumah,
   inviteWarga,
   migrateWargaContact,
+  normalizePhoneTo628,
+  permanentDeleteWarga,
   restoreWarga,
   serahTerimaJabatan,
   softDeleteWarga,
@@ -52,12 +56,14 @@ export interface ParsedImportRow {
   no_kk: string;
   nik: string;
   no_hp: string;
+  normalized_hp: string;
   email: string;
   pin_awal: string;
   raw_role: string;
   role: Exclude<UserRole, 'super_admin'>;
   perumahan_id: string;
   isValid: boolean;
+  isDuplicate?: boolean;
   validationNote?: string;
 }
 
@@ -220,12 +226,16 @@ function extractMatrixFromWorksheet(sheet: XLSX.WorkSheet): unknown[][] {
 }
 
 /**
- * Mengubah matriks 2D (baris header + baris data) menjadi daftar ParsedImportRow
- * Mendukung header 8 kolom Template Excel maupun header CSV lama.
+ * Mengubah matriks 2D (baris header + baris data) menjadi daftar ParsedImportRow.
+ * - Mengizinkan beberapa warga berbeda memiliki No. KK yang sama (anggota keluarga satu rumah).
+ * - Mencegah duplikasi individu dengan memeriksa No. HP (setelah dinormalisasi ke 628...) dan NIK
+ *   terhadap database perumahan_id tersebut maupun duplikasi ganda di dalam file Excel/CSV.
  */
 function buildParsedRowsFromMatrix(
   matrix: unknown[][],
-  perumahanId: string
+  perumahanId: string,
+  existingPhoneSet: Set<string> = new Set(),
+  existingNikSet: Set<string> = new Set()
 ): ParsedImportRow[] {
   if (matrix.length < 2) return [];
 
@@ -258,6 +268,8 @@ function buildParsedRowsFromMatrix(
   const idxPeran = findColIndex(['peran', 'jabatan', 'role', 'peran / jabatan'], 7);
 
   const result: ParsedImportRow[] = [];
+  const seenPhonesInFile = new Set<string>();
+  const seenNiksInFile = new Set<string>();
 
   for (let i = 1; i < matrix.length; i++) {
     const row = matrix[i];
@@ -270,6 +282,8 @@ function buildParsedRowsFromMatrix(
     const no_kk = sanitizeExcelTextValue(getCell(idxKk), { isSixteenDigitId: true });
     const nik = sanitizeExcelTextValue(getCell(idxNik), { isSixteenDigitId: true });
     const no_hp = sanitizeExcelTextValue(getCell(idxHp), { isPhone: true });
+    const normalized_hp = no_hp ? normalizePhoneTo628(no_hp) : '';
+    const cleanNik = nik && nik !== '-' ? nik.replace(/\D/g, '').trim() || nik.trim() : '';
     const email = String(getCell(idxEmail) ?? '').trim().toLowerCase();
     const pin_awal = sanitizeExcelTextValue(getCell(idxPin), { isPin: true });
     const raw_role = String(getCell(idxPeran) ?? '').trim();
@@ -281,13 +295,32 @@ function buildParsedRowsFromMatrix(
     }
 
     const hasContact = Boolean(no_hp || email);
-    const isValid = Boolean(nama && hasContact);
+    let isDuplicate = false;
     let validationNote: string | undefined;
+
     if (!nama) {
       validationNote = 'Nama Lengkap wajib diisi';
     } else if (!hasContact) {
       validationNote = 'Wajib isi No. HP atau Email';
+    } else {
+      const hpInDb = Boolean(normalized_hp && existingPhoneSet.has(normalized_hp));
+      const nikInDb = Boolean(cleanNik && existingNikSet.has(cleanNik));
+      const hpInFile = Boolean(normalized_hp && seenPhonesInFile.has(normalized_hp));
+      const nikInFile = Boolean(cleanNik && seenNiksInFile.has(cleanNik));
+
+      if (hpInDb || nikInDb) {
+        isDuplicate = true;
+        validationNote = 'No. HP / NIK sudah terdaftar di database perumahan ini';
+      } else if (hpInFile || nikInFile) {
+        isDuplicate = true;
+        validationNote = 'No. HP / NIK ganda di dalam file Excel/CSV ini';
+      }
     }
+
+    if (normalized_hp) seenPhonesInFile.add(normalized_hp);
+    if (cleanNik) seenNiksInFile.add(cleanNik);
+
+    const isValid = Boolean(nama && hasContact && !isDuplicate);
 
     result.push({
       rowIndex: i,
@@ -296,12 +329,14 @@ function buildParsedRowsFromMatrix(
       no_kk,
       nik,
       no_hp,
+      normalized_hp,
       email,
       pin_awal,
       raw_role,
       role,
       perumahan_id: perumahanId,
       isValid,
+      isDuplicate,
       validationNote,
     });
   }
@@ -331,6 +366,7 @@ export function TabWarga({
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [addFormError, setAddFormError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
 
   // Add Warga Modal
@@ -350,15 +386,43 @@ export function TabWarga({
   const [csvText, setCsvText] = useState(
     'Nama Lengkap,Blok / No. Rumah,No. KK,NIK,No. HP,Email,PIN,Peran\nSiti Aminah,A2/03,3276010101010001,3276015505800002,081299887766,siti@example.com,123456,Warga\nBudi Santoso,Pos Gerbang,3276010101010099,3276014404750009,081388776655,,123456,Satpam'
   );
-  const [previewRows, setPreviewRows] = useState<ParsedImportRow[]>(() =>
-    buildParsedRowsFromMatrix(
-      parseCsvLines(
-        'Nama Lengkap,Blok / No. Rumah,No. KK,NIK,No. HP,Email,PIN,Peran\nSiti Aminah,A2/03,3276010101010001,3276015505800002,081299887766,siti@example.com,123456,Warga\nBudi Santoso,Pos Gerbang,3276010101010099,3276014404750009,081388776655,,123456,Satpam'
-      ),
-      perumahanId
+  const [rawImportMatrix, setRawImportMatrix] = useState<unknown[][]>(() =>
+    parseCsvLines(
+      'Nama Lengkap,Blok / No. Rumah,No. KK,NIK,No. HP,Email,PIN,Peran\nSiti Aminah,A2/03,3276010101010001,3276015505800002,081299887766,siti@example.com,123456,Warga\nBudi Santoso,Pos Gerbang,3276010101010099,3276014404750009,081388776655,,123456,Satpam'
     )
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Kumpulan No. HP (ternormalisasi ke 628...) dan NIK yang sudah terdaftar di perumahan_id ini
+  const { existingPhoneSet, existingNikSet } = useMemo(() => {
+    const phones = new Set<string>();
+    const niks = new Set<string>();
+
+    for (const inv of inviteList) {
+      if (inv.is_deleted || inv.perumahan_id !== perumahanId) continue;
+      const normHp = inv.no_hp ? normalizePhoneTo628(inv.no_hp) : '';
+      if (normHp) phones.add(normHp);
+      const cleanNik = (inv.nik || '').replace(/\D/g, '').trim() || (inv.nik || '').trim();
+      if (cleanNik && cleanNik !== '-') niks.add(cleanNik);
+    }
+
+    for (const u of wargaList) {
+      if (u.is_deleted || (u.perumahan_id && u.perumahan_id !== perumahanId)) continue;
+      const pii = piiMap[u.uid];
+      if (!pii) continue;
+      const normHp = pii.no_hp ? normalizePhoneTo628(pii.no_hp) : '';
+      if (normHp) phones.add(normHp);
+      const cleanNik = (pii.nik || '').replace(/\D/g, '').trim() || (pii.nik || '').trim();
+      if (cleanNik && cleanNik !== '-') niks.add(cleanNik);
+    }
+
+    return { existingPhoneSet: phones, existingNikSet: niks };
+  }, [inviteList, wargaList, piiMap, perumahanId]);
+
+  const previewRows = useMemo(
+    () => buildParsedRowsFromMatrix(rawImportMatrix, perumahanId, existingPhoneSet, existingNikSet),
+    [rawImportMatrix, perumahanId, existingPhoneSet, existingNikSet]
+  );
 
   // Migrate Contact Modal
   const [migrateTarget, setMigrateTarget] = useState<InvitedWarga | null>(null);
@@ -383,10 +447,31 @@ export function TabWarga({
   const [swapEmail, setSwapEmail] = useState('');
   const [swapBulanMasuk, setSwapBulanMasuk] = useState(new Date().toISOString().slice(0, 7));
 
-  // Combined view merging activated users & pending invites
-  const combinedRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const userByUid = new Map(wargaList.map((u) => [u.uid, u]));
+  // Permanent Delete Confirmation Modal
+  const [permDeleteModal, setPermDeleteModal] = useState<
+    | {
+        mode: 'single';
+        targetName: string;
+        targetHouse: string;
+        userDoc?: WargaDirectoryUser;
+        inviteDoc?: InvitedWarga;
+      }
+    | {
+        mode: 'all';
+        count: number;
+      }
+    | null
+  >(null);
+
+  // Combined view merging activated users & pending invites (strictly scoped to perumahanId)
+  const allMergedRows = useMemo(() => {
+    const scopedUsers = wargaList.filter(
+      (u) => !u.perumahan_id || u.perumahan_id === perumahanId
+    );
+    const scopedInvites = inviteList.filter(
+      (inv) => inv.perumahan_id === perumahanId
+    );
+    const userByUid = new Map(scopedUsers.map((u) => [u.uid, u]));
     const matchedUids = new Set<string>();
 
     type RowItem = {
@@ -404,7 +489,7 @@ export function TabWarga({
 
     const rows: RowItem[] = [];
 
-    for (const inv of inviteList) {
+    for (const inv of scopedInvites) {
       const u = inv.activated_uid ? userByUid.get(inv.activated_uid) : undefined;
       if (u) matchedUids.add(u.uid);
       rows.push({
@@ -421,7 +506,7 @@ export function TabWarga({
       });
     }
 
-    for (const u of wargaList) {
+    for (const u of scopedUsers) {
       if (matchedUids.has(u.uid)) continue;
       rows.push({
         key: `usr_${u.uid}`,
@@ -436,7 +521,17 @@ export function TabWarga({
       });
     }
 
-    return rows
+    return rows;
+  }, [wargaList, inviteList, piiMap, perumahanId]);
+
+  const archivedRowsAll = useMemo(
+    () => allMergedRows.filter((r) => r.is_deleted),
+    [allMergedRows]
+  );
+
+  const combinedRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return allMergedRows
       .filter((r) => {
         if (subTab === 'terhapus') return r.is_deleted;
         if (r.is_deleted) return false;
@@ -445,7 +540,7 @@ export function TabWarga({
       })
       .filter((r) => !q || `${r.nama} ${r.no_rumah}`.toLowerCase().includes(q))
       .sort((a, b) => a.no_rumah.localeCompare(b.no_rumah));
-  }, [wargaList, inviteList, piiMap, subTab, search]);
+  }, [allMergedRows, subTab, search]);
 
   const activeCandidates = useMemo(
     () =>
@@ -458,7 +553,22 @@ export function TabWarga({
   const handleAddWarga = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setAddFormError(null);
     setFeedback(null);
+
+    const normalizedHp = addHp.trim() ? normalizePhoneTo628(addHp) : '';
+    const cleanedNik = addNik.replace(/\D/g, '').trim() || addNik.trim();
+
+    if (
+      (normalizedHp && existingPhoneSet.has(normalizedHp)) ||
+      (cleanedNik && cleanedNik !== '-' && existingNikSet.has(cleanedNik))
+    ) {
+      const dupMsg = 'Data warga dengan No. HP atau NIK tersebut sudah terdaftar.';
+      setAddFormError(dupMsg);
+      setErrorMsg(dupMsg);
+      return;
+    }
+
     setIsBusy(true);
     try {
       await inviteWarga(
@@ -477,6 +587,7 @@ export function TabWarga({
       );
       setFeedback(`Warga ${addNama} berhasil didaftarkan ke whitelist.`);
       setShowAdd(false);
+      setAddFormError(null);
       setAddNama('');
       setAddRumah('');
       setAddKk('');
@@ -484,7 +595,9 @@ export function TabWarga({
       setAddHp('');
       setAddEmail('');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal menambahkan warga.');
+      const msg = err instanceof Error ? err.message : 'Gagal menambahkan warga.';
+      setAddFormError(msg);
+      setErrorMsg(msg);
     } finally {
       setIsBusy(false);
     }
@@ -578,9 +691,14 @@ export function TabWarga({
         throw new Error('File minimal harus berisi 1 baris header dan 1 baris data warga.');
       }
 
-      const parsed = buildParsedRowsFromMatrix(matrix, perumahanId);
+      const parsed = buildParsedRowsFromMatrix(
+        matrix,
+        perumahanId,
+        existingPhoneSet,
+        existingNikSet
+      );
       setImportFileName(file.name);
-      setPreviewRows(parsed);
+      setRawImportMatrix(matrix);
 
       // Sinkronkan juga ke tampilan teks CSV agar transparan
       const csvLines = [
@@ -609,7 +727,7 @@ export function TabWarga({
     setCsvText(text);
     setImportFileName(null);
     const matrix = parseCsvLines(text);
-    setPreviewRows(buildParsedRowsFromMatrix(matrix, perumahanId));
+    setRawImportMatrix(matrix);
   };
 
   const handleImportExcelOrCsv = async (e: FormEvent) => {
@@ -617,10 +735,13 @@ export function TabWarga({
     setErrorMsg(null);
     setFeedback(null);
 
-    const validRows = previewRows.filter((r) => r.isValid);
+    const validRows = previewRows.filter((r) => r.isValid && !r.isDuplicate);
+    const skippedDuplicateCount = previewRows.filter((r) => r.isDuplicate).length;
     if (validRows.length === 0) {
       setErrorMsg(
-        'Tidak ada baris data warga yang valid untuk diimpor. Pastikan Nama Lengkap dan No. HP / Email terisi.'
+        skippedDuplicateCount > 0
+          ? `Semua baris (${skippedDuplicateCount} baris) terdeteksi sebagai Duplikat (Dilewati) karena No. HP atau NIK sudah terdaftar.`
+          : 'Tidak ada baris data warga yang valid untuk diimpor. Pastikan Nama Lengkap dan No. HP / Email terisi.'
       );
       return;
     }
@@ -628,19 +749,31 @@ export function TabWarga({
     setIsBusy(true);
     try {
       let imported = 0;
+      let skippedDuringSave = skippedDuplicateCount;
 
       for (const row of validRows) {
-        await inviteWarga(perumahanId, {
-          nama: row.nama,
-          no_rumah: row.no_rumah || '-',
-          no_kk: row.no_kk,
-          nik: row.nik,
-          no_hp: row.no_hp,
-          email: row.email,
-          pin_awal: row.pin_awal || '123456',
-          role: row.role,
-        });
-        imported++;
+        try {
+          await inviteWarga(perumahanId, {
+            nama: row.nama,
+            no_rumah: row.no_rumah || '-',
+            no_kk: row.no_kk,
+            nik: row.nik,
+            no_hp: row.no_hp,
+            email: row.email,
+            pin_awal: row.pin_awal || '123456',
+            role: row.role,
+          });
+          imported++;
+        } catch (rowErr) {
+          if (
+            rowErr instanceof Error &&
+            rowErr.message.includes('Data warga dengan No. HP atau NIK tersebut sudah terdaftar')
+          ) {
+            skippedDuringSave++;
+          } else {
+            throw rowErr;
+          }
+        }
       }
 
       if (imported > 0) {
@@ -649,12 +782,16 @@ export function TabWarga({
           jenis_aktivitas: 'Import Massal Excel/CSV Warga',
           detail: `Mengimpor ${imported} data warga ke whitelist melalui ${
             importFileName ? `file ${importFileName}` : 'Import Excel/CSV'
-          }`,
+          }${skippedDuringSave > 0 ? ` (${skippedDuringSave} duplikat dilewati)` : ''}`,
           target_info: `${imported} warga`,
         });
       }
 
-      setFeedback(`${imported} data warga berhasil diimpor ke whitelist (perumahan_id: ${perumahanId}).`);
+      setFeedback(
+        `${imported} data warga berhasil diimpor ke whitelist (perumahan_id: ${perumahanId})${
+          skippedDuringSave > 0 ? `. ${skippedDuringSave} baris duplikat otomatis dilewati.` : '.'
+        }`
+      );
       setShowCsv(false);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal memproses import Excel / CSV.');
@@ -686,6 +823,46 @@ export function TabWarga({
       setFeedback('Data warga berhasil dipulihkan kembali ke status aktif.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal memulihkan warga.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleConfirmPermanentDelete = async () => {
+    if (!permDeleteModal) return;
+    setErrorMsg(null);
+    setFeedback(null);
+    setIsBusy(true);
+    try {
+      if (permDeleteModal.mode === 'single') {
+        await permanentDeleteWarga(
+          perumahanId,
+          userUid,
+          { userDoc: permDeleteModal.userDoc, inviteDoc: permDeleteModal.inviteDoc },
+          auditActor
+        );
+        setFeedback(
+          `Data warga ${permDeleteModal.targetName} (Rumah ${permDeleteModal.targetHouse}) berhasil dihapus permanen dari database.`
+        );
+      } else {
+        const { deletedCount, skippedCount } = await emptyArchivedWarga(
+          perumahanId,
+          userUid,
+          archivedRowsAll.map((r) => ({ userDoc: r.userDoc, inviteDoc: r.inviteDoc })),
+          auditActor
+        );
+        setFeedback(
+          `Berhasil mengosongkan arsip: ${deletedCount} data warga dihapus permanen dari database${
+            skippedCount > 0 ? ` (${skippedCount} data dilewati)` : ''
+          }.`
+        );
+      }
+      setPermDeleteModal(null);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Gagal menghapus data warga secara permanen.'
+      );
+      setPermDeleteModal(null);
     } finally {
       setIsBusy(false);
     }
@@ -927,6 +1104,32 @@ export function TabWarga({
         </div>
       </div>
 
+      {/* Bulk Empty Archive Bar (Visible only on Arsip Terhapus tab) */}
+      {isPimpinan && subTab === 'terhapus' && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-red-50/70 border border-red-200 rounded-xl px-4 py-3">
+          <div className="text-xs text-red-900">
+            <span className="font-semibold">Arsip Terhapus ({archivedRowsAll.length} warga)</span>
+            <span className="text-red-700 ml-1.5">
+              — Data terisolasi untuk perumahan ini dan masih bisa dipulihkan sebelum dihapus permanen.
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={isBusy || archivedRowsAll.length === 0}
+            onClick={() =>
+              setPermDeleteModal({
+                mode: 'all',
+                count: archivedRowsAll.length,
+              })
+            }
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Kosongkan Semua Arsip</span>
+          </button>
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
@@ -1002,15 +1205,34 @@ export function TabWarga({
                     {isPimpinan && (
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         {subTab === 'terhapus' ? (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleRestore(row.userDoc, row.inviteDoc)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 cursor-pointer"
-                          >
-                            <ArchiveRestore className="w-3.5 h-3.5" />
-                            <span>Pulihkan 1-Klik</span>
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleRestore(row.userDoc, row.inviteDoc)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+                            >
+                              <ArchiveRestore className="w-3.5 h-3.5" />
+                              <span>Pulihkan 1-Klik</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                setPermDeleteModal({
+                                  mode: 'single',
+                                  targetName: row.nama,
+                                  targetHouse: row.no_rumah,
+                                  userDoc: row.userDoc,
+                                  inviteDoc: row.inviteDoc,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Hapus Permanen</span>
+                            </button>
+                          </div>
                         ) : (
                           <div className="inline-flex items-center gap-1">
                             {row.inviteDoc && (
@@ -1082,11 +1304,28 @@ export function TabWarga({
             className="w-full max-w-lg bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8"
           >
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-base font-semibold text-slate-900">Daftarkan Warga ke Whitelist</h3>
-              <button type="button" onClick={() => setShowAdd(false)} className="p-1 text-slate-400 cursor-pointer">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Daftarkan Warga ke Whitelist</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Anggota keluarga satu rumah boleh menggunakan No. KK yang sama (No. HP & NIK wajib unik).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAdd(false);
+                  setAddFormError(null);
+                }}
+                className="p-1 text-slate-400 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
+            {addFormError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs font-medium text-red-700">
+                {addFormError}
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
@@ -1114,14 +1353,20 @@ export function TabWarga({
               <input
                 type="text"
                 value={addNik}
-                onChange={(e) => setAddNik(e.target.value)}
+                onChange={(e) => {
+                  setAddNik(e.target.value);
+                  setAddFormError(null);
+                }}
                 placeholder="NIK (16 digit)"
                 className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
               />
               <input
                 type="tel"
                 value={addHp}
-                onChange={(e) => setAddHp(e.target.value)}
+                onChange={(e) => {
+                  setAddHp(e.target.value);
+                  setAddFormError(null);
+                }}
                 placeholder="No. HP (08xxx)"
                 className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
               />
@@ -1153,7 +1398,14 @@ export function TabWarga({
               </select>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowAdd(false)} className="px-4 py-2 text-sm text-slate-700 cursor-pointer">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAdd(false);
+                  setAddFormError(null);
+                }}
+                className="px-4 py-2 text-sm text-slate-700 cursor-pointer"
+              >
                 Batal
               </button>
               <button
@@ -1299,7 +1551,7 @@ export function TabWarga({
                       <th className="py-2.5 px-3 font-semibold">No. HP</th>
                       <th className="py-2.5 px-3 font-semibold">Email</th>
                       <th className="py-2.5 px-3 font-semibold">PIN</th>
-                      <th className="py-2.5 px-3 font-semibold">Normalisasi Peran</th>
+                      <th className="py-2.5 px-3 font-semibold">Normalisasi Peran / Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 bg-white">
@@ -1313,13 +1565,30 @@ export function TabWarga({
                       previewRows.map((r) => (
                         <tr
                           key={r.rowIndex}
-                          className={r.isValid ? 'hover:bg-slate-50' : 'bg-red-50/70 text-red-900'}
+                          className={
+                            r.isDuplicate
+                              ? 'bg-amber-50/80 text-amber-950'
+                              : r.isValid
+                              ? 'hover:bg-slate-50'
+                              : 'bg-red-50/70 text-red-900'
+                          }
                         >
                           <td className="py-2 px-3 font-mono text-slate-400">{r.rowIndex}</td>
                           <td className="py-2 px-3 font-medium text-slate-900">
-                            {r.nama || <span className="text-red-600 italic">Kosong</span>}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span>{r.nama || <span className="text-red-600 italic">Kosong</span>}</span>
+                              {r.isDuplicate && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                                  Duplikat (Dilewati)
+                                </span>
+                              )}
+                            </div>
                             {!r.isValid && r.validationNote && (
-                              <span className="block text-[10px] text-red-600 font-normal">
+                              <span
+                                className={`block text-[10px] font-normal ${
+                                  r.isDuplicate ? 'text-amber-800' : 'text-red-600'
+                                }`}
+                              >
                                 {r.validationNote}
                               </span>
                             )}
@@ -1333,13 +1602,21 @@ export function TabWarga({
                           <td className="py-2 px-3 text-slate-600">{r.email || '-'}</td>
                           <td className="py-2 px-3 font-mono text-slate-700">{r.pin_awal}</td>
                           <td className="py-2 px-3 whitespace-nowrap">
-                            <span className="text-slate-400 font-mono">
-                              {r.raw_role ? `"${r.raw_role}"` : '(kosong)'}
-                            </span>{' '}
-                            <span className="text-slate-400">➔</span>{' '}
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                              {ROLE_DISPLAY_LABELS[r.role] || r.role}
-                            </span>
+                            {r.isDuplicate ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                                Duplikat (Dilewati)
+                              </span>
+                            ) : (
+                              <>
+                                <span className="text-slate-400 font-mono">
+                                  {r.raw_role ? `"${r.raw_role}"` : '(kosong)'}
+                                </span>{' '}
+                                <span className="text-slate-400">➔</span>{' '}
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                  {ROLE_DISPLAY_LABELS[r.role] || r.role}
+                                </span>
+                              </>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -1351,7 +1628,11 @@ export function TabWarga({
 
             <div className="flex items-center justify-between pt-2 border-t border-slate-200">
               <p className="text-xs text-slate-500">
-                Total baris terbaca: <strong>{previewRows.length}</strong> ({validPreviewCount} valid)
+                Total baris terbaca: <strong>{previewRows.length}</strong> ({validPreviewCount} siap disimpan
+                {previewRows.some((r) => r.isDuplicate)
+                  ? `, ${previewRows.filter((r) => r.isDuplicate).length} duplikat dilewati`
+                  : ''}
+                )
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -1533,6 +1814,75 @@ export function TabWarga({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Red Warning Permanent Delete Confirmation Modal */}
+      {permDeleteModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md bg-white border-2 border-red-200 rounded-xl p-6 space-y-4 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-red-900">
+                    {permDeleteModal.mode === 'single'
+                      ? 'Konfirmasi Hapus Permanen'
+                      : 'Konfirmasi Kosongkan Semua Arsip'}
+                  </h3>
+                  <p className="text-xs text-red-700 mt-0.5">
+                    {permDeleteModal.mode === 'single'
+                      ? `${permDeleteModal.targetName} (Rumah ${permDeleteModal.targetHouse})`
+                      : `Seluruh ${permDeleteModal.count} data warga di Arsip Terhapus`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setPermDeleteModal(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3.5 bg-red-50 border border-red-300 rounded-lg text-sm font-medium text-red-900 leading-relaxed">
+              Tindakan ini tidak dapat dibatalkan. Data warga akan dihapus permanen dari database.
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setPermDeleteModal(null)}
+                className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 disabled:opacity-50 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleConfirmPermanentDelete()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>
+                  {isBusy
+                    ? 'Menghapus...'
+                    : permDeleteModal.mode === 'single'
+                    ? 'Ya, Hapus Permanen'
+                    : 'Ya, Kosongkan Semua Arsip'}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

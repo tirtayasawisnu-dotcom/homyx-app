@@ -11,6 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  AlertCircle,
   CheckCircle2,
   Download,
   Edit3,
@@ -20,6 +21,7 @@ import {
   Paperclip,
   Plus,
   Power,
+  Send,
   Sparkles,
   Trash2,
   Upload,
@@ -32,8 +34,14 @@ import {
   type AdminAuditActor,
   type AdminAuditPayload,
 } from '../services/auditService';
-import { downloadFullBackup, removeOnceOffBill } from '../services/perumahanService';
+import {
+  downloadFullBackup,
+  formatPeriodeBulan,
+  generateTagihanSusulanPosRutin,
+  removeOnceOffBill,
+} from '../services/perumahanService';
 import type {
+  CustomSuratVariable,
   IuranSekaliBayar,
   NomorPentingItem,
   Perumahan,
@@ -44,9 +52,11 @@ import type {
 import { uploadToCloudinary } from '../utils/cloudinaryUploader';
 import { formatRupiah } from '../utils/imageCompressor';
 import {
+  buildAllSuratVariables,
   DEFAULT_REDAKSI_SURAT,
   extractTextFromSuratFile,
   SURAT_TEMPLATE_VARIABLES,
+  toCustomSuratToken,
 } from '../utils/suratTemplateUtils';
 
 interface TabPengaturanProps {
@@ -87,7 +97,7 @@ export function TabPengaturan({
   const [kontakPengurus, setKontakPengurus] = useState(perumahan.kontak_pengurus || '');
 
   // 2. Payment Settings (Locked to Ketua RT / Sekretaris!)
-  const [metodeAktif, setMetodeAktif] = useState(perumahan.pengaturan_pembayaran?.metode_aktif || 'keduanya');
+  const [metodeAktif, setMetodeAktif] = useState(perumahan.pengaturan_pembayaran?.metode_aktif || 'transfer_bank');
   const [qrisUrl, setQrisUrl] = useState(perumahan.pengaturan_pembayaran?.qris_image_url || '');
   const [qrisMerchant, setQrisMerchant] = useState(perumahan.pengaturan_pembayaran?.qris_nama_merchant || '');
   const [bankNama, setBankNama] = useState(perumahan.pengaturan_pembayaran?.bank_nama || '');
@@ -100,6 +110,10 @@ export function TabPengaturan({
   const [jatuhTempo, setJatuhTempo] = useState(perumahan.tanggal_jatuh_tempo || 10);
   const [newPosNama, setNewPosNama] = useState('');
   const [newPosNominal, setNewPosNominal] = useState('');
+  const [newlyAddedPosIds, setNewlyAddedPosIds] = useState<string[]>([]);
+  const [showNewPosNotice, setShowNewPosNotice] = useState(false);
+  const [issuingSusulanPosId, setIssuingSusulanPosId] = useState<string | null>(null);
+  const [issuedSusulanSummary, setIssuedSusulanSummary] = useState<Record<string, string>>({});
   const [onceJudul, setOnceJudul] = useState('');
   const [onceNominal, setOnceNominal] = useState('');
   const [onceKet, setOnceKet] = useState('');
@@ -112,6 +126,14 @@ export function TabPengaturan({
   const [namaTtd, setNamaTtd] = useState(perumahan.pengaturan_surat?.nama_penandatangan || '');
   const [jabatanTtd, setJabatanTtd] = useState(perumahan.pengaturan_surat?.jabatan_penandatangan || '');
   const [stempelUrl, setStempelUrl] = useState(perumahan.pengaturan_surat?.stempel_ttd_url || '');
+  const [customVars, setCustomVars] = useState<CustomSuratVariable[]>(
+    perumahan.pengaturan_surat?.variabel_custom || []
+  );
+  const [newVarLabel, setNewVarLabel] = useState('');
+
+  useEffect(() => {
+    setCustomVars(perumahan.pengaturan_surat?.variabel_custom || []);
+  }, [perumahan.id, perumahan.pengaturan_surat?.variabel_custom]);
 
   // Template Surat Perumahan State (koleksi Firestore: template_surat)
   const [templates, setTemplates] = useState<TemplateSurat[]>([]);
@@ -201,7 +223,7 @@ export function TabPengaturan({
           bank_norek: bankNorek,
           bank_atas_nama: bankAtasNama,
           payment_link_url: payLinkUrl,
-          payment_link_label: 'Bayar via Payment Link',
+          payment_link_label: payLinkUrl.trim() ? 'Bayar via Payment Link' : '',
         },
         updated_at: serverTimestamp(),
       });
@@ -230,6 +252,7 @@ export function TabPengaturan({
           nama_penandatangan: namaTtd,
           jabatan_penandatangan: jabatanTtd,
           stempel_ttd_url: secureUrl,
+          variabel_custom: customVars,
         },
         updated_at: serverTimestamp(),
       });
@@ -441,6 +464,173 @@ export function TabPengaturan({
     }
   };
 
+  const previewCustomToken = toCustomSuratToken(newVarLabel);
+
+  const handleAddCustomVariable = async () => {
+    if (!isPimpinan) return;
+    const cleanLabel = newVarLabel.trim().slice(0, 80);
+    const token = toCustomSuratToken(cleanLabel);
+    if (!cleanLabel || !token) {
+      setFeedback('Masukkan nama label variabel (gunakan huruf/angka, misal: Tinggal Sejak).');
+      return;
+    }
+
+    const existsInStandard = SURAT_TEMPLATE_VARIABLES.some(
+      (v) => v.token.toUpperCase() === token.toUpperCase()
+    );
+    const existsInCustom = customVars.some(
+      (v) => v.token.toUpperCase() === token.toUpperCase()
+    );
+    if (existsInStandard || existsInCustom) {
+      setFeedback(`Variabel ${token} sudah terdaftar pada template surat perumahan ini.`);
+      return;
+    }
+
+    const newItem: CustomSuratVariable = {
+      id: `var_${Date.now().toString(36)}`,
+      label: cleanLabel,
+      token,
+    };
+    const nextVars = [...customVars, newItem];
+    setCustomVars(nextVars);
+    setNewVarLabel('');
+
+    await savePerumahanPatch(
+      {
+        pengaturan_surat: {
+          ...perumahan.pengaturan_surat,
+          kop_baris_1: kop1,
+          kop_baris_2: kop2,
+          kop_baris_3: kop3,
+          format_nomor_surat: fmtNomor,
+          nama_penandatangan: namaTtd,
+          jabatan_penandatangan: jabatanTtd,
+          stempel_ttd_url: stempelUrl,
+          variabel_custom: nextVars,
+        },
+      },
+      `Variabel surat custom ${token} (${cleanLabel}) berhasil ditambahkan untuk perumahan ${perumahan.nama_perumahan}.`,
+      {
+        kategori: 'Surat & Pengumuman',
+        jenis_aktivitas: 'Tambah Variabel Custom Surat',
+        detail: `Menambahkan variabel custom ${token} (${cleanLabel}) pada pengaturan surat perumahan_id: ${perumahan.id}`,
+        target_info: token,
+      }
+    );
+  };
+
+  const handleRemoveCustomVariable = async (target: CustomSuratVariable) => {
+    if (!isPimpinan) return;
+    const nextVars = customVars.filter((v) => v.id !== target.id);
+    setCustomVars(nextVars);
+
+    await savePerumahanPatch(
+      {
+        pengaturan_surat: {
+          ...perumahan.pengaturan_surat,
+          kop_baris_1: kop1,
+          kop_baris_2: kop2,
+          kop_baris_3: kop3,
+          format_nomor_surat: fmtNomor,
+          nama_penandatangan: namaTtd,
+          jabatan_penandatangan: jabatanTtd,
+          stempel_ttd_url: stempelUrl,
+          variabel_custom: nextVars,
+        },
+      },
+      `Variabel surat custom ${target.token} (${target.label}) berhasil dihapus.`,
+      {
+        kategori: 'Surat & Pengumuman',
+        jenis_aktivitas: 'Hapus Variabel Custom Surat',
+        detail: `Menghapus variabel custom ${target.token} (${target.label}) pada pengaturan surat perumahan_id: ${perumahan.id}`,
+        target_info: target.token,
+      }
+    );
+  };
+
+  const currentNow = new Date();
+  const currentMonthNum = currentNow.getMonth() + 1;
+  const currentYearNum = currentNow.getFullYear();
+  const currentPeriodeStr = formatPeriodeBulan(currentYearNum, currentMonthNum);
+  const nextMonthDate = new Date(currentYearNum, currentNow.getMonth() + 1, 1);
+  const nextPeriodeStr = formatPeriodeBulan(
+    nextMonthDate.getFullYear(),
+    nextMonthDate.getMonth() + 1
+  );
+
+  const handleAddNewPosRutin = async () => {
+    if (!newPosNama.trim() || !newPosNominal) return;
+    const cleanNama = newPosNama.trim();
+    const cleanNominal = Number(newPosNominal);
+    if (!Number.isFinite(cleanNominal) || cleanNominal <= 0) return;
+
+    const newPosItem: PosIuranItem = {
+      id: `pos_${Date.now().toString(36)}`,
+      nama: cleanNama,
+      nominal: cleanNominal,
+      created_periode: currentPeriodeStr,
+      berlaku_mulai: nextPeriodeStr,
+    };
+
+    const nextPosList = [...posList, newPosItem];
+    setPosList(nextPosList);
+    setNewlyAddedPosIds((prev) => (prev.includes(newPosItem.id) ? prev : [...prev, newPosItem.id]));
+    setShowNewPosNotice(true);
+    setNewPosNama('');
+    setNewPosNominal('');
+
+    const total = nextPosList.reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+    await savePerumahanPatch(
+      {
+        pos_iuran_rutin: nextPosList,
+        total_iuran_rutin: total,
+        tanggal_jatuh_tempo: Number(jatuhTempo),
+      },
+      `Pos iuran rutin "${cleanNama}" (${formatRupiah(cleanNominal)}) berhasil ditambahkan. Pos iuran rutin baru otomatis berlaku pada tagihan massal bulan berikutnya. Tagihan bulan berjalan yang sudah terbit tidak akan berubah.`,
+      {
+        kategori: 'Tagihan & Iuran',
+        jenis_aktivitas: 'Tambah Pos Iuran Rutin Baru',
+        detail: `Menambahkan pos iuran rutin baru "${cleanNama}" (${formatRupiah(cleanNominal)}/bulan). Berlaku otomatis mulai periode ${nextPeriodeStr} tanpa mengubah tagihan bulan berjalan yang sudah terbit.`,
+        target_info: `${cleanNama} (${formatRupiah(cleanNominal)})`,
+      }
+    );
+  };
+
+  const handleTerbitkanTagihanSusulan = async (pos: PosIuranItem) => {
+    setIssuingSusulanPosId(pos.id);
+    setFeedback(null);
+    try {
+      const result = await generateTagihanSusulanPosRutin(
+        perumahan.id,
+        {
+          pos_id: pos.id,
+          nama_pos: pos.nama,
+          nominal: pos.nominal,
+          bulan: currentMonthNum,
+          tahun: currentYearNum,
+          created_by_uid: userUid,
+          created_by_nama: actorNama || 'Pengurus',
+        },
+        auditActor
+      );
+      const summaryText = result.message;
+
+      setIssuedSusulanSummary((prev) => ({
+        ...prev,
+        [pos.id]: summaryText,
+      }));
+      setFeedback(summaryText);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error
+          ? err.message
+          : `Gagal menerbitkan tagihan susulan untuk pos "${pos.nama}".`
+      );
+    } finally {
+      setIssuingSusulanPosId(null);
+    }
+  };
+
   const handleSavePosIuran = async (e: FormEvent) => {
     e.preventDefault();
     const total = posList.reduce((sum, item) => sum + Number(item.nominal || 0), 0);
@@ -450,7 +640,7 @@ export function TabPengaturan({
         total_iuran_rutin: total,
         tanggal_jatuh_tempo: Number(jatuhTempo),
       },
-      `Pos iuran rutin disimpan. Total iuran rutin: ${formatRupiah(total)}.`,
+      `Pos iuran rutin disimpan. Total iuran rutin: ${formatRupiah(total)}. Perubahan tarif otomatis berlaku untuk generate tagihan bulan berikutnya (tagihan yang sudah terbit tidak berubah).`,
       {
         kategori: 'Tagihan & Iuran',
         jenis_aktivitas: 'Input / Ubah Pos & Tarif Iuran',
@@ -468,6 +658,7 @@ export function TabPengaturan({
       const judulVal = onceJudul.trim();
       const nominalVal = Number(onceNominal);
       await addDoc(collection(db, 'perumahan', perumahan.id, 'iuran_sekali_bayar'), {
+        perumahan_id: perumahan.id,
         judul: judulVal,
         nominal: nominalVal,
         keterangan: onceKet.trim(),
@@ -645,7 +836,7 @@ export function TabPengaturan({
                   bank_norek: bankNorek,
                   bank_atas_nama: bankAtasNama,
                   payment_link_url: payLinkUrl,
-                  payment_link_label: 'Bayar via Payment Link',
+                  payment_link_label: payLinkUrl.trim() ? 'Bayar via Payment Link' : '',
                 },
               },
               'Pengaturan QRIS & rekening tujuan warga berhasil disimpan.',
@@ -747,8 +938,13 @@ export function TabPengaturan({
       {subTab === 'iuran' && (
         <div className="space-y-6">
           <form onSubmit={handleSavePosIuran} className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900">Pos Iuran Bulanan Rutin</h3>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Pos Iuran Bulanan Rutin</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Snapshot rincian pos terkunci otomatis saat tagihan diterbitkan agar status lunas & laporan matriks tetap akurat.
+                </p>
+              </div>
               <div className="flex items-center gap-2 text-xs">
                 <span>Jatuh Tempo Tgl:</span>
                 <input
@@ -762,22 +958,89 @@ export function TabPengaturan({
               </div>
             </div>
 
-            <div className="divide-y divide-slate-200">
-              {posList.map((pos) => (
-                <div key={pos.id} className="py-2.5 flex items-center justify-between gap-3 text-sm">
-                  <span>{pos.nama}</span>
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono font-semibold">{formatRupiah(pos.nominal)}</span>
-                    <button
-                      type="button"
-                      onClick={() => setPosList((prev) => prev.filter((p) => p.id !== pos.id))}
-                      className="text-red-600 hover:text-red-800 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+            {/* Notifikasi Konfirmasi Saat Pengurus Menambah Pos Rutin Baru */}
+            {(showNewPosNotice ||
+              posList.some(
+                (p) =>
+                  newlyAddedPosIds.includes(p.id) ||
+                  p.created_periode === currentPeriodeStr ||
+                  p.berlaku_mulai === nextPeriodeStr
+              )) && (
+              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-xs text-amber-950">
+                  <p className="font-semibold">
+                    Pos iuran rutin baru otomatis berlaku pada tagihan massal bulan berikutnya. Tagihan bulan berjalan yang sudah terbit tidak akan berubah.
+                  </p>
+                  <p className="text-amber-800">
+                    Apabila Anda ingin menagih pos rutin baru tersebut di bulan berjalan ({currentPeriodeStr}) sebagai tagihan terpisah tanpa merusak status lunas warga, klik tombol{' '}
+                    <strong>&ldquo;Terbitkan Tagihan Susulan Bulan Ini&rdquo;</strong> di sebelah pos baru terkait.
+                  </p>
                 </div>
-              ))}
+              </div>
+            )}
+
+            <div className="divide-y divide-slate-200">
+              {posList.map((pos) => {
+                const isNewThisMonth =
+                  newlyAddedPosIds.includes(pos.id) ||
+                  pos.created_periode === currentPeriodeStr ||
+                  pos.berlaku_mulai === nextPeriodeStr;
+                const isIssuingThis = issuingSusulanPosId === pos.id;
+                const summaryMsg = issuedSusulanSummary[pos.id];
+
+                return (
+                  <div key={pos.id} className="py-3 flex flex-col gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-slate-900">{pos.nama}</span>
+                        {isNewThisMonth && (
+                          <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 rounded-md">
+                            Pos Baru · Berlaku Massal {pos.berlaku_mulai || nextPeriodeStr}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-mono font-semibold text-slate-900">
+                          {formatRupiah(pos.nominal)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isIssuingThis || isSaving}
+                          onClick={() => void handleTerbitkanTagihanSusulan(pos)}
+                          title={`Terbitkan tagihan susulan terpisah bulan ini (${currentPeriodeStr}) dengan ID anti-dobel ${perumahan.id}_{no_kk}_${currentPeriodeStr}_${pos.id}`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition cursor-pointer disabled:opacity-50 ${
+                            isNewThisMonth
+                              ? 'bg-amber-600 text-white border-amber-700 hover:bg-amber-700 shadow-xs'
+                              : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          {isIssuingThis ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Send className="w-3.5 h-3.5" />
+                          )}
+                          <span>Terbitkan Tagihan Susulan Bulan Ini</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPosList((prev) => prev.filter((p) => p.id !== pos.id))}
+                          className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-md cursor-pointer"
+                          title="Hapus Pos Iuran"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    {summaryMsg && (
+                      <div className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>{summaryMsg}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap gap-2 pt-2">
@@ -785,7 +1048,7 @@ export function TabPengaturan({
                 type="text"
                 value={newPosNama}
                 onChange={(e) => setNewPosNama(e.target.value)}
-                placeholder="Nama pos (misal: Sampah)"
+                placeholder="Nama pos baru (misal: Sampah / Kebersihan)"
                 className="flex-1 min-w-[160px] px-3 py-2 text-sm border border-slate-300 rounded-lg"
               />
               <input
@@ -797,20 +1060,17 @@ export function TabPengaturan({
               />
               <button
                 type="button"
-                onClick={() => {
-                  if (!newPosNama.trim() || !newPosNominal) return;
-                  setPosList((prev) => [
-                    ...prev,
-                    { id: `pos_${Date.now().toString(36)}`, nama: newPosNama.trim(), nominal: Number(newPosNominal) },
-                  ]);
-                  setNewPosNama('');
-                  setNewPosNominal('');
-                }}
-                className="px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                disabled={isSaving}
+                onClick={() => void handleAddNewPosRutin()}
+                className="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg cursor-pointer disabled:opacity-50"
               >
                 + Tambah Pos
               </button>
             </div>
+
+            <p className="text-[11px] text-slate-500">
+              Catatan: Pos iuran rutin baru otomatis berlaku pada tagihan massal bulan berikutnya. Tagihan bulan berjalan yang sudah terbit tidak akan berubah.
+            </p>
 
             {/* Upload QRIS Perumahan langsung dari tab Setting Iuran */}
             <div className="pt-3 border-t border-slate-200 space-y-2">
@@ -914,6 +1174,7 @@ export function TabPengaturan({
                     nama_penandatangan: namaTtd,
                     jabatan_penandatangan: jabatanTtd,
                     stempel_ttd_url: stempelUrl,
+                    variabel_custom: customVars,
                   },
                 },
                 'Pengaturan Kop & Stempel Surat berhasil disimpan.',
@@ -989,6 +1250,128 @@ export function TabPengaturan({
               </div>
             )}
           </form>
+
+          {/* Panel: Variabel Surat Tambahan (Custom) per perumahan_id */}
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  Variabel Surat Tambahan (Custom)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tersimpan di Firestore khusus untuk perumahan{' '}
+                  <span className="font-mono font-semibold text-slate-700">{perumahan.id}</span>.
+                  Cukup ketik nama label, sistem otomatis membuat kode kapital{' '}
+                  <span className="font-mono">{'{NAMA_VARIABEL}'}</span> dan menyinkronkannya ke
+                  Editor Template serta Form Pengajuan Surat.
+                </p>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500 shrink-0">
+                {SURAT_TEMPLATE_VARIABLES.length} standar · {customVars.length} custom
+              </span>
+            </div>
+
+            {/* Ringkasan Variabel Standar Bawaan */}
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Variabel Standar Kelurahan (Otomatis Tersedia)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {SURAT_TEMPLATE_VARIABLES.map((sv) => (
+                  <span
+                    key={sv.token}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono bg-slate-50 text-slate-700 border border-slate-200 rounded-md"
+                    title={`${sv.label} (contoh: ${sv.example})`}
+                  >
+                    <span className="font-semibold text-emerald-800">{sv.token}</span>
+                    <span className="font-sans text-slate-500">· {sv.label}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Daftar Variabel Custom Milik Perumahan Ini */}
+            <div className="space-y-2 pt-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Variabel Custom Lingkungan ({customVars.length})
+              </p>
+              {customVars.length === 0 ? (
+                <p className="text-xs text-slate-500 italic bg-slate-50 border border-dashed border-slate-200 rounded-lg p-3">
+                  Belum ada variabel custom tambahan. Tambahkan di bawah bila surat lingkungan membutuhkan kolom khusus (misal: Tinggal Sejak, Tujuan Kelurahan, Status Rumah).
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {customVars.map((cv) => (
+                    <div
+                      key={cv.id}
+                      className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-sky-50 border border-sky-200 rounded-lg text-xs"
+                    >
+                      <span className="font-mono font-semibold text-sky-900">{cv.token}</span>
+                      <span className="text-slate-600">{cv.label}</span>
+                      {isPimpinan && (
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => void handleRemoveCustomVariable(cv)}
+                          title={`Hapus variabel ${cv.token}`}
+                          className="p-0.5 text-slate-400 hover:text-red-600 cursor-pointer transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Form + Tambah Variabel Custom */}
+            {isPimpinan ? (
+              <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-end gap-3">
+                <div className="flex-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Nama Label Variabel Baru
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={newVarLabel}
+                    onChange={(e) => setNewVarLabel(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleAddCustomVariable();
+                      }
+                    }}
+                    placeholder="Contoh: Tinggal Sejak atau Tujuan Kelurahan"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  />
+                </div>
+                <div className="sm:w-56">
+                  <label className="block text-xs font-medium text-slate-500 mb-1">
+                    Kode Variabel Otomatis
+                  </label>
+                  <div className="px-3 py-2 text-sm font-mono font-semibold text-sky-900 bg-slate-50 border border-slate-200 rounded-lg truncate">
+                    {previewCustomToken || '{KODE_VARIABEL}'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSaving || !previewCustomToken}
+                  onClick={() => void handleAddCustomVariable()}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer shrink-0 h-[38px]"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>+ Tambah Variabel</span>
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 flex items-center gap-1.5 pt-1">
+                <Lock className="w-3.5 h-3.5 text-slate-400" />
+                <span>Hanya Ketua RT / Sekretaris yang dapat menambah atau menghapus variabel custom surat.</span>
+              </p>
+            )}
+          </div>
 
           {/* Section: Template surat perumahan (Koleksi Firestore: template_surat) */}
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
@@ -1298,13 +1681,17 @@ export function TabPengaturan({
               </div>
 
               <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-100 border border-slate-200 rounded-lg">
-                {SURAT_TEMPLATE_VARIABLES.map((v) => (
+                {buildAllSuratVariables(customVars).map((v) => (
                   <button
                     key={v.token}
                     type="button"
                     onClick={() => handleInsertVariableBadge(v.token)}
                     title={`Sisipkan ${v.label} (contoh: ${v.example})`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono font-semibold text-emerald-900 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-md shadow-2xs cursor-pointer transition-colors"
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono font-semibold bg-white rounded-md shadow-2xs cursor-pointer transition-colors border ${
+                      v.isCustom
+                        ? 'text-sky-900 hover:bg-sky-50 border-sky-300'
+                        : 'text-emerald-900 hover:bg-emerald-50 border-emerald-300'
+                    }`}
                   >
                     <span>{v.token}</span>
                     <span className="text-[10px] font-sans font-normal text-slate-500">

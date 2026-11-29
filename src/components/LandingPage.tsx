@@ -8,11 +8,13 @@ import {
   FileCheck2,
   KeyRound,
   Mail,
+  MessageCircle,
   Phone,
   ShieldAlert,
   Wallet,
   X,
 } from 'lucide-react';
+import { PUBLIC_LANDING_FAQS, buildWhatsAppUrl } from '../data/faqSeedData';
 import { db } from '../firebase';
 import { useFirebase } from '../contexts/FirebaseContext';
 import {
@@ -25,41 +27,12 @@ import { calculateSubscriptionFee } from '../services/billingService';
 import type { FaqPanduan } from '../types/guyub';
 import { formatRupiah } from '../utils/imageCompressor';
 
-const DEFAULT_PUBLIC_FAQS: FaqPanduan[] = [
-  {
-    id: 'def_1',
-    target_role: 'warga',
-    kategori: 'Akses Warga',
-    pertanyaan: 'Bagaimana cara warga masuk ke aplikasi GuyubYuk?',
-    jawaban:
-      'Warga tidak perlu mendaftar mandiri. Pengurus RT/RW mendaftarkan Nomor HP atau Email Google warga terlebih dahulu, lalu warga cukup masuk memakai Google Sign-In atau Nomor HP + PIN awal.',
-    urutan: 1,
-  },
-  {
-    id: 'def_2',
-    target_role: 'pengurus',
-    kategori: 'Biaya & Uji Coba',
-    pertanyaan: 'Apakah ada masa uji coba gratis sebelum berlangganan?',
-    jawaban:
-      'Ya. Setiap perumahan atau RT/RW baru otomatis mendapatkan uji coba penuh selama 30 hari gratis dengan seluruh fitur aktif tanpa biaya di muka.',
-    urutan: 2,
-  },
-  {
-    id: 'def_3',
-    target_role: 'pengurus',
-    kategori: 'Keamanan Data',
-    pertanyaan: 'Apakah data warga antar perumahan tercampur?',
-    jawaban:
-      'Tidak. Setiap perumahan dikunci dengan perumahan_id terpisah di tingkat basis data dan aturan keamanan Firestore sehingga data tidak dapat diakses lingkungan lain.',
-    urutan: 3,
-  },
-];
-
 interface LandingPageProps {
   initialMode?: 'login' | 'register' | null;
+  onNavigate?: (path: string) => void;
 }
 
-export function LandingPage({ initialMode = null }: LandingPageProps) {
+export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps) {
   const {
     user,
     unregisteredUser,
@@ -73,8 +46,10 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
   } = useFirebase();
 
   const [simKk, setSimKk] = useState(120);
-  const [publicFaqs, setPublicFaqs] = useState<FaqPanduan[]>(DEFAULT_PUBLIC_FAQS);
-  const [openFaqId, setOpenFaqId] = useState<string | null>('def_1');
+  const [publicFaqs, setPublicFaqs] = useState<FaqPanduan[]>(PUBLIC_LANDING_FAQS);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(
+    PUBLIC_LANDING_FAQS[0]?.id || 'faq_warga_01'
+  );
 
   const [modal, setModal] = useState<'login' | 'register' | null>(initialMode);
   const [loginTab, setLoginTab] = useState<'phone' | 'google'>('phone');
@@ -113,12 +88,17 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
   }, [user]);
 
   useEffect(() => {
-    const q = query(collection(db, 'faq_panduan'), orderBy('urutan', 'asc'), limit(20));
+    const q = query(collection(db, 'faq_panduan'), orderBy('urutan', 'asc'), limit(50));
     const unsub = onSnapshot(
       q,
       (snap) => {
         if (!snap.empty) {
-          setPublicFaqs(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FaqPanduan, 'id'>) })));
+          const items = snap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as Omit<FaqPanduan, 'id'>) }))
+            .filter((item) => item.target_role !== 'admin_guyub');
+          if (items.length > 0) {
+            setPublicFaqs(items.slice(0, 12));
+          }
         }
       },
       () => {
@@ -127,6 +107,11 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
     );
     return () => unsub();
   }, []);
+
+  const waAdminUrl = buildWhatsAppUrl(
+    billingConfig.whatsapp_admin_pusat,
+    'Halo Admin Pusat GuyubYuk, saya ingin bertanya mengenai pendaftaran atau penggunaan aplikasi GuyubYuk.'
+  );
 
   const simMonthly = calculateSubscriptionFee(simKk, 'bulanan', billingConfig);
   const simYearly = calculateSubscriptionFee(simKk, 'tahunan', billingConfig);
@@ -300,7 +285,7 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
               Administrasi warga, kas transparan, dan keamanan lingkungan dalam satu portal sederhana.
             </h1>
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-              Dirancang khusus agar mudah dipakai warga senior maupun pengurus RT/RW. Kelola iuran bulanan, laporan kas real-time, surat pengantar PDF berstempel, CCTV lingkungan, dan tombol darurat SOS tanpa biaya server mahal.
+              Dirancang khusus agar mudah dipakai warga maupun pengurus RT/RW. Kelola iuran bulanan, laporan kas real-time, surat pengantar PDF berstempel, CCTV lingkungan, dan tombol darurat SOS.
             </p>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
               <button
@@ -337,7 +322,7 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
             <div className="flex items-center justify-between border-b border-slate-200 pb-4">
               <div>
                 <p className="text-xs text-slate-500">Ringkasan Biaya Terbuka</p>
-                <p className="text-lg font-semibold text-slate-900">Hitung Estimasi Iuran SaaS</p>
+                <p className="text-lg font-semibold text-slate-900">Hitung Estimasi Iuran Perumahaan</p>
               </div>
               <Calculator className="w-5 h-5 text-emerald-700" />
             </div>
@@ -442,10 +427,10 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
               <Building2 className="w-5 h-5 text-slate-400" />
             </div>
             <h3 className="text-lg font-semibold text-slate-900">
-              Papan Pengumuman, Lapor Keluhan & Serah Terima Jabatan
+              Info &amp; Pengumuman, Surat-Menyurat &amp; Serah Terima Jabatan
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Dilengkapi import warga via CSV, migrasi nomor HP/email, pemisahan penghuni lama vs baru, soft-delete anti-hilang, serta ekspor backup penuh JSON & CSV kapan saja.
+              Dilengkapi import warga via Excel &amp; CSV anti-dobel, template surat otomatis, pemisahan penghuni lama vs baru, soft-delete anti-hilang, serta ekspor backup data warga kapan saja.
             </p>
           </div>
         </div>
@@ -476,11 +461,7 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
                 <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
                   <li className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                    <span>Seluruh modul warga, kas, surat, CCTV & SOS aktif</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                    <span>Tidak perlu kartu kredit saat mendaftar</span>
+                    <span>Seluruh Fitur Aktif</span>
                   </li>
                 </ul>
               </div>
@@ -597,6 +578,12 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
         <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
           {publicFaqs.map((faq) => {
             const isOpen = openFaqId === faq.id;
+            const roleLabel =
+              faq.target_role === 'satpam'
+                ? 'Satpam'
+                : faq.target_role === 'pengurus'
+                ? 'Pengurus'
+                : 'Warga';
             return (
               <div key={faq.id}>
                 <button
@@ -605,7 +592,9 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
                   className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-slate-50"
                 >
                   <div>
-                    <p className="text-xs text-slate-500">{faq.kategori}</p>
+                    <p className="text-xs text-slate-500">
+                      {roleLabel} · {faq.kategori}
+                    </p>
                     <p className="text-sm sm:text-base font-semibold text-slate-900 mt-0.5">
                       {faq.pertanyaan}
                     </p>
@@ -625,6 +614,31 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
             );
           })}
         </div>
+
+        {/* Masih Butuh Bantuan? WhatsApp Card */}
+        <div className="bg-white border border-emerald-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-slate-900">Masih Butuh Bantuan?</h3>
+            <p className="text-sm text-slate-600">
+              Tim Customer Support GuyubYuk siap membantu pendaftaran lingkungan baru, migrasi data Excel/CSV, maupun kendala login.
+            </p>
+          </div>
+          {waAdminUrl ? (
+            <a
+              href={waAdminUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shrink-0"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Hubungi WhatsApp Admin Pusat</span>
+            </a>
+          ) : (
+            <span className="text-xs text-slate-500">
+              Nomor WhatsApp Admin Pusat belum diatur di konsol Super Admin.
+            </span>
+          )}
+        </div>
       </section>
 
       {/* Quiet Footer */}
@@ -635,9 +649,41 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
             <span aria-hidden="true" className="mx-2">·</span>
             <span>Manajemen Warga & Perumahan Multi-Tenant</span>
           </div>
-          <div className="text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+            <a
+              href="/privacy-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigate) {
+                  onNavigate('/privacy-policy');
+                } else {
+                  window.history.pushState({}, '', '/privacy-policy');
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                }
+              }}
+              className="font-medium text-slate-600 hover:text-emerald-700 hover:underline whitespace-nowrap"
+            >
+              Kebijakan Privasi
+            </a>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <a
+              href="/terms-of-service"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigate) {
+                  onNavigate('/terms-of-service');
+                } else {
+                  window.history.pushState({}, '', '/terms-of-service');
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                }
+              }}
+              className="font-medium text-slate-600 hover:text-emerald-700 hover:underline whitespace-nowrap"
+            >
+              Syarat &amp; Ketentuan
+            </a>
+            <span aria-hidden="true" className="text-slate-300">·</span>
             <span>Kontak Admin Guyub: tirtayasawisnu@gmail.com</span>
-            <span aria-hidden="true" className="mx-2">·</span>
+            <span aria-hidden="true">·</span>
             <span>© {new Date().getFullYear()} GuyubYuk</span>
           </div>
         </div>
@@ -758,6 +804,21 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
                   {isSubmitting ? 'Memverifikasi...' : 'Masuk dengan No. HP / Email & PIN'}
                 </button>
               </form>
+            )}
+
+            {waAdminUrl && (
+              <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
+                <span className="text-slate-500">Butuh bantuan login atau pendaftaran?</span>
+                <a
+                  href={waAdminUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 hover:underline shrink-0"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp Admin Pusat</span>
+                </a>
+              </div>
             )}
           </div>
         </div>
@@ -1155,6 +1216,44 @@ export function LandingPage({ initialMode = null }: LandingPageProps) {
                 </div>
               </form>
             )}
+
+            <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-500 leading-relaxed">
+              Dengan mendaftar, Anda menyetujui{' '}
+              <a
+                href="/terms-of-service"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setModal(null);
+                  if (onNavigate) {
+                    onNavigate('/terms-of-service');
+                  } else {
+                    window.history.pushState({}, '', '/terms-of-service');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
+                }}
+                className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+              >
+                Syarat &amp; Ketentuan
+              </a>{' '}
+              serta{' '}
+              <a
+                href="/privacy-policy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setModal(null);
+                  if (onNavigate) {
+                    onNavigate('/privacy-policy');
+                  } else {
+                    window.history.pushState({}, '', '/privacy-policy');
+                    window.dispatchEvent(new PopStateEvent('popstate'));
+                  }
+                }}
+                className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+              >
+                Kebijakan Privasi
+              </a>{' '}
+              GuyubYuk.
+            </div>
           </div>
         </div>
       )}

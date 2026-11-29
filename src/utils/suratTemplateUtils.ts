@@ -1,9 +1,11 @@
 import mammoth from 'mammoth';
+import type { CustomSuratVariable } from '../types/guyub';
 
 export interface SuratVariableInfo {
   token: string;
   label: string;
   example: string;
+  isCustom?: boolean;
 }
 
 export const SURAT_TEMPLATE_VARIABLES: SuratVariableInfo[] = [
@@ -12,11 +14,53 @@ export const SURAT_TEMPLATE_VARIABLES: SuratVariableInfo[] = [
   { token: '{NO_KK}', label: 'No. KK (16 Digit)', example: '3276010101010001' },
   { token: '{BLOK_RUMAH}', label: 'Blok / No. Rumah', example: 'B1/04' },
   { token: '{TTL}', label: 'Tempat, Tgl Lahir', example: 'Jakarta, 17 Agustus 1985' },
+  { token: '{JENIS_KELAMIN}', label: 'Jenis Kelamin', example: 'Laki-laki' },
+  { token: '{STATUS_PERKAWINAN}', label: 'Status Perkawinan', example: 'Kawin' },
+  { token: '{KEWARGANEGARAAN}', label: 'Kewarganegaraan', example: 'WNI' },
   { token: '{AGAMA}', label: 'Agama', example: 'Islam' },
   { token: '{PEKERJAAN}', label: 'Pekerjaan', example: 'Karyawan Swasta' },
   { token: '{KEPERLUAN}', label: 'Keperluan Surat', example: 'Pengurusan KTP / KK di Kelurahan' },
   { token: '{TANGGAL_SURAT}', label: 'Tanggal Surat', example: '28 November 2026' },
 ];
+
+export function toCustomSuratKey(label: string): string {
+  return String(label || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48);
+}
+
+export function toCustomSuratToken(label: string): string {
+  const key = toCustomSuratKey(label);
+  return key ? `{${key}}` : '';
+}
+
+export function buildAllSuratVariables(
+  customVars?: CustomSuratVariable[] | null
+): SuratVariableInfo[] {
+  const result: SuratVariableInfo[] = [...SURAT_TEMPLATE_VARIABLES];
+  const seen = new Set(result.map((v) => v.token.toUpperCase()));
+
+  if (Array.isArray(customVars)) {
+    for (const cv of customVars) {
+      if (!cv || !cv.token || !cv.label) continue;
+      const cleanToken = cv.token.startsWith('{') && cv.token.endsWith('}')
+        ? cv.token.toUpperCase()
+        : `{${toCustomSuratKey(cv.token || cv.label)}}`;
+      if (!cleanToken || cleanToken === '{}' || seen.has(cleanToken)) continue;
+      seen.add(cleanToken);
+      result.push({
+        token: cleanToken,
+        label: cv.label.trim(),
+        example: cv.label.trim(),
+        isCustom: true,
+      });
+    }
+  }
+  return result;
+}
 
 export const DEFAULT_REDAKSI_SURAT = `Yang bertanda tangan di bawah ini Pengurus Lingkungan menerangkan dengan sebenarnya bahwa:
 
@@ -24,6 +68,9 @@ Nama Lengkap       : {NAMA_WARGA}
 NIK                : {NIK}
 Nomor KK           : {NO_KK}
 Tempat, Tgl Lahir  : {TTL}
+Jenis Kelamin      : {JENIS_KELAMIN}
+Status Perkawinan  : {STATUS_PERKAWINAN}
+Kewarganegaraan    : {KEWARGANEGARAAN}
 Agama              : {AGAMA}
 Pekerjaan          : {PEKERJAAN}
 Alamat / Blok      : Blok / No. {BLOK_RUMAH}
@@ -88,23 +135,47 @@ function extractTokensFromPdfStreamText(streamContent: string): string[] {
   return lines;
 }
 
+function isValidZlibHeader(bytes: Uint8Array): boolean {
+  if (bytes.length < 2) return false;
+  const cmf = bytes[0];
+  const flg = bytes[1];
+  const compressionMethod = cmf & 0x0f;
+  const cinfo = cmf >> 4;
+  return compressionMethod === 8 && cinfo <= 7 && ((cmf << 8) | flg) % 31 === 0;
+}
+
 /**
  * Attempt to decompress a zlib/deflate Uint8Array in the browser using DecompressionStream
+ * while safely swallowing any writable stream rejections so no unhandled rejections occur.
  */
-async function tryDecompressPdfStream(bytes: Uint8Array<ArrayBuffer>): Promise<string | null> {
-  if (typeof DecompressionStream === 'undefined') return null;
+async function tryDecompressPdfStream(
+  bytes: Uint8Array<ArrayBuffer>,
+  isExplicitFlate: boolean
+): Promise<string | null> {
+  if (typeof DecompressionStream === 'undefined' || bytes.length < 2) return null;
 
-  for (const format of ['deflate', 'deflate-raw'] as const) {
+  const hasZlibHeader = isValidZlibHeader(bytes);
+  if (!isExplicitFlate && !hasZlibHeader) return null;
+
+  const formats: ReadonlyArray<'deflate' | 'deflate-raw'> = hasZlibHeader
+    ? ['deflate', 'deflate-raw']
+    : ['deflate-raw'];
+
+  for (const format of formats) {
+    const ds = new DecompressionStream(format);
+    const writer = ds.writable.getWriter();
+    const writePromise = writer.write(bytes).catch(() => undefined);
+    const closePromise = writer.close().catch(() => undefined);
+    writer.closed.catch(() => undefined);
+
     try {
-      const ds = new DecompressionStream(format);
-      const writer = ds.writable.getWriter();
-      void writer.write(bytes);
-      void writer.close();
       const response = new Response(ds.readable);
       const decompressedBuffer = await response.arrayBuffer();
+      await Promise.allSettled([writePromise, closePromise]);
       return new TextDecoder('latin1').decode(decompressedBuffer);
     } catch {
-      // Try next format
+      await Promise.allSettled([writePromise, closePromise]);
+      await ds.readable.cancel().catch(() => undefined);
     }
   }
   return null;
@@ -122,16 +193,31 @@ async function extractTextFromPdfBuffer(buffer: ArrayBuffer): Promise<string> {
   // 1. Cari teks tidak terkompresi langsung di dalam BT...ET
   extractedLines.push(...extractTokensFromPdfStreamText(rawLatin1));
 
-  // 2. Cari stream...endstream dan coba dekompresi FlateDecode
+  // 2. Cari stream...endstream dan coba dekompresi hanya pada stream FlateDecode non-gambar
   const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
   let match: RegExpExecArray | null;
   while ((match = streamRegex.exec(rawLatin1)) !== null) {
+    const dictLookback = rawLatin1.slice(Math.max(0, match.index - 500), match.index);
+    const isImageOrMedia =
+      /\/Subtype\s*\/Image\b/i.test(dictLookback) ||
+      /\/(DCTDecode|JPXDecode|JBIG2Decode|CCITTFaxDecode)\b/i.test(dictLookback);
+    if (isImageOrMedia) continue;
+
+    const hasExplicitFlate = /\/FlateDecode\b/i.test(dictLookback);
+    const hasNonFlateFilter =
+      !hasExplicitFlate &&
+      /\/(LZWDecode|RunLengthDecode|ASCIIHexDecode|ASCII85Decode)\b/i.test(dictLookback);
+    if (hasNonFlateFilter) continue;
+
     const bodyStr = match[1];
+    if (!bodyStr || bodyStr.length < 2) continue;
+
     const bodyBytes = new Uint8Array(bodyStr.length);
     for (let i = 0; i < bodyStr.length; i++) {
       bodyBytes[i] = bodyStr.charCodeAt(i) & 0xff;
     }
-    const decompressed = await tryDecompressPdfStream(bodyBytes);
+
+    const decompressed = await tryDecompressPdfStream(bodyBytes, hasExplicitFlate);
     if (decompressed) {
       const lines = extractTokensFromPdfStreamText(decompressed);
       if (lines.length > 0) {
@@ -192,27 +278,68 @@ export interface SuratMergeContext {
   no_kk: string;
   blok_rumah: string;
   ttl: string;
+  jenis_kelamin?: string;
+  status_perkawinan?: string;
+  kewarganegaraan?: string;
   agama: string;
   pekerjaan: string;
   keperluan: string;
   tanggal_surat: string;
+  custom_values?: Record<string, string>;
+  custom_definitions?: CustomSuratVariable[];
+}
+
+function escapeRegex(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
- * Menggabungkan redaksi template surat baku dengan biodata warga
+ * Menggabungkan redaksi template surat baku dengan biodata warga & variabel custom perumahan
  */
 export function mergeTemplateRedaksi(
   redaksiTemplate: string,
   ctx: SuratMergeContext
 ): string {
-  return redaksiTemplate
+  let merged = redaksiTemplate
     .replace(/\{NAMA_WARGA\}/gi, ctx.nama_warga || '-')
     .replace(/\{NIK\}/gi, ctx.nik || '-')
     .replace(/\{NO_KK\}/gi, ctx.no_kk || '-')
     .replace(/\{BLOK_RUMAH\}/gi, ctx.blok_rumah || '-')
     .replace(/\{TTL\}/gi, ctx.ttl || '-')
+    .replace(/\{JENIS_KELAMIN\}/gi, ctx.jenis_kelamin || '-')
+    .replace(/\{STATUS_PERKAWINAN\}/gi, ctx.status_perkawinan || '-')
+    .replace(/\{KEWARGANEGARAAN\}/gi, ctx.kewarganegaraan || 'WNI')
     .replace(/\{AGAMA\}/gi, ctx.agama || '-')
     .replace(/\{PEKERJAAN\}/gi, ctx.pekerjaan || '-')
     .replace(/\{KEPERLUAN\}/gi, ctx.keperluan || '-')
     .replace(/\{TANGGAL_SURAT\}/gi, ctx.tanggal_surat || '-');
+
+  // Normalized map of custom values keyed by uppercase braced token e.g. {TINGGAL_SEJAK}
+  const normalizedValueMap = new Map<string, string>();
+  if (ctx.custom_values) {
+    for (const [rawKey, rawVal] of Object.entries(ctx.custom_values)) {
+      const cleanKey = toCustomSuratKey(rawKey);
+      if (!cleanKey) continue;
+      normalizedValueMap.set(`{${cleanKey}}`, String(rawVal || '').trim());
+    }
+  }
+
+  // Ensure defined custom variables for this perumahan are also replaced even if left blank ('-')
+  if (Array.isArray(ctx.custom_definitions)) {
+    for (const def of ctx.custom_definitions) {
+      const cleanKey = toCustomSuratKey(def.token || def.label);
+      if (!cleanKey) continue;
+      const token = `{${cleanKey}}`;
+      if (!normalizedValueMap.has(token)) {
+        normalizedValueMap.set(token, '');
+      }
+    }
+  }
+
+  for (const [token, val] of normalizedValueMap.entries()) {
+    const pattern = new RegExp(escapeRegex(token), 'gi');
+    merged = merged.replace(pattern, val || '-');
+  }
+
+  return merged;
 }

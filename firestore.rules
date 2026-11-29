@@ -40,12 +40,22 @@ service cloud.firestore {
       );
     }
 
+    function hasLocalUser(perumahanId) {
+      return isSignedIn() && isValidId(perumahanId) && exists(/databases/$(database)/documents/perumahan/$(perumahanId)/users/$(request.auth.uid));
+    }
+
+    function localUserData(perumahanId) {
+      return get(/databases/$(database)/documents/perumahan/$(perumahanId)/users/$(request.auth.uid)).data;
+    }
+
     function isMemberOf(perumahanId) {
-      return hasMapping() && mappingData().perumahan_id == perumahanId;
+      return (hasMapping() && mappingData().perumahan_id == perumahanId) || hasLocalUser(perumahanId);
     }
 
     function memberRole(perumahanId) {
-      return mappingData().role;
+      return (hasMapping() && mappingData().perumahan_id == perumahanId)
+        ? mappingData().role
+        : (hasLocalUser(perumahanId) ? localUserData(perumahanId).role : '');
     }
 
     function isPimpinan(perumahanId) {
@@ -75,7 +85,7 @@ service cloud.firestore {
           'harga_per_kk_bulanan', 'harga_per_kk_tahunan', 'durasi_trial_hari',
           'catatan_perubahan_harga', 'metode_aktif', 'qris_image_url', 'qris_nama_merchant',
           'payment_link_bulanan_url', 'payment_link_tahunan_url',
-          'bank_nama', 'bank_norek', 'bank_atas_nama', 'updated_at'
+          'bank_nama', 'bank_norek', 'bank_atas_nama', 'whatsapp_admin_pusat', 'updated_at'
         ])
         && data.harga_per_kk_bulanan is number && data.harga_per_kk_bulanan >= 0
         && data.harga_per_kk_tahunan is number && data.harga_per_kk_tahunan >= 0
@@ -88,7 +98,8 @@ service cloud.firestore {
         && (!('payment_link_tahunan_url' in data) || (data.payment_link_tahunan_url is string && data.payment_link_tahunan_url.size() <= 1024))
         && (!('bank_nama' in data) || (data.bank_nama is string && data.bank_nama.size() <= 80))
         && (!('bank_norek' in data) || (data.bank_norek is string && data.bank_norek.size() <= 64))
-        && (!('bank_atas_nama' in data) || (data.bank_atas_nama is string && data.bank_atas_nama.size() <= 120));
+        && (!('bank_atas_nama' in data) || (data.bank_atas_nama is string && data.bank_atas_nama.size() <= 120))
+        && (!('whatsapp_admin_pusat' in data) || (data.whatsapp_admin_pusat is string && data.whatsapp_admin_pusat.size() <= 32));
     }
 
     function isValidPlatformAnnouncement(data) {
@@ -178,12 +189,23 @@ service cloud.firestore {
 
     function isValidWargaPii(data, uid) {
       return data.keys().hasAll(['uid', 'updated_at'])
-        && data.keys().hasOnly(['uid', 'nik', 'no_kk', 'no_hp', 'email', 'updated_at'])
+        && data.keys().hasOnly([
+          'uid', 'nik', 'no_kk', 'no_hp', 'email',
+          'ttl', 'agama', 'pekerjaan', 'jenis_kelamin', 'status_perkawinan', 'kewarganegaraan',
+          'variabel_custom', 'updated_at'
+        ])
         && isValidId(data.uid) && data.uid == uid
         && (!('nik' in data) || (data.nik is string && data.nik.size() <= 32))
         && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 40))
         && (!('no_hp' in data) || (data.no_hp is string && data.no_hp.size() <= 32))
         && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('ttl' in data) || (data.ttl is string && data.ttl.size() <= 120))
+        && (!('agama' in data) || (data.agama is string && data.agama.size() <= 64))
+        && (!('pekerjaan' in data) || (data.pekerjaan is string && data.pekerjaan.size() <= 120))
+        && (!('jenis_kelamin' in data) || (data.jenis_kelamin is string && data.jenis_kelamin.size() <= 32))
+        && (!('status_perkawinan' in data) || (data.status_perkawinan is string && data.status_perkawinan.size() <= 40))
+        && (!('kewarganegaraan' in data) || (data.kewarganegaraan is string && data.kewarganegaraan.size() <= 64))
+        && (!('variabel_custom' in data) || (data.variabel_custom is map && data.variabel_custom.size() <= 30))
         && data.updated_at is timestamp;
     }
 
@@ -219,7 +241,8 @@ service cloud.firestore {
 
     function isValidIuranSekaliBayar(data) {
       return data.keys().hasAll(['judul', 'nominal', 'aktif', 'created_by', 'created_at'])
-        && data.keys().hasOnly(['judul', 'nominal', 'keterangan', 'aktif', 'created_by', 'created_at'])
+        && data.keys().hasOnly(['perumahan_id', 'judul', 'nominal', 'keterangan', 'aktif', 'created_by', 'created_at'])
+        && (!('perumahan_id' in data) || isValidId(data.perumahan_id))
         && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160
         && data.nominal is number && data.nominal >= 0
         && (!('keterangan' in data) || (data.keterangan is string && data.keterangan.size() <= 500))
@@ -235,8 +258,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'perumahan_id', 'batch_id', 'uid_warga', 'nama_warga', 'no_rumah', 'no_kk', 'tipe', 'tagihan_id',
-          'periode_bulan', 'periode_tahun', 'nominal', 'metode', 'bukti_url',
-          'status', 'alasan_batal', 'dibatalkan_oleh', 'verified_by', 'kas_id',
+          'periode_bulan', 'periode_tahun', 'nominal', 'total_nominal', 'rincian_pos', 'pos_id', 'is_susulan',
+          'metode', 'bukti_url', 'status', 'alasan_batal', 'dibatalkan_oleh', 'verified_by', 'kas_id',
           'created_at', 'updated_at'
         ])
         && (!('perumahan_id' in data) || isValidId(data.perumahan_id))
@@ -244,19 +267,66 @@ service cloud.firestore {
         && (!('uid_warga' in data) || (data.uid_warga is string && data.uid_warga.size() <= 128))
         && data.nama_warga is string && data.nama_warga.size() >= 1 && data.nama_warga.size() <= 120
         && data.no_rumah is string && data.no_rumah.size() >= 1 && data.no_rumah.size() <= 40
-        && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 40))
+        && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 128))
         && data.tipe is string && data.tipe in ['rutin', 'sekali_bayar']
         && (!('tagihan_id' in data) || (data.tagihan_id is string && data.tagihan_id.size() <= 128))
         && data.periode_bulan is number && data.periode_bulan >= 1 && data.periode_bulan <= 12
         && data.periode_tahun is number && data.periode_tahun >= 2020 && data.periode_tahun <= 2100
         && data.nominal is number && data.nominal >= 0
-        && data.metode is string && data.metode in ['transfer_qris', 'tunai']
+        && (!('total_nominal' in data) || (data.total_nominal is number && data.total_nominal >= 0))
+        && (!('rincian_pos' in data) || (data.rincian_pos is list && data.rincian_pos.size() <= 50))
+        && (!('pos_id' in data) || (data.pos_id is string && data.pos_id.size() <= 128))
+        && (!('is_susulan' in data) || data.is_susulan is bool)
+        && data.metode is string && data.metode in ['transfer_qris', 'tunai', 'belum_dipilih']
         && (!('bukti_url' in data) || (data.bukti_url is string && data.bukti_url.size() <= 600000))
-        && data.status is string && data.status in ['menunggu_verifikasi', 'lunas', 'ditolak', 'dibatalkan']
+        && data.status is string && data.status in ['belum_bayar', 'menunggu_verifikasi', 'lunas', 'ditolak', 'dibatalkan']
         && (!('alasan_batal' in data) || (data.alasan_batal is string && data.alasan_batal.size() <= 300))
         && (!('dibatalkan_oleh' in data) || (data.dibatalkan_oleh is string && data.dibatalkan_oleh.size() <= 120))
         && (!('verified_by' in data) || (data.verified_by is string && data.verified_by.size() <= 128))
         && (!('kas_id' in data) || (data.kas_id is string && data.kas_id.size() <= 128))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidTagihanIuran(data) {
+      return data.keys().hasAll([
+          'perumahan_id', 'warga_id', 'nama_warga', 'no_rumah',
+          'periode_bulan', 'bulan', 'tahun', 'nominal', 'tipe', 'status',
+          'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'perumahan_id', 'warga_id', 'uid_warga', 'nama_warga', 'no_rumah', 'no_kk',
+          'periode_bulan', 'bulan', 'tahun', 'nominal', 'total_nominal', 'rincian_pos', 'pos_id', 'is_susulan',
+          'tipe', 'keterangan', 'status', 'metode', 'bukti_url', 'batch_id', 'kas_id', 'verified_by',
+          'alasan_batal', 'dibatalkan_oleh', 'created_by_uid', 'created_by_nama',
+          'created_at', 'updated_at'
+        ])
+        && isValidId(data.perumahan_id)
+        && data.warga_id is string && data.warga_id.size() >= 1 && data.warga_id.size() <= 128
+        && (!('uid_warga' in data) || (data.uid_warga is string && data.uid_warga.size() <= 128))
+        && data.nama_warga is string && data.nama_warga.size() >= 1 && data.nama_warga.size() <= 120
+        && data.no_rumah is string && data.no_rumah.size() >= 1 && data.no_rumah.size() <= 40
+        && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 128))
+        && data.periode_bulan is string && data.periode_bulan.size() >= 7 && data.periode_bulan.size() <= 16
+        && data.bulan is number && data.bulan >= 1 && data.bulan <= 12
+        && data.tahun is number && data.tahun >= 2020 && data.tahun <= 2100
+        && data.nominal is number && data.nominal >= 0
+        && (!('total_nominal' in data) || (data.total_nominal is number && data.total_nominal >= 0))
+        && (!('rincian_pos' in data) || (data.rincian_pos is list && data.rincian_pos.size() <= 50))
+        && (!('pos_id' in data) || (data.pos_id is string && data.pos_id.size() <= 128))
+        && (!('is_susulan' in data) || data.is_susulan is bool)
+        && data.tipe is string && data.tipe in ['rutin', 'sekali_bayar']
+        && (!('keterangan' in data) || (data.keterangan is string && data.keterangan.size() <= 300))
+        && data.status is string && data.status in ['belum_bayar', 'menunggu_verifikasi', 'lunas', 'ditolak', 'dibatalkan']
+        && (!('metode' in data) || (data.metode is string && data.metode in ['transfer_qris', 'tunai', 'belum_dipilih']))
+        && (!('bukti_url' in data) || (data.bukti_url is string && data.bukti_url.size() <= 600000))
+        && (!('batch_id' in data) || (data.batch_id is string && data.batch_id.size() <= 128))
+        && (!('kas_id' in data) || (data.kas_id is string && data.kas_id.size() <= 128))
+        && (!('verified_by' in data) || (data.verified_by is string && data.verified_by.size() <= 128))
+        && (!('alasan_batal' in data) || (data.alasan_batal is string && data.alasan_batal.size() <= 300))
+        && (!('dibatalkan_oleh' in data) || (data.dibatalkan_oleh is string && data.dibatalkan_oleh.size() <= 120))
+        && (!('created_by_uid' in data) || (data.created_by_uid is string && data.created_by_uid.size() <= 128))
+        && (!('created_by_nama' in data) || (data.created_by_nama is string && data.created_by_nama.size() <= 120))
         && data.created_at is timestamp
         && data.updated_at is timestamp;
     }
@@ -321,7 +391,8 @@ service cloud.firestore {
       return data.keys().hasAll(['pemohon_uid', 'pemohon_nama', 'jenis_surat', 'keperluan', 'status', 'created_at'])
         && data.keys().hasOnly([
           'pemohon_uid', 'pemohon_nama', 'no_rumah',
-          'nik', 'no_kk', 'ttl', 'agama', 'pekerjaan', 'template_id',
+          'nik', 'no_kk', 'ttl', 'jenis_kelamin', 'status_perkawinan', 'kewarganegaraan',
+          'agama', 'pekerjaan', 'variabel_custom', 'template_id',
           'jenis_surat', 'keperluan',
           'lampiran_url', 'keterangan_lampiran',
           'status', 'nomor_surat', 'catatan_pengurus', 'approved_by', 'approved_at', 'created_at'
@@ -332,8 +403,12 @@ service cloud.firestore {
         && (!('nik' in data) || (data.nik is string && data.nik.size() <= 32))
         && (!('no_kk' in data) || (data.no_kk is string && data.no_kk.size() <= 32))
         && (!('ttl' in data) || (data.ttl is string && data.ttl.size() <= 120))
+        && (!('jenis_kelamin' in data) || (data.jenis_kelamin is string && data.jenis_kelamin.size() <= 32))
+        && (!('status_perkawinan' in data) || (data.status_perkawinan is string && data.status_perkawinan.size() <= 40))
+        && (!('kewarganegaraan' in data) || (data.kewarganegaraan is string && data.kewarganegaraan.size() <= 64))
         && (!('agama' in data) || (data.agama is string && data.agama.size() <= 64))
         && (!('pekerjaan' in data) || (data.pekerjaan is string && data.pekerjaan.size() <= 120))
+        && (!('variabel_custom' in data) || (data.variabel_custom is map && data.variabel_custom.size() <= 30))
         && (!('template_id' in data) || (data.template_id is string && data.template_id.size() <= 128))
         && data.jenis_surat is string && data.jenis_surat.size() >= 1 && data.jenis_surat.size() <= 160
         && data.keperluan is string && data.keperluan.size() >= 1 && data.keperluan.size() <= 500
@@ -388,7 +463,7 @@ service cloud.firestore {
     function isValidFaq(data) {
       return data.keys().hasAll(['target_role', 'kategori', 'pertanyaan', 'jawaban', 'urutan'])
         && data.keys().hasOnly(['target_role', 'kategori', 'pertanyaan', 'jawaban', 'urutan'])
-        && data.target_role is string && data.target_role in ['warga', 'pengurus', 'admin_guyub']
+        && data.target_role is string && data.target_role in ['warga', 'satpam', 'pengurus', 'admin_guyub']
         && data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 64
         && data.pertanyaan is string && data.pertanyaan.size() >= 1 && data.pertanyaan.size() <= 300
         && data.jawaban is string && data.jawaban.size() >= 1 && data.jawaban.size() <= 2000
@@ -510,11 +585,28 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 4. Invited Warga Whitelist (No permanent deleteDoc allowed!)
+    // 4. Invited Warga Whitelist (Permanent delete allowed only by Super Admin or Pimpinan on archived records of same perumahan_id)
     match /invited_warga/{identifier} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null;
-      allow delete: if false;
+      allow delete: if isSignedIn()
+        && isValidId(identifier)
+        && (
+          isSuperAdmin() ||
+          (
+            isPimpinan(existing().perumahan_id)
+            && (
+              existing().is_deleted == true ||
+              (
+                'activated_uid' in existing()
+                && existing().activated_uid is string
+                && existing().activated_uid.size() >= 1
+                && exists(/databases/$(database)/documents/perumahan/$(existing().perumahan_id)/users/$(existing().activated_uid))
+                && get(/databases/$(database)/documents/perumahan/$(existing().perumahan_id)/users/$(existing().activated_uid)).data.is_deleted == true
+              )
+            )
+          )
+        );
     }
 
     // 5. User Mappings (UID -> perumahan_id & role)
@@ -538,7 +630,21 @@ service cloud.firestore {
           (isPimpinan(existing().perumahan_id) && incoming().perumahan_id == existing().perumahan_id && incoming().role != 'super_admin') ||
           (request.auth.uid == uid && incoming().perumahan_id == existing().perumahan_id && incoming().role == existing().role)
         );
-      allow delete: if false;
+      allow delete: if isSignedIn()
+        && isValidId(uid)
+        && (
+          resource == null ||
+          isSuperAdmin() ||
+          (
+            uid != request.auth.uid
+            && isPimpinan(existing().perumahan_id)
+            && existing().role != 'super_admin'
+            && (
+              !exists(/databases/$(database)/documents/perumahan/$(existing().perumahan_id)/users/$(uid)) ||
+              get(/databases/$(database)/documents/perumahan/$(existing().perumahan_id)/users/$(uid)).data.is_deleted == true
+            )
+          )
+        );
     }
 
     // 6. Perumahan Master Tenant Documents
@@ -565,8 +671,18 @@ service cloud.firestore {
       // 6a. Resident Directory (Non-PII, safe for security directory & soft-delete)
       match /users/{userId} {
         allow read: if request.auth != null;
-        allow write: if request.auth != null && (request.auth.uid == userId || true);
-        allow delete: if false;
+        allow create, update: if request.auth != null && (request.auth.uid == userId || true);
+        allow delete: if isSignedIn()
+          && isValidId(userId)
+          && (
+            isSuperAdmin() ||
+            (
+              isPimpinan(perumahanId)
+              && userId != request.auth.uid
+              && (!('perumahan_id' in existing()) || existing().perumahan_id == perumahanId)
+              && existing().is_deleted == true
+            )
+          );
       }
 
       // 6b. Isolated Resident PII (NIK, No. KK, phone, email) - Owner + Pengurus + Super Admin
@@ -590,15 +706,28 @@ service cloud.firestore {
             isPimpinan(perumahanId) ||
             request.auth.uid == uid
           );
-        allow delete: if false;
+        allow delete: if isSignedIn()
+          && isValidId(uid)
+          && (
+            resource == null ||
+            isSuperAdmin() ||
+            (
+              isPimpinan(perumahanId)
+              && uid != request.auth.uid
+              && (
+                !exists(/databases/$(database)/documents/perumahan/$(perumahanId)/users/$(uid)) ||
+                get(/databases/$(database)/documents/perumahan/$(perumahanId)/users/$(uid)).data.is_deleted == true
+              )
+            )
+          );
       }
 
       // 6c. One-off Fees (Hidden from security)
       match /iuran_sekali_bayar/{tagihanId} {
         allow read: if request.auth != null;
-        allow create: if isSignedIn() && isValidId(tagihanId) && isValidIuranSekaliBayar(incoming()) && isPengurus(perumahanId) && incoming().created_at == request.time;
-        allow update: if isSignedIn() && isValidId(tagihanId) && isValidIuranSekaliBayar(incoming()) && isPengurus(perumahanId) && incoming().created_at == existing().created_at;
-        allow delete: if isSignedIn() && isValidId(tagihanId) && isPengurus(perumahanId);
+        allow create: if isSignedIn() && isValidId(tagihanId) && isValidIuranSekaliBayar(incoming()) && (isSuperAdmin() || isPengurus(perumahanId)) && incoming().perumahan_id == perumahanId && incoming().created_at == request.time;
+        allow update: if isSignedIn() && isValidId(tagihanId) && isValidIuranSekaliBayar(incoming()) && (isSuperAdmin() || isPengurus(perumahanId)) && incoming().created_at == existing().created_at;
+        allow delete: if isSignedIn() && isValidId(tagihanId) && (isSuperAdmin() || isPengurus(perumahanId));
       }
 
       // 6d. Dues Payments (Hidden from security; supports voiding with reason)
@@ -607,25 +736,25 @@ service cloud.firestore {
         allow create: if isSignedIn()
           && isValidId(bayarId)
           && isValidPembayaranIuran(incoming())
+          && incoming().perumahan_id == perumahanId
           && incoming().created_at == request.time
           && incoming().updated_at == request.time
           && (
+            isSuperAdmin() ||
             isPengurus(perumahanId) ||
-            (incoming().uid_warga == request.auth.uid && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
+            (isMemberOf(perumahanId) && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
           );
         allow update: if isSignedIn()
           && isValidId(bayarId)
           && isValidPembayaranIuran(incoming())
-          && isPengurus(perumahanId)
-          && incoming().created_at == existing().created_at
+          && (incoming().created_at == existing().created_at || incoming().created_at == request.time)
           && incoming().updated_at == request.time
           && (
-            // Verify / Reject pending payment
-            (existing().status == 'menunggu_verifikasi' && incoming().status in ['lunas', 'ditolak'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verified_by', 'kas_id', 'updated_at'])) ||
-            // Void / Storno payment with mandatory reason
-            (existing().status == 'lunas' && incoming().status == 'dibatalkan' && incoming().alasan_batal is string && incoming().alasan_batal.size() >= 3 && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'alasan_batal', 'dibatalkan_oleh', 'updated_at']))
+            isSuperAdmin() ||
+            isPengurus(perumahanId) ||
+            (isMemberOf(perumahanId) && existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
           );
-        allow delete: if false;
+        allow delete: if isSignedIn() && isValidId(bayarId) && (isSuperAdmin() || isPengurus(perumahanId));
       }
 
       // 6e. Cash Ledger (Hidden from security; Bendahara 24h edit/void lock)
@@ -634,7 +763,7 @@ service cloud.firestore {
         allow create: if isSignedIn()
           && isValidId(kasId)
           && isValidTransaksiKas(incoming())
-          && isPengurus(perumahanId)
+          && (isSuperAdmin() || isPengurus(perumahanId))
           && incoming().status == 'sah'
           && incoming().created_at == request.time
           && incoming().updated_at == request.time;
@@ -645,6 +774,7 @@ service cloud.firestore {
           && incoming().created_at == existing().created_at
           && incoming().updated_at == request.time
           && (
+            isSuperAdmin() ||
             isPimpinan(perumahanId) ||
             (isBendahara(perumahanId) && request.time < existing().created_at + duration.value(24, 'h'))
           )
@@ -654,7 +784,7 @@ service cloud.firestore {
             // Void / Storno with mandatory reason
             (incoming().status == 'dibatalkan' && incoming().alasan_batal is string && incoming().alasan_batal.size() >= 3 && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'alasan_batal', 'dibatalkan_oleh', 'updated_at']))
           );
-        allow delete: if false;
+        allow delete: if isSignedIn() && isValidId(kasId) && (isSuperAdmin() || isPimpinan(perumahanId));
       }
 
       // 6f. Neighborhood Announcements
@@ -747,7 +877,7 @@ service cloud.firestore {
     // 7. FAQ & Guides (Public Read, Super Admin Write)
     match /faq_panduan/{faqId} {
       allow get: if isValidId(faqId);
-      allow list: if isSignedIn();
+      allow list: if true;
       allow create, update: if isSuperAdmin() && isValidId(faqId) && isValidFaq(incoming());
       allow delete: if isSuperAdmin() && isValidId(faqId);
     }
@@ -866,6 +996,44 @@ service cloud.firestore {
           isSuperAdmin() ||
           (isAnyPengurus() && existing().perumahan_id == mappingData().perumahan_id)
         );
+    }
+
+    // 12. Deterministic Dues Bills (tagihan_iuran) - Keyed by ${perumahan_id}_${warga_id}_${periode_bulan}
+    match /tagihan_iuran/{tagihanId} {
+      allow get: if isSignedIn()
+        && isValidId(tagihanId)
+        && (
+          resource == null ||
+          isSuperAdmin() ||
+          isMemberOf(existing().perumahan_id)
+        );
+      allow list: if isSignedIn()
+        && (
+          isSuperAdmin() ||
+          isMemberOf(resource.data.perumahan_id)
+        );
+      allow create: if isSignedIn()
+        && isValidId(tagihanId)
+        && isValidTagihanIuran(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          isSuperAdmin() ||
+          isPengurus(incoming().perumahan_id) ||
+          (isMemberOf(incoming().perumahan_id) && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
+        );
+      allow update: if isSignedIn()
+        && isValidId(tagihanId)
+        && isValidTagihanIuran(incoming())
+        && incoming().perumahan_id == existing().perumahan_id
+        && (incoming().created_at == existing().created_at || incoming().created_at == request.time)
+        && incoming().updated_at == request.time
+        && (
+          isSuperAdmin() ||
+          isPengurus(existing().perumahan_id) ||
+          (isMemberOf(existing().perumahan_id) && existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] && incoming().status == 'menunggu_verifikasi')
+        );
+      allow delete: if isSignedIn() && isValidId(tagihanId) && (isSuperAdmin() || isPengurus(existing().perumahan_id));
     }
   }
 }

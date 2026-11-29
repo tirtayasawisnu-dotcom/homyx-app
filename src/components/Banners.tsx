@@ -111,7 +111,7 @@ export function Banners({
         </div>
       )}
 
-      {/* Banner 3: SaaS Billing & Active Period Banner (STRICTLY Pengurus Only: ketua_rt, sekretaris, bendahara) */}
+      {/* Banner 3: Billing Perumahan & Active Period Banner (STRICTLY Pengurus Only: ketua_rt, sekretaris, bendahara) */}
       {isPengurus && (
         <div
           className={`border-b px-4 sm:px-6 py-2.5 ${

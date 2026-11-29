@@ -6,6 +6,7 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore';
@@ -40,7 +41,7 @@ import {
   uploadToCloudinary,
 } from '../utils/cloudinaryUploader';
 import { formatDateId } from '../utils/imageCompressor';
-import { mergeTemplateRedaksi } from '../utils/suratTemplateUtils';
+import { mergeTemplateRedaksi, toCustomSuratKey } from '../utils/suratTemplateUtils';
 
 interface TabSuratProps {
   perumahan: Perumahan;
@@ -143,12 +144,34 @@ export function TabSurat({
     [activeTemplates, jenisSurat]
   );
 
-  // Biodata fields for template variable substitution ({NIK}, {NO_KK}, {TTL}, {AGAMA}, {PEKERJAAN})
+  const customSuratVars = useMemo(
+    () => perumahan.pengaturan_surat?.variabel_custom || [],
+    [perumahan.pengaturan_surat?.variabel_custom]
+  );
+
+  const lastOwnSurat = useMemo(
+    () => suratList.find((s) => s.pemohon_uid === userUid) || null,
+    [suratList, userUid]
+  );
+
+  // Biodata fields for template variable substitution ({NIK}, {NO_KK}, {TTL}, {JENIS_KELAMIN}, {STATUS_PERKAWINAN}, {KEWARGANEGARAAN}, {AGAMA}, {PEKERJAAN}, + custom)
   const [nikInput, setNikInput] = useState(currentPii?.nik || '');
   const [noKkInput, setNoKkInput] = useState(currentPii?.no_kk || currentWarga?.no_kk || '');
-  const [ttlInput, setTtlInput] = useState('');
-  const [agamaInput, setAgamaInput] = useState('Islam');
-  const [pekerjaanInput, setPekerjaanInput] = useState('Wiraswasta / Karyawan');
+  const [ttlInput, setTtlInput] = useState(currentPii?.ttl || '');
+  const [jenisKelaminInput, setJenisKelaminInput] = useState(currentPii?.jenis_kelamin || '');
+  const [statusPerkawinanInput, setStatusPerkawinanInput] = useState(
+    currentPii?.status_perkawinan || ''
+  );
+  const [kewarganegaraanInput, setKewarganegaraanInput] = useState(
+    currentPii?.kewarganegaraan || 'WNI'
+  );
+  const [agamaInput, setAgamaInput] = useState(currentPii?.agama || 'Islam');
+  const [pekerjaanInput, setPekerjaanInput] = useState(
+    currentPii?.pekerjaan || 'Wiraswasta / Karyawan'
+  );
+  const [customVarValues, setCustomVarValues] = useState<Record<string, string>>(
+    currentPii?.variabel_custom || {}
+  );
   const [keperluan, setKeperluan] = useState('');
   const [keteranganLampiran, setKeteranganLampiran] = useState('');
   const [fileLampiran, setFileLampiran] = useState<File | null>(null);
@@ -163,15 +186,54 @@ export function TabSurat({
   const [isUploadingModalDoc, setIsUploadingModalDoc] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const touchedBiodataRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (currentPii?.nik && !nikInput) {
-      setNikInput(currentPii.nik);
+    touchedBiodataRef.current.clear();
+  }, [perumahan.id, userUid]);
+
+  useEffect(() => {
+    const touched = touchedBiodataRef.current;
+    const fallbackNik = currentPii?.nik || lastOwnSurat?.nik || '';
+    const fallbackNoKk = currentPii?.no_kk || currentWarga?.no_kk || lastOwnSurat?.no_kk || '';
+    const fallbackTtl = currentPii?.ttl || lastOwnSurat?.ttl || '';
+    const fallbackGender = currentPii?.jenis_kelamin || lastOwnSurat?.jenis_kelamin || '';
+    const fallbackMarital =
+      currentPii?.status_perkawinan || lastOwnSurat?.status_perkawinan || '';
+    const fallbackCitizen =
+      currentPii?.kewarganegaraan || lastOwnSurat?.kewarganegaraan || 'WNI';
+    const fallbackAgama = currentPii?.agama || lastOwnSurat?.agama || '';
+    const fallbackPekerjaan = currentPii?.pekerjaan || lastOwnSurat?.pekerjaan || '';
+
+    if (fallbackNik && !touched.has('nik')) setNikInput(fallbackNik);
+    if (fallbackNoKk && !touched.has('no_kk')) setNoKkInput(fallbackNoKk);
+    if (fallbackTtl && !touched.has('ttl')) setTtlInput(fallbackTtl);
+    if (fallbackGender && !touched.has('jenis_kelamin')) setJenisKelaminInput(fallbackGender);
+    if (fallbackMarital && !touched.has('status_perkawinan')) {
+      setStatusPerkawinanInput(fallbackMarital);
     }
-    if ((currentPii?.no_kk || currentWarga?.no_kk) && !noKkInput) {
-      setNoKkInput(currentPii?.no_kk || currentWarga?.no_kk || '');
+    if (fallbackCitizen && !touched.has('kewarganegaraan')) {
+      setKewarganegaraanInput(fallbackCitizen);
     }
-  }, [currentPii, currentWarga, nikInput, noKkInput]);
+    if (fallbackAgama && !touched.has('agama')) setAgamaInput(fallbackAgama);
+    if (fallbackPekerjaan && !touched.has('pekerjaan')) setPekerjaanInput(fallbackPekerjaan);
+
+    const savedCustom = currentPii?.variabel_custom || lastOwnSurat?.variabel_custom;
+    if (savedCustom && Object.keys(savedCustom).length > 0) {
+      setCustomVarValues((prev) => {
+        const merged = { ...prev };
+        let changed = false;
+        for (const [k, v] of Object.entries(savedCustom)) {
+          const cleanKey = toCustomSuratKey(k);
+          if (cleanKey && !touched.has(`custom_${cleanKey}`) && v && merged[cleanKey] !== v) {
+            merged[cleanKey] = v;
+            changed = true;
+          }
+        }
+        return changed ? merged : prev;
+      });
+    }
+  }, [perumahan.id, userUid, currentPii, currentWarga, lastOwnSurat]);
 
   useEffect(() => {
     if (!fileLampiran) {
@@ -282,11 +344,33 @@ export function TabSurat({
       if (ttlInput.trim()) {
         payload.ttl = ttlInput.trim().slice(0, 120);
       }
+      if (jenisKelaminInput.trim()) {
+        payload.jenis_kelamin = jenisKelaminInput.trim().slice(0, 32);
+      }
+      if (statusPerkawinanInput.trim()) {
+        payload.status_perkawinan = statusPerkawinanInput.trim().slice(0, 40);
+      }
+      if (kewarganegaraanInput.trim()) {
+        payload.kewarganegaraan = kewarganegaraanInput.trim().slice(0, 64);
+      }
       if (agamaInput.trim()) {
         payload.agama = agamaInput.trim().slice(0, 64);
       }
       if (pekerjaanInput.trim()) {
         payload.pekerjaan = pekerjaanInput.trim().slice(0, 120);
+      }
+
+      const sanitizedCustomMap: Record<string, string> = {};
+      for (const cv of customSuratVars.slice(0, 30)) {
+        const key = toCustomSuratKey(cv.token || cv.label);
+        if (!key) continue;
+        const val = (customVarValues[key] || '').trim().slice(0, 300);
+        if (val) {
+          sanitizedCustomMap[key] = val;
+        }
+      }
+      if (Object.keys(sanitizedCustomMap).length > 0) {
+        payload.variabel_custom = sanitizedCustomMap;
       }
 
       if (lampiranUrl) {
@@ -299,6 +383,35 @@ export function TabSurat({
       }
 
       await addDoc(collection(db, 'perumahan', perumahan.id, 'pengajuan_surat'), payload);
+
+      // Persist applicant biodata & custom values to users_pii so subsequent letters auto-fill
+      if (userUid) {
+        const piiPatch: Record<string, unknown> = {
+          uid: userUid,
+          updated_at: serverTimestamp(),
+        };
+        if (nikInput.trim()) piiPatch.nik = nikInput.trim().slice(0, 32);
+        if (noKkInput.trim()) piiPatch.no_kk = noKkInput.trim().slice(0, 40);
+        if (ttlInput.trim()) piiPatch.ttl = ttlInput.trim().slice(0, 120);
+        if (jenisKelaminInput.trim()) piiPatch.jenis_kelamin = jenisKelaminInput.trim().slice(0, 32);
+        if (statusPerkawinanInput.trim()) {
+          piiPatch.status_perkawinan = statusPerkawinanInput.trim().slice(0, 40);
+        }
+        if (kewarganegaraanInput.trim()) {
+          piiPatch.kewarganegaraan = kewarganegaraanInput.trim().slice(0, 64);
+        }
+        if (agamaInput.trim()) piiPatch.agama = agamaInput.trim().slice(0, 64);
+        if (pekerjaanInput.trim()) piiPatch.pekerjaan = pekerjaanInput.trim().slice(0, 120);
+        if (Object.keys(sanitizedCustomMap).length > 0) {
+          piiPatch.variabel_custom = {
+            ...(currentPii?.variabel_custom || {}),
+            ...sanitizedCustomMap,
+          };
+        }
+        await setDoc(doc(db, 'perumahan', perumahan.id, 'users_pii', userUid), piiPatch, {
+          merge: true,
+        }).catch(() => undefined);
+      }
 
       setKeperluan('');
       setKeteranganLampiran('');
@@ -416,10 +529,19 @@ export function TabSurat({
     const resolvedNoKk =
       previewSurat.no_kk || applicantPii?.no_kk || applicantDir?.no_kk || '-';
     const resolvedBlok = previewSurat.no_rumah || applicantDir?.no_rumah || '-';
-    const resolvedTtl = previewSurat.ttl || '-';
-    const resolvedAgama = previewSurat.agama || '-';
-    const resolvedPekerjaan = previewSurat.pekerjaan || '-';
+    const resolvedTtl = previewSurat.ttl || applicantPii?.ttl || '-';
+    const resolvedGender = previewSurat.jenis_kelamin || applicantPii?.jenis_kelamin || '-';
+    const resolvedMarital =
+      previewSurat.status_perkawinan || applicantPii?.status_perkawinan || '-';
+    const resolvedCitizen =
+      previewSurat.kewarganegaraan || applicantPii?.kewarganegaraan || 'WNI';
+    const resolvedAgama = previewSurat.agama || applicantPii?.agama || '-';
+    const resolvedPekerjaan = previewSurat.pekerjaan || applicantPii?.pekerjaan || '-';
     const resolvedTanggal = formatDateId(previewSurat.approved_at || new Date());
+    const mergedCustomValues = {
+      ...(applicantPii?.variabel_custom || {}),
+      ...(previewSurat.variabel_custom || {}),
+    };
 
     return mergeTemplateRedaksi(matchedTpl.redaksi_isi_surat, {
       nama_warga: previewSurat.pemohon_nama,
@@ -427,12 +549,17 @@ export function TabSurat({
       no_kk: resolvedNoKk,
       blok_rumah: resolvedBlok,
       ttl: resolvedTtl,
+      jenis_kelamin: resolvedGender,
+      status_perkawinan: resolvedMarital,
+      kewarganegaraan: resolvedCitizen,
       agama: resolvedAgama,
       pekerjaan: resolvedPekerjaan,
       keperluan: previewSurat.keperluan,
       tanggal_surat: resolvedTanggal,
+      custom_values: mergedCustomValues,
+      custom_definitions: customSuratVars,
     });
-  }, [previewSurat, templates, piiMap, currentPii, userUid, wargaList]);
+  }, [previewSurat, templates, piiMap, currentPii, userUid, wargaList, customSuratVars]);
 
   return (
     <div className="space-y-6">
@@ -513,16 +640,20 @@ export function TabSurat({
         </div>
 
         {/* Biodata Warga Fields for Automatic Variable Merging */}
-        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-1">
             <p className="text-xs font-semibold text-slate-800">
               Biodata Pemohon untuk Pengisian Variabel Template Surat Otomatis
             </p>
             <span className="text-[11px] text-slate-500">
-              Otomatis mengisi {'{NAMA_WARGA}'}, {'{NIK}'}, {'{NO_KK}'}, {'{BLOK_RUMAH}'}, {'{TTL}'}, {'{AGAMA}'}, {'{PEKERJAAN}'}
+              Otomatis mengisi variabel standar (termasuk {'{JENIS_KELAMIN}'},{' '}
+              {'{STATUS_PERKAWINAN}'}, {'{KEWARGANEGARAAN}'})
+              {customSuratVars.length > 0
+                ? ` + ${customSuratVars.length} variabel custom`
+                : ''}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
             <div>
               <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
                 NIK ({'{NIK}'})
@@ -531,7 +662,10 @@ export function TabSurat({
                 type="text"
                 maxLength={32}
                 value={nikInput}
-                onChange={(e) => setNikInput(e.target.value)}
+                onChange={(e) => {
+                  touchedBiodataRef.current.add('nik');
+                  setNikInput(e.target.value);
+                }}
                 placeholder="16 Digit NIK"
                 className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white"
               />
@@ -544,7 +678,10 @@ export function TabSurat({
                 type="text"
                 maxLength={32}
                 value={noKkInput}
-                onChange={(e) => setNoKkInput(e.target.value)}
+                onChange={(e) => {
+                  touchedBiodataRef.current.add('no_kk');
+                  setNoKkInput(e.target.value);
+                }}
                 placeholder="16 Digit No. KK"
                 className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white"
               />
@@ -557,8 +694,62 @@ export function TabSurat({
                 type="text"
                 maxLength={120}
                 value={ttlInput}
-                onChange={(e) => setTtlInput(e.target.value)}
+                onChange={(e) => {
+                  touchedBiodataRef.current.add('ttl');
+                  setTtlInput(e.target.value);
+                }}
                 placeholder="Jakarta, 17 Agustus 1985"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                Jenis Kelamin ({'{JENIS_KELAMIN}'})
+              </label>
+              <select
+                value={jenisKelaminInput}
+                onChange={(e) => {
+                  touchedBiodataRef.current.add('jenis_kelamin');
+                  setJenisKelaminInput(e.target.value);
+                }}
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+              >
+                <option value="">-- Pilih Jenis Kelamin --</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                Status Perkawinan ({'{STATUS_PERKAWINAN}'})
+              </label>
+              <select
+                value={statusPerkawinanInput}
+                onChange={(e) => {
+                  touchedBiodataRef.current.add('status_perkawinan');
+                  setStatusPerkawinanInput(e.target.value);
+                }}
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+              >
+                <option value="">-- Pilih Status --</option>
+                <option value="Belum Kawin">Belum Kawin</option>
+                <option value="Kawin">Kawin</option>
+                <option value="Cerai">Cerai</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+                Kewarganegaraan ({'{KEWARGANEGARAAN}'})
+              </label>
+              <input
+                type="text"
+                maxLength={64}
+                value={kewarganegaraanInput}
+                onChange={(e) => {
+                  touchedBiodataRef.current.add('kewarganegaraan');
+                  setKewarganegaraanInput(e.target.value);
+                }}
+                placeholder="WNI"
                 className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
               />
             </div>
@@ -570,7 +761,10 @@ export function TabSurat({
                 type="text"
                 maxLength={64}
                 value={agamaInput}
-                onChange={(e) => setAgamaInput(e.target.value)}
+                onChange={(e) => {
+                  touchedBiodataRef.current.add('agama');
+                  setAgamaInput(e.target.value);
+                }}
                 placeholder="Islam / Kristen / ..."
                 className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
               />
@@ -583,12 +777,51 @@ export function TabSurat({
                 type="text"
                 maxLength={120}
                 value={pekerjaanInput}
-                onChange={(e) => setPekerjaanInput(e.target.value)}
+                onChange={(e) => {
+                  touchedBiodataRef.current.add('pekerjaan');
+                  setPekerjaanInput(e.target.value);
+                }}
                 placeholder="Karyawan Swasta / Wiraswasta"
                 className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
               />
             </div>
           </div>
+
+          {customSuratVars.length > 0 && (
+            <div className="pt-2.5 border-t border-slate-200/80 space-y-2">
+              <p className="text-[11px] font-semibold text-sky-900">
+                Variabel Custom Lingkungan ({perumahan.nama_perumahan})
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+                {customSuratVars.map((cv) => {
+                  const key = toCustomSuratKey(cv.token || cv.label);
+                  if (!key) return null;
+                  return (
+                    <div key={cv.id}>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-0.5 truncate">
+                        {cv.label}{' '}
+                        <span className="font-mono text-sky-800">({cv.token})</span>
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={300}
+                        value={customVarValues[key] || ''}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add(`custom_${key}`);
+                          setCustomVarValues((prev) => ({
+                            ...prev,
+                            [key]: e.target.value,
+                          }));
+                        }}
+                        placeholder={`Isi ${cv.label}...`}
+                        className="w-full px-2.5 py-1.5 text-xs border border-sky-200 rounded-lg bg-white"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Supporting Document Upload via Cloudinary (guyubyuk/surat) */}
@@ -1136,6 +1369,24 @@ export function TabSurat({
                           <td className="py-1">: {previewSurat.ttl}</td>
                         </tr>
                       )}
+                      {previewSurat.jenis_kelamin && (
+                        <tr>
+                          <td className="py-1">Jenis Kelamin</td>
+                          <td className="py-1">: {previewSurat.jenis_kelamin}</td>
+                        </tr>
+                      )}
+                      {previewSurat.status_perkawinan && (
+                        <tr>
+                          <td className="py-1">Status Perkawinan</td>
+                          <td className="py-1">: {previewSurat.status_perkawinan}</td>
+                        </tr>
+                      )}
+                      {previewSurat.kewarganegaraan && (
+                        <tr>
+                          <td className="py-1">Kewarganegaraan</td>
+                          <td className="py-1">: {previewSurat.kewarganegaraan}</td>
+                        </tr>
+                      )}
                       {previewSurat.agama && (
                         <tr>
                           <td className="py-1">Agama</td>
@@ -1148,6 +1399,17 @@ export function TabSurat({
                           <td className="py-1">: {previewSurat.pekerjaan}</td>
                         </tr>
                       )}
+                      {customSuratVars.map((cv) => {
+                        const key = toCustomSuratKey(cv.token || cv.label);
+                        const val = key ? previewSurat.variabel_custom?.[key] : '';
+                        if (!val) return null;
+                        return (
+                          <tr key={cv.id}>
+                            <td className="py-1">{cv.label}</td>
+                            <td className="py-1">: {val}</td>
+                          </tr>
+                        );
+                      })}
                       <tr>
                         <td className="py-1">Alamat / No. Rumah</td>
                         <td className="py-1">

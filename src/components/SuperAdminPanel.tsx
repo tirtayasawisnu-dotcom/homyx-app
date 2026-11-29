@@ -10,8 +10,24 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
-import { Check, Eye, ExternalLink, Loader2, LogOut, Plus, ShieldCheck, Trash2, Users, X } from 'lucide-react';
+import {
+  Check,
+  Eye,
+  ExternalLink,
+  Loader2,
+  LogOut,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Save,
+  ShieldCheck,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { BUILTIN_FAQS, normalizeWaPhone628 } from '../data/faqSeedData';
 import { db } from '../firebase';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
@@ -43,12 +59,21 @@ import {
 } from './SuperAdminPerumahanDetailModal';
 import { TabKelolaCms } from './TabKelolaCms';
 import { TabLogAktivitas } from './TabLogAktivitas';
+import { TabSuperAdminCmsIuran } from './TabSuperAdminCmsIuran';
 
 export function SuperAdminPanel() {
   const { user, billingConfig, signOutUser } = useFirebase();
   const [activeTab, setActiveTab] = useState<
-    'cms' | 'tenants' | 'verifikasi' | 'tarif' | 'broadcast' | 'faq' | 'bug' | 'log_aktivitas'
-  >('cms');
+    | 'cms'
+    | 'cms_iuran'
+    | 'tenants'
+    | 'verifikasi'
+    | 'tarif'
+    | 'broadcast'
+    | 'faq'
+    | 'bug'
+    | 'log_aktivitas'
+  >('cms_iuran');
   const [perumahanList, setPerumahanList] = useState<Perumahan[]>([]);
   const [dirUsersByPerumahan, setDirUsersByPerumahan] = useState<
     Record<string, WargaDirectoryUser[]>
@@ -75,11 +100,12 @@ export function SuperAdminPanel() {
   const [bcIsi, setBcIsi] = useState('');
   const [bcTipe, setBcTipe] = useState<PlatformAnnouncement['tipe']>('pembaruan_fitur');
 
-  // FAQ form
+  // FAQ form & filter
   const [faqRole, setFaqRole] = useState<FaqPanduan['target_role']>('warga');
   const [faqKat, setFaqKat] = useState('Umum');
   const [faqTanya, setFaqTanya] = useState('');
   const [faqJawab, setFaqJawab] = useState('');
+  const [faqFilterRole, setFaqFilterRole] = useState<'all' | FaqPanduan['target_role']>('all');
 
   useEffect(() => {
     const u1 = onSnapshot(query(collection(db, 'perumahan'), limit(50)), (snap) => {
@@ -102,7 +128,7 @@ export function SuperAdminPanel() {
       }
     );
     const u4 = onSnapshot(
-      query(collection(db, 'faq_panduan'), orderBy('urutan', 'asc'), limit(50)),
+      query(collection(db, 'faq_panduan'), orderBy('urutan', 'asc'), limit(100)),
       (snap) => {
         setFaqs(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FaqPanduan, 'id'>) })));
       }
@@ -182,15 +208,47 @@ export function SuperAdminPanel() {
     setIsBusy(true);
     setFeedback(null);
     try {
+      const normalizedWa = normalizeWaPhone628(cfg.whatsapp_admin_pusat);
       await updatePlatformBillingConfig({
         ...cfg,
         harga_per_kk_bulanan: Number(cfg.harga_per_kk_bulanan),
         harga_per_kk_tahunan: Number(cfg.harga_per_kk_tahunan),
         durasi_trial_hari: Number(cfg.durasi_trial_hari),
+        whatsapp_admin_pusat: normalizedWa,
       });
-      setFeedback('Tarif & metode pembayaran SaaS berhasil diperbarui.');
+      setCfg((prev) => ({ ...prev, whatsapp_admin_pusat: normalizedWa }));
+      setFeedback('Tarif, QRIS Perumahan & Nomor WhatsApp Admin Pusat berhasil diperbarui.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi tarif.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleSaveWaAdminSupport = async (e: FormEvent) => {
+    e.preventDefault();
+    setIsBusy(true);
+    setFeedback(null);
+    try {
+      const normalizedWa = normalizeWaPhone628(cfg.whatsapp_admin_pusat);
+      const nextCfg: PlatformBillingConfig = {
+        ...cfg,
+        harga_per_kk_bulanan: Number(cfg.harga_per_kk_bulanan),
+        harga_per_kk_tahunan: Number(cfg.harga_per_kk_tahunan),
+        durasi_trial_hari: Number(cfg.durasi_trial_hari),
+        whatsapp_admin_pusat: normalizedWa,
+      };
+      await updatePlatformBillingConfig(nextCfg);
+      setCfg(nextCfg);
+      setFeedback(
+        normalizedWa
+          ? `Nomor WhatsApp Admin Pusat (${normalizedWa}) berhasil disimpan.`
+          : 'Nomor WhatsApp Admin Pusat dikosongkan.'
+      );
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'Gagal menyimpan Nomor WhatsApp Admin Pusat.'
+      );
     } finally {
       setIsBusy(false);
     }
@@ -210,9 +268,9 @@ export function SuperAdminPanel() {
       };
       setCfg(nextCfg);
       await updatePlatformBillingConfig(nextCfg);
-      setFeedback('Foto QRIS Langganan SaaS berhasil diunggah ke Cloudinary & disimpan ke Firestore.');
+      setFeedback('Foto QRIS Langganan Perumahan berhasil diunggah ke Cloudinary & disimpan ke Firestore.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Gagal unggah QRIS SaaS ke Cloudinary.');
+      setFeedback(err instanceof Error ? err.message : 'Gagal unggah QRIS Perumahan ke Cloudinary.');
     } finally {
       setIsBusy(false);
     }
@@ -260,6 +318,38 @@ export function SuperAdminPanel() {
     }
   };
 
+  const handleSyncLatestFaqs = async () => {
+    setIsBusy(true);
+    setFeedback(null);
+    try {
+      const batch = writeBatch(db);
+      for (const item of BUILTIN_FAQS) {
+        batch.set(doc(db, 'faq_panduan', item.id), {
+          target_role: item.target_role,
+          kategori: item.kategori,
+          pertanyaan: item.pertanyaan,
+          jawaban: item.jawaban,
+          urutan: item.urutan,
+        });
+      }
+      // Clean up legacy initial seed IDs if present
+      const legacyIds = new Set(['w1', 'w2', 'p1', 'p2', 'a1']);
+      for (const existing of faqs) {
+        if (legacyIds.has(existing.id)) {
+          batch.delete(doc(db, 'faq_panduan', existing.id));
+        }
+      }
+      await batch.commit();
+      setFeedback(
+        `Berhasil menyinkronkan ${BUILTIN_FAQS.length} panduan FAQ terbaru (Warga, Satpam, Pengurus, Admin Guyub) ke Firestore.`
+      );
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Gagal menyinkronkan FAQ terbaru.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="bg-slate-900 text-white px-4 sm:px-8 h-16 flex items-center justify-between gap-6">
@@ -285,10 +375,11 @@ export function SuperAdminPanel() {
         <div className="flex flex-wrap gap-1.5 p-1 bg-slate-200/70 rounded-lg">
           {(
             [
-              ['cms', 'Konten Global (CMS)'],
+              ['cms_iuran', 'CMS Iuran'],
               ['tenants', `Daftar Perumahan (${perumahanList.length})`],
+              ['cms', 'Konten Global (CMS)'],
               ['verifikasi', `Verifikasi Langganan (${trxList.filter((t) => t.status === 'menunggu_verifikasi').length})`],
-              ['tarif', 'Tarif & QRIS SaaS'],
+              ['tarif', 'Tarif & QRIS Perumahan'],
               ['broadcast', 'Broadcast Pengumuman'],
               ['faq', 'Kelola FAQ'],
               ['bug', `Laporan Bug (${bugList.filter((b) => b.status === 'baru').length})`],
@@ -312,6 +403,16 @@ export function SuperAdminPanel() {
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900">
             {feedback}
           </div>
+        )}
+
+        {activeTab === 'cms_iuran' && user && (
+          <TabSuperAdminCmsIuran
+            perumahanList={perumahanList}
+            dirUsersByPerumahan={dirUsersByPerumahan}
+            invitedList={invitedList}
+            adminUid={user.uid}
+            adminEmail={user.email || undefined}
+          />
         )}
 
         {activeTab === 'cms' && user && (
@@ -341,7 +442,7 @@ export function SuperAdminPanel() {
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
                   <th className="py-3 px-4 font-semibold">ID & Nama Perumahan</th>
                   <th className="py-3 px-4 font-semibold">Pengurus Aktif</th>
-                  <th className="py-3 px-4 font-semibold">Warga Aktif</th>
+                  <th className="py-3 px-4 font-semibold">Warga & KK Aktif</th>
                   <th className="py-3 px-4 font-semibold">Iuran Bulanan</th>
                   <th className="py-3 px-4 font-semibold">Paket & Masa Aktif</th>
                   <th className="py-3 px-4 font-semibold text-right">Status & Aksi</th>
@@ -366,6 +467,17 @@ export function SuperAdminPanel() {
                   const activeWargaCount = unified.filter(
                     (u) => u.isActive && u.role === 'warga'
                   ).length;
+                  const activeKkCount = new Set(
+                    unified
+                      .filter((u) => u.isActive && u.role !== 'security' && u.role !== 'satpam')
+                      .map((u) => {
+                        const rawKk = (u.no_kk || '').trim();
+                        if (rawKk && rawKk !== '-') return rawKk;
+                        const rawRumah = (u.no_rumah || '').trim();
+                        if (rawRumah && rawRumah !== '-') return rawRumah;
+                        return u.uid || u.inviteId || u.key;
+                      })
+                  ).size;
 
                   return (
                     <tr key={p.id} className="hover:bg-slate-50/70">
@@ -383,10 +495,15 @@ export function SuperAdminPanel() {
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                          <Users className="w-3.5 h-3.5" />
-                          <span>{activeWargaCount} Warga</span>
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <Users className="w-3.5 h-3.5" />
+                            <span>{activeKkCount} KK Aktif</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                            {activeWargaCount} Warga
+                          </span>
+                        </div>
                       </td>
                       <td className="py-3.5 px-4">
                         <p className="font-mono font-bold text-slate-900 text-xs sm:text-sm">
@@ -445,57 +562,74 @@ export function SuperAdminPanel() {
             {trxList.length === 0 ? (
               <p className="p-8 text-center text-sm text-slate-500">Belum ada pembayaran langganan.</p>
             ) : (
-              trxList.map((t) => (
-                <div key={t.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-sm font-semibold text-slate-900">
-                      {t.nama_perumahan} · Paket {t.paket_dipilih} ·{' '}
-                      <span className="font-mono">{formatRupiah(t.total_tagihan)}</span>
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {t.jumlah_kk_aktif} KK × {formatRupiah(t.tarif_per_kk)} · Oleh {t.dibayar_oleh_nama} ·{' '}
-                      {formatDateTimeId(t.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {t.bukti_url && (
-                      <a
-                        href={t.bukti_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
-                      >
-                        <span>Bukti</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                    {t.status === 'menunggu_verifikasi' ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleVerifyTrx(t, 'lunas')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg cursor-pointer"
+              trxList.map((t) => {
+                const dirUsers = dirUsersByPerumahan[t.perumahan_id] || [];
+                const unified = buildUnifiedUsersForPerumahan(t.perumahan_id, dirUsers, {}, invitedList);
+                const liveActiveKkCount = new Set(
+                  unified
+                    .filter((u) => u.isActive && u.role !== 'security' && u.role !== 'satpam')
+                    .map((u) => {
+                      const rawKk = (u.no_kk || '').trim();
+                      if (rawKk && rawKk !== '-') return rawKk;
+                      const rawRumah = (u.no_rumah || '').trim();
+                      if (rawRumah && rawRumah !== '-') return rawRumah;
+                      return u.uid || u.inviteId || u.key;
+                    })
+                ).size;
+
+                return (
+                  <div key={t.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {t.nama_perumahan} · Paket {t.paket_dipilih} ·{' '}
+                        <span className="font-mono">{formatRupiah(t.total_tagihan)}</span>
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Tagihan: <span className="font-semibold text-slate-800">{t.jumlah_kk_aktif} KK Aktif (No. KK Unik)</span> × {formatRupiah(t.tarif_per_kk)} · Real-time saat ini:{' '}
+                        <span className="font-mono font-semibold text-emerald-700">{liveActiveKkCount || 1} KK Aktif</span> · Oleh {t.dibayar_oleh_nama} ·{' '}
+                        {formatDateTimeId(t.created_at)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {t.bukti_url && (
+                        <a
+                          href={t.bukti_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
                         >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Setujui & Perpanjang</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleVerifyTrx(t, 'ditolak')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          <span>Tolak</span>
-                        </button>
-                      </>
-                    ) : (
-                      <span className="text-xs font-semibold uppercase text-slate-600">{t.status}</span>
-                    )}
+                          <span>Bukti</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                      {t.status === 'menunggu_verifikasi' ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleVerifyTrx(t, 'lunas')}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Setujui & Perpanjang</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleVerifyTrx(t, 'ditolak')}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                            <span>Tolak</span>
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs font-semibold uppercase text-slate-600">{t.status}</span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}
@@ -535,14 +669,29 @@ export function SuperAdminPanel() {
                 <label className="block text-xs font-medium text-slate-700 mb-1">Payment Link Tahunan</label>
                 <input type="url" value={cfg.payment_link_tahunan_url || ''} onChange={(e) => setCfg({ ...cfg, payment_link_tahunan_url: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
               </div>
-              <div className="space-y-2">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Nomor WhatsApp Admin Pusat (Customer Support)
+                </label>
+                <input
+                  type="tel"
+                  value={cfg.whatsapp_admin_pusat || ''}
+                  onChange={(e) => setCfg({ ...cfg, whatsapp_admin_pusat: e.target.value })}
+                  placeholder="62812xxxxxxxx"
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Format 628xxx (dipakai di tombol Kontak WhatsApp halaman Bantuan &amp; FAQ).
+                </p>
+              </div>
+              <div className="space-y-2 sm:col-span-3">
                 <label className="block text-xs font-medium text-slate-700">
-                  Upload QRIS SaaS (Cloudinary · guyubyuk/qris)
+                  Upload QRIS Perumahan (Cloudinary · guyubyuk/qris)
                 </label>
                 {cfg.qris_image_url && (
                   <img
                     src={cfg.qris_image_url}
-                    alt="Preview QRIS SaaS"
+                    alt="Preview QRIS Perumahan"
                     referrerPolicy="no-referrer"
                     className="h-32 rounded-lg border border-slate-200 p-1 bg-white object-contain"
                   />
@@ -566,7 +715,7 @@ export function SuperAdminPanel() {
             </div>
             <div className="flex justify-end">
               <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg cursor-pointer">
-                Simpan Konfigurasi Tarif & QRIS
+                Simpan Konfigurasi Tarif &amp; QRIS
               </button>
             </div>
           </form>
@@ -615,11 +764,68 @@ export function SuperAdminPanel() {
 
         {activeTab === 'faq' && (
           <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <form
+                onSubmit={handleSaveWaAdminSupport}
+                className="bg-white border border-slate-200 rounded-xl p-5 space-y-3"
+              >
+                <div className="flex items-center gap-2">
+                  <MessageCircle className="w-4 h-4 text-emerald-700" />
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Nomor WhatsApp Admin Pusat (Customer Support)
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Nomor WhatsApp resmi Customer Support GuyubYuk (format <span className="font-mono">628xxx</span>) untuk tombol bantuan di halaman Bantuan &amp; FAQ serta halaman depan.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="tel"
+                    value={cfg.whatsapp_admin_pusat || ''}
+                    onChange={(e) => setCfg({ ...cfg, whatsapp_admin_pusat: e.target.value })}
+                    placeholder="62812xxxxxxxx"
+                    className="flex-1 px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isBusy}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Simpan Nomor WA</span>
+                  </button>
+                </div>
+              </form>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-3">
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Sinkronisasi Panduan FAQ Terbaru ({BUILTIN_FAQS.length} Item)
+                  </h3>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Memperbarui seluruh item FAQ bawaan (Warga, Satpam, Pengurus RT/RW, dan Admin Guyub) di Firestore agar sesuai 100% dengan fitur aplikasi terkini tanpa menghapus FAQ tambahan Anda.
+                  </p>
+                </div>
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleSyncLatestFaqs()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} />
+                    <span>Sinkronkan / Muat Ulang FAQ Terbaru</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <form onSubmit={handleAddFaq} className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
               <h3 className="text-base font-semibold text-slate-900">Tambah Item FAQ</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <select value={faqRole} onChange={(e) => setFaqRole(e.target.value as FaqPanduan['target_role'])} className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
                   <option value="warga">Warga</option>
+                  <option value="satpam">Satpam / Keamanan</option>
                   <option value="pengurus">Pengurus</option>
                   <option value="admin_guyub">Admin Guyub</option>
                 </select>
@@ -635,23 +841,60 @@ export function SuperAdminPanel() {
               </div>
             </form>
 
-            <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
-              {faqs.map((f) => (
-                <div key={f.id} className="p-4 flex items-center justify-between gap-4 text-sm">
-                  <div>
-                    <p className="text-xs text-slate-500">{f.target_role} · {f.kategori}</p>
-                    <p className="font-semibold text-slate-900">{f.pertanyaan}</p>
-                    <p className="text-slate-600">{f.jawaban}</p>
-                  </div>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ['all', `Semua (${faqs.length})`],
+                    ['warga', `Warga (${faqs.filter((f) => f.target_role === 'warga').length})`],
+                    ['satpam', `Satpam (${faqs.filter((f) => f.target_role === 'satpam').length})`],
+                    ['pengurus', `Pengurus (${faqs.filter((f) => f.target_role === 'pengurus').length})`],
+                    ['admin_guyub', `Admin Guyub (${faqs.filter((f) => f.target_role === 'admin_guyub').length})`],
+                  ] as const
+                ).map(([roleKey, label]) => (
                   <button
+                    key={roleKey}
                     type="button"
-                    onClick={() => void deleteDoc(doc(db, 'faq_panduan', f.id))}
-                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                    onClick={() => setFaqFilterRole(roleKey)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                      faqFilterRole === roleKey
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    {label}
                   </button>
-                </div>
-              ))}
+                ))}
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+                {faqs.filter((f) => faqFilterRole === 'all' || f.target_role === faqFilterRole).length === 0 ? (
+                  <p className="p-6 text-center text-sm text-slate-500">
+                    Belum ada item FAQ tersimpan untuk filter ini. Klik &quot;Sinkronkan / Muat Ulang FAQ Terbaru&quot; di atas untuk mengisi panduan bawaan terbaru.
+                  </p>
+                ) : (
+                  faqs
+                    .filter((f) => faqFilterRole === 'all' || f.target_role === faqFilterRole)
+                    .map((f) => (
+                      <div key={f.id} className="p-4 flex items-center justify-between gap-4 text-sm">
+                        <div>
+                          <p className="text-xs text-slate-500 uppercase font-medium">
+                            {f.target_role} · {f.kategori}
+                          </p>
+                          <p className="font-semibold text-slate-900">{f.pertanyaan}</p>
+                          <p className="text-slate-600 mt-0.5 leading-relaxed">{f.jawaban}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void deleteDoc(doc(db, 'faq_panduan', f.id))}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))
+                )}
+              </div>
             </div>
           </div>
         )}

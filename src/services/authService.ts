@@ -417,14 +417,13 @@ export async function syncWargaProfile(user: User): Promise<SyncProfileResult> {
         recovered = true;
       } else if (
         userSnap.exists() &&
-        (!userData?.no_kk || !userData?.perumahan_id) &&
-        effectiveNoKk
+        (!userData?.perumahan_id || (!userData?.no_kk && effectiveNoKk))
       ) {
         await setDoc(
           userDocRef,
           {
             perumahan_id: mapping.perumahan_id,
-            no_kk: effectiveNoKk,
+            ...(effectiveNoKk ? { no_kk: effectiveNoKk } : {}),
             updated_at: serverTimestamp(),
           },
           { merge: true }
@@ -609,21 +608,18 @@ export async function registerNewPerumahan(
     paket_langganan: 'trial',
     masa_aktif_hingga: Timestamp.fromDate(expiry),
     status_aktif: true,
-    pos_iuran_rutin: [
-      { id: 'pos_kebersihan', nama: 'Iuran Kebersihan', nominal: 35000 },
-      { id: 'pos_keamanan', nama: 'Iuran Keamanan', nominal: 50000 },
-    ],
-    total_iuran_rutin: 85000,
+    pos_iuran_rutin: [],
+    total_iuran_rutin: 0,
     tanggal_jatuh_tempo: 10,
     pengaturan_pembayaran: {
       metode_aktif: 'transfer_bank',
       qris_image_url: '',
-      qris_nama_merchant: payload.nama_perumahan.trim(),
+      qris_nama_merchant: '',
       payment_link_url: '',
-      payment_link_label: 'Bayar Online',
+      payment_link_label: '',
       bank_nama: '',
       bank_norek: '',
-      bank_atas_nama: `Kas ${payload.rt_rw.trim()}`,
+      bank_atas_nama: '',
     },
     pengaturan_surat: {
       kop_baris_1: `RUKUN TETANGGA / RUKUN WARGA ${payload.rt_rw.trim().toUpperCase()}`,
@@ -639,6 +635,7 @@ export async function registerNewPerumahan(
         'Surat Keterangan Usaha',
         'Surat Pengantar Nikah / Pindah',
       ],
+      variabel_custom: [],
     },
     counter_nomor_surat: 0,
     nomor_penting: [
@@ -704,6 +701,7 @@ export async function registerNewPerumahan(
       status_hunian: 'aktif',
       is_deleted: false,
       activated_uid: user.uid,
+      bulan_masuk: new Date().toISOString().slice(0, 7),
       created_at: serverTimestamp(),
     });
   }

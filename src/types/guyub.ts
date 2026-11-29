@@ -25,6 +25,7 @@ export interface PlatformBillingConfig {
   bank_nama?: string;
   bank_norek?: string;
   bank_atas_nama?: string;
+  whatsapp_admin_pusat?: string;
   updated_at?: Timestamp;
 }
 
@@ -82,10 +83,18 @@ export interface UserMapping {
   updated_at: Timestamp | null;
 }
 
+export interface RincianPosSnapshotItem {
+  id?: string;
+  nama: string;
+  nominal: number;
+}
+
 export interface PosIuranItem {
   id: string;
   nama: string;
   nominal: number;
+  created_periode?: string;
+  berlaku_mulai?: string;
 }
 
 export interface PengaturanPembayaranWarga {
@@ -99,6 +108,12 @@ export interface PengaturanPembayaranWarga {
   bank_atas_nama?: string;
 }
 
+export interface CustomSuratVariable {
+  id: string;
+  label: string;
+  token: string;
+}
+
 export interface PengaturanSurat {
   kop_baris_1: string;
   kop_baris_2: string;
@@ -108,6 +123,7 @@ export interface PengaturanSurat {
   jabatan_penandatangan: string;
   stempel_ttd_url?: string;
   jenis_surat_tersedia: string[];
+  variabel_custom?: CustomSuratVariable[];
 }
 
 export interface NomorPentingItem {
@@ -172,17 +188,57 @@ export interface WargaPrivatePii {
   no_kk?: string;
   no_hp?: string;
   email?: string;
+  ttl?: string;
+  agama?: string;
+  pekerjaan?: string;
+  jenis_kelamin?: string;
+  status_perkawinan?: string;
+  kewarganegaraan?: string;
+  variabel_custom?: Record<string, string>;
   updated_at: Timestamp | null;
 }
 
 export interface IuranSekaliBayar {
   id: string;
+  perumahan_id?: string;
   judul: string;
   nominal: number;
   keterangan?: string;
   aktif: boolean;
   created_by: string;
   created_at: Timestamp | null;
+}
+
+export interface TagihanIuran {
+  id: string;
+  perumahan_id: string;
+  warga_id: string;
+  uid_warga?: string;
+  nama_warga: string;
+  no_rumah: string;
+  no_kk?: string;
+  periode_bulan: string;
+  bulan: number;
+  tahun: number;
+  nominal: number;
+  total_nominal?: number;
+  rincian_pos?: RincianPosSnapshotItem[];
+  pos_id?: string;
+  is_susulan?: boolean;
+  tipe: 'rutin' | 'sekali_bayar';
+  keterangan?: string;
+  status: 'belum_bayar' | 'menunggu_verifikasi' | 'lunas' | 'ditolak' | 'dibatalkan';
+  metode?: 'transfer_qris' | 'tunai' | 'belum_dipilih';
+  bukti_url?: string;
+  batch_id?: string;
+  kas_id?: string;
+  verified_by?: string;
+  alasan_batal?: string;
+  dibatalkan_oleh?: string;
+  created_by_uid?: string;
+  created_by_nama?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
 }
 
 export interface PembayaranIuran {
@@ -198,9 +254,13 @@ export interface PembayaranIuran {
   periode_bulan: number;
   periode_tahun: number;
   nominal: number;
-  metode: 'transfer_qris' | 'tunai';
+  total_nominal?: number;
+  rincian_pos?: RincianPosSnapshotItem[];
+  pos_id?: string;
+  is_susulan?: boolean;
+  metode: 'transfer_qris' | 'tunai' | 'belum_dipilih';
   bukti_url?: string;
-  status: 'menunggu_verifikasi' | 'lunas' | 'ditolak' | 'dibatalkan';
+  status: 'belum_bayar' | 'menunggu_verifikasi' | 'lunas' | 'ditolak' | 'dibatalkan';
   alasan_batal?: string;
   dibatalkan_oleh?: string;
   verified_by?: string;
@@ -275,8 +335,12 @@ export interface PengajuanSurat {
   nik?: string;
   no_kk?: string;
   ttl?: string;
+  jenis_kelamin?: string;
+  status_perkawinan?: string;
+  kewarganegaraan?: string;
   agama?: string;
   pekerjaan?: string;
+  variabel_custom?: Record<string, string>;
   template_id?: string;
   jenis_surat: string;
   keperluan: string;
@@ -305,7 +369,7 @@ export interface SinyalDarurat {
 
 export interface FaqPanduan {
   id: string;
-  target_role: 'warga' | 'pengurus' | 'admin_guyub';
+  target_role: 'warga' | 'satpam' | 'pengurus' | 'admin_guyub';
   kategori: string;
   pertanyaan: string;
   jawaban: string;

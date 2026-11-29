@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   query,
@@ -20,12 +21,15 @@ import type {
   PembayaranIuran,
   PengajuanSurat,
   Perumahan,
+  PosIuranItem,
+  RincianPosSnapshotItem,
+  TagihanIuran,
   TransaksiKas,
   UserRole,
   WargaDirectoryUser,
   WargaPrivatePii,
 } from '../types/guyub';
-import { downloadTextFile, exportToCsv } from '../utils/imageCompressor';
+import { downloadTextFile, exportToCsv, NAMA_BULAN_ID } from '../utils/imageCompressor';
 import {
   appendAuditLogToBatch,
   recordAdminActivity,
@@ -34,6 +38,316 @@ import {
 import { normalizePhoneDigits, toInviteDocId } from './authService';
 
 const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+
+export function formatPeriodeBulan(tahun: number, bulan: number): string {
+  return `${tahun}-${String(bulan).padStart(2, '0')}`;
+}
+
+export function sanitizeTagihanIdSegment(raw: string): string {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned || 'unknown';
+}
+
+export function normalizePhoneTo628(rawPhone: string): string {
+  return normalizePhoneDigits(String(rawPhone || '').trim());
+}
+
+/**
+ * Kunci ID Dokumen Deterministik Anti-Dobel Level Rumah Tangga (1 Tagihan per No. KK):
+ * Format: ${perumahan_id}_${no_kk}_${periode_bulan}
+ * Contoh: kunciran_mx0dbat2_3671051122330001_2026-11
+ */
+export function buildTagihanDocId(
+  perumahanId: string,
+  noKk: string,
+  periodeBulan: string
+): string {
+  const cleanPerumahan = sanitizeTagihanIdSegment(perumahanId);
+  const cleanNoKk = sanitizeTagihanIdSegment(noKk);
+  const cleanPeriode = String(periodeBulan || '').trim();
+  return `${cleanPerumahan}_${cleanNoKk}_${cleanPeriode}`.slice(0, 128);
+}
+
+/**
+ * Kunci ID Dokumen Deterministik Anti-Dobel Tagihan Susulan Pos Rutin Baru:
+ * Format: ${perumahan_id}_${no_kk}_${periode_bulan}_${pos_id}
+ */
+export function buildTagihanSusulanDocId(
+  perumahanId: string,
+  noKk: string,
+  periodeBulan: string,
+  posId: string
+): string {
+  const cleanPerumahan = sanitizeTagihanIdSegment(perumahanId);
+  const cleanNoKk = sanitizeTagihanIdSegment(noKk);
+  const cleanPeriode = String(periodeBulan || '').trim();
+  const cleanPosId = sanitizeTagihanIdSegment(posId);
+  return `${cleanPerumahan}_${cleanNoKk}_${cleanPeriode}_${cleanPosId}`.slice(0, 128);
+}
+
+export function sanitizeRincianPosSnapshot(
+  rawList?: Array<{ id?: string; nama: string; nominal: number }> | null,
+  fallbackTotalNominal?: number
+): RincianPosSnapshotItem[] {
+  const cleaned: RincianPosSnapshotItem[] = [];
+  if (Array.isArray(rawList)) {
+    for (const item of rawList) {
+      if (!item || !item.nama) continue;
+      const nom = Math.max(0, Number(item.nominal || 0));
+      cleaned.push({
+        ...(item.id ? { id: String(item.id).trim().slice(0, 128) } : {}),
+        nama: String(item.nama).trim().slice(0, 120),
+        nominal: nom,
+      });
+    }
+  }
+  if (cleaned.length === 0 && Number(fallbackTotalNominal || 0) > 0) {
+    cleaned.push({
+      id: 'rutin_default',
+      nama: 'Iuran Rutin Bulanan',
+      nominal: Math.max(0, Number(fallbackTotalNominal || 0)),
+    });
+  }
+  return cleaned.slice(0, 50);
+}
+
+/**
+ * Membaca snapshot rincian_pos yang tersimpan di dokumen tagihan/pembayaran.
+ * Untuk dokumen lama yang belum memiliki rincian_pos, mencocokkan pos yang berlaku
+ * terhadap nominal dokumen saat itu (sehingga penambahan pos baru tidak merusak
+ * rincian maupun status tagihan lama/bulan berjalan).
+ */
+export function resolveEffectiveRincianPos(
+  docRincianPos: RincianPosSnapshotItem[] | undefined | null,
+  docNominal: number,
+  currentPosList: PosIuranItem[] | undefined | null,
+  periodeBulan?: string
+): RincianPosSnapshotItem[] {
+  if (Array.isArray(docRincianPos) && docRincianPos.length > 0) {
+    return sanitizeRincianPosSnapshot(docRincianPos, docNominal);
+  }
+  const validCurrent = (currentPosList || []).filter(
+    (p) => p && p.nama && Number(p.nominal) >= 0
+  );
+  if (validCurrent.length === 0) {
+    return sanitizeRincianPosSnapshot([], docNominal);
+  }
+
+  const applicableByDate = periodeBulan
+    ? validCurrent.filter((p) => !p.berlaku_mulai || p.berlaku_mulai <= periodeBulan)
+    : validCurrent;
+
+  const targetNom = Math.max(0, Number(docNominal || 0));
+  if (targetNom > 0) {
+    const sumApplicable = applicableByDate.reduce((s, p) => s + Number(p.nominal || 0), 0);
+    if (sumApplicable === targetNom && applicableByDate.length > 0) {
+      return sanitizeRincianPosSnapshot(applicableByDate, targetNom);
+    }
+
+    let prefixSum = 0;
+    const prefixItems: PosIuranItem[] = [];
+    for (const p of validCurrent) {
+      const pNom = Number(p.nominal || 0);
+      if (prefixSum + pNom <= targetNom) {
+        prefixItems.push(p);
+        prefixSum += pNom;
+      }
+      if (prefixSum === targetNom) break;
+    }
+    if (prefixSum === targetNom && prefixItems.length > 0) {
+      return sanitizeRincianPosSnapshot(prefixItems, targetNom);
+    }
+  }
+
+  if (applicableByDate.length > 0) {
+    return sanitizeRincianPosSnapshot(applicableByDate, targetNom);
+  }
+  return sanitizeRincianPosSnapshot([], targetNom);
+}
+
+/**
+ * Menghitung Jumlah KK Aktif unik pada suatu perumahan_id:
+ * Dihitung otomatis dari jumlah no_kk unik yang memiliki minimal 1 warga aktif
+ * (!is_deleted && status_hunian === 'aktif', di luar akun satpam/security).
+ */
+export function countUniqueActiveKkForPerumahan(
+  perumahanId: string,
+  usersList: WargaDirectoryUser[],
+  invitesList: InvitedWarga[] = [],
+  piiMap: Record<string, WargaPrivatePii> = {}
+): number {
+  const uniqueKkSet = new Set<string>();
+  const matchedInviteIds = new Set<string>();
+
+  const scopedUsers = usersList.filter(
+    (u) =>
+      (!u.perumahan_id || u.perumahan_id === perumahanId) &&
+      !u.is_deleted &&
+      u.status_hunian === 'aktif'
+  );
+  const scopedInvites = invitesList.filter(
+    (inv) =>
+      inv.perumahan_id === perumahanId &&
+      !inv.is_deleted &&
+      (inv.status_hunian || 'aktif') === 'aktif'
+  );
+
+  for (const u of scopedUsers) {
+    if (u.role === 'security' || u.role === 'satpam') continue;
+    const matchedInv = scopedInvites.find(
+      (inv) =>
+        inv.activated_uid === u.uid ||
+        (u.no_rumah &&
+          inv.no_rumah &&
+          inv.no_rumah.trim().toLowerCase() === u.no_rumah.trim().toLowerCase() &&
+          inv.nama.trim().toLowerCase() === u.nama.trim().toLowerCase())
+    );
+    if (matchedInv) {
+      matchedInviteIds.add(matchedInv.id);
+    }
+    const pii = piiMap[u.uid];
+    const rawKk = (u.no_kk || pii?.no_kk || matchedInv?.no_kk || u.no_rumah || '').trim();
+    const kkKey = rawKk && rawKk !== '-' ? rawKk.toLowerCase() : `uid_${u.uid.toLowerCase()}`;
+    uniqueKkSet.add(kkKey);
+  }
+
+  for (const inv of scopedInvites) {
+    if (inv.role === 'security' || inv.role === 'satpam' || inv.role === 'super_admin') continue;
+    if (matchedInviteIds.has(inv.id)) continue;
+    if (inv.activated_uid && scopedUsers.some((u) => u.uid === inv.activated_uid)) continue;
+
+    const rawKk = (inv.no_kk || inv.no_rumah || '').trim();
+    const kkKey = rawKk && rawKk !== '-' ? rawKk.toLowerCase() : `inv_${inv.id.toLowerCase()}`;
+    uniqueKkSet.add(kkKey);
+  }
+
+  return uniqueKkSet.size;
+}
+
+/**
+ * Mengelompokkan warga aktif dari subkoleksi users dan whitelist invited_warga
+ * berdasarkan No. KK (no_kk) unik di dalam perumahan_id === perumahanId.
+ * Setiap No. KK unik menghasilkan tepat 1 entri Rumah Tangga (1 Tagihan per No. KK).
+ */
+export function buildActiveWargaListForIuran(
+  perumahanId: string,
+  usersList: WargaDirectoryUser[],
+  invitesList: InvitedWarga[] = [],
+  piiMap: Record<string, WargaPrivatePii> = {}
+): WargaDirectoryUser[] {
+  const householdByKk = new Map<string, WargaDirectoryUser>();
+  const seenUids = new Set<string>();
+  const matchedInviteIds = new Set<string>();
+
+  const scopedUsers = usersList.filter(
+    (u) =>
+      (!u.perumahan_id || u.perumahan_id === perumahanId) &&
+      !u.is_deleted &&
+      u.status_hunian === 'aktif'
+  );
+  const scopedInvites = invitesList.filter(
+    (inv) =>
+      inv.perumahan_id === perumahanId &&
+      !inv.is_deleted &&
+      (inv.status_hunian || 'aktif') === 'aktif'
+  );
+
+  for (const u of scopedUsers) {
+    if (u.role === 'security' || u.role === 'satpam') continue;
+    if (seenUids.has(u.uid)) continue;
+    seenUids.add(u.uid);
+
+    const matchedInv = scopedInvites.find(
+      (inv) =>
+        inv.activated_uid === u.uid ||
+        (u.no_rumah &&
+          inv.no_rumah &&
+          inv.no_rumah.trim().toLowerCase() === u.no_rumah.trim().toLowerCase() &&
+          inv.nama.trim().toLowerCase() === u.nama.trim().toLowerCase())
+    );
+    if (matchedInv) {
+      matchedInviteIds.add(matchedInv.id);
+    }
+
+    const pii = piiMap[u.uid];
+    const resolvedNoKk = (u.no_kk || pii?.no_kk || matchedInv?.no_kk || u.no_rumah || '-').trim();
+    const kkGroupKey =
+      resolvedNoKk && resolvedNoKk !== '-'
+        ? resolvedNoKk.toLowerCase()
+        : (u.no_rumah || u.uid).trim().toLowerCase();
+    const cleanKkId = sanitizeTagihanIdSegment(
+      resolvedNoKk && resolvedNoKk !== '-' ? resolvedNoKk : u.no_rumah || u.uid
+    );
+    const candidateBulanMasuk = u.bulan_masuk || matchedInv?.bulan_masuk;
+
+    const existing = householdByKk.get(kkGroupKey);
+    if (!existing) {
+      householdByKk.set(kkGroupKey, {
+        ...u,
+        uid: cleanKkId,
+        perumahan_id: perumahanId,
+        no_kk: resolvedNoKk,
+        bulan_masuk: candidateBulanMasuk,
+      });
+    } else {
+      // Pilih bulan_masuk paling awal di antara anggota keluarga dalam No. KK yang sama
+      if (
+        candidateBulanMasuk &&
+        (!existing.bulan_masuk || candidateBulanMasuk < existing.bulan_masuk)
+      ) {
+        existing.bulan_masuk = candidateBulanMasuk;
+      }
+      if ((!existing.no_rumah || existing.no_rumah === '-') && u.no_rumah) {
+        existing.no_rumah = u.no_rumah;
+      }
+    }
+  }
+
+  for (const inv of scopedInvites) {
+    if (inv.role === 'security' || inv.role === 'satpam' || inv.role === 'super_admin') continue;
+    if (matchedInviteIds.has(inv.id)) continue;
+    if (inv.activated_uid && seenUids.has(inv.activated_uid)) continue;
+
+    const resolvedNoKk = (inv.no_kk || inv.no_rumah || '-').trim();
+    const kkGroupKey =
+      resolvedNoKk && resolvedNoKk !== '-'
+        ? resolvedNoKk.toLowerCase()
+        : (inv.no_rumah || inv.id).trim().toLowerCase();
+    const cleanKkId = sanitizeTagihanIdSegment(
+      resolvedNoKk && resolvedNoKk !== '-' ? resolvedNoKk : inv.no_rumah || inv.id
+    );
+
+    const existing = householdByKk.get(kkGroupKey);
+    if (!existing) {
+      householdByKk.set(kkGroupKey, {
+        uid: cleanKkId,
+        perumahan_id: perumahanId,
+        nama: inv.nama,
+        no_rumah: inv.no_rumah || '-',
+        no_kk: resolvedNoKk,
+        role: inv.role,
+        status_hunian: inv.status_hunian || 'aktif',
+        is_deleted: Boolean(inv.is_deleted),
+        bulan_masuk: inv.bulan_masuk,
+        created_at: inv.created_at,
+        updated_at: inv.created_at,
+      });
+    } else if (
+      inv.bulan_masuk &&
+      (!existing.bulan_masuk || inv.bulan_masuk < existing.bulan_masuk)
+    ) {
+      existing.bulan_masuk = inv.bulan_masuk;
+    }
+  }
+
+  return Array.from(householdByKk.values()).sort((a, b) =>
+    a.no_rumah.localeCompare(b.no_rumah)
+  );
+}
 
 export async function approveSuratWithNumber(
   perumahanId: string,
@@ -115,6 +429,948 @@ export async function approveSuratWithNumber(
   }
 }
 
+/**
+ * Input Satuan ('+ Tambah Iuran') dengan Kunci ID Deterministik Anti-Dobel Level Rumah Tangga (No. KK):
+ * setDoc(doc(db, 'tagihan_iuran', customDocId), data)
+ * Format ID: ${perumahan_id}_${no_kk}_${periode_bulan}
+ */
+export async function createSingleTagihanIuran(
+  perumahanId: string,
+  payload: {
+    warga_id: string;
+    nama_warga: string;
+    no_rumah: string;
+    no_kk?: string;
+    bulan: number;
+    tahun: number;
+    nominal: number;
+    rincian_pos?: RincianPosSnapshotItem[];
+    status?: 'belum_bayar' | 'lunas';
+    keterangan?: string;
+    created_by_uid?: string;
+    created_by_nama?: string;
+  },
+  auditActor?: AdminAuditActor
+): Promise<{
+  id: string;
+  docId: string;
+  periodeBulan: string;
+  nama_warga: string;
+  no_rumah: string;
+}> {
+  if (!perumahanId || perumahanId === 'global_admin') {
+    throw new Error('ID Perumahan tidak valid.');
+  }
+  const effectiveNoKk = (payload.no_kk || payload.warga_id || payload.no_rumah || '').trim();
+  const cleanNoKk = sanitizeTagihanIdSegment(effectiveNoKk);
+  if (!cleanNoKk || cleanNoKk === 'unknown') {
+    throw new Error('Pilih warga / Kepala Keluarga (No. KK) terlebih dahulu.');
+  }
+  if (Number(payload.nominal) <= 0) {
+    throw new Error('Nominal tagihan harus lebih dari Rp 0.');
+  }
+
+  const periodeBulan = formatPeriodeBulan(payload.tahun, payload.bulan);
+  const customDocId = buildTagihanDocId(perumahanId, cleanNoKk, periodeBulan);
+  const tagihanRef = doc(db, 'tagihan_iuran', customDocId);
+  const periodeLabel = `${NAMA_BULAN_ID[payload.bulan - 1]} ${payload.tahun}`;
+
+  // 1. Cek apakah dokumen dengan ID deterministik ${perumahan_id}_${no_kk}_${periode_bulan} sudah ada
+  const existingSnap = await getDoc(tagihanRef);
+  if (existingSnap.exists()) {
+    const existingData = existingSnap.data() as TagihanIuran;
+    if (existingData.status !== 'dibatalkan' && existingData.status !== 'ditolak') {
+      throw new Error(
+        `Peringatan: Tagihan untuk No. KK ${effectiveNoKk} - ${payload.nama_warga} (${payload.no_rumah}) pada bulan ${periodeLabel} (ID: ${customDocId}) sudah terdaftar di database dengan status "${existingData.status.replace('_', ' ').toUpperCase()}".`
+      );
+    }
+  }
+
+  // 2. Cek apakah sudah ada tagihan/pembayaran aktif untuk No. KK yang sama pada periode tersebut
+  const [perumahanSnap, tagihanKkSnap, paySnap] = await Promise.all([
+    getDoc(doc(db, 'perumahan', perumahanId)).catch(() => null),
+    getDocs(
+      query(
+        collection(db, 'tagihan_iuran'),
+        where('perumahan_id', '==', perumahanId),
+        limit(500)
+      )
+    ),
+    getDocs(
+      query(
+        collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'),
+        where('perumahan_id', '==', perumahanId),
+        limit(200)
+      )
+    ),
+  ]);
+
+  const duplicateTagihanKk = tagihanKkSnap.docs.find((d) => {
+    const t = d.data() as TagihanIuran;
+    if (t.is_susulan || t.pos_id) return false;
+    const tNoKk = (t.no_kk || t.warga_id || t.no_rumah || '').trim().toLowerCase();
+    return (
+      t.perumahan_id === perumahanId &&
+      t.periode_bulan === periodeBulan &&
+      t.status !== 'dibatalkan' &&
+      t.status !== 'ditolak' &&
+      (d.id === customDocId || tNoKk === effectiveNoKk.toLowerCase())
+    );
+  });
+
+  if (duplicateTagihanKk) {
+    const tData = duplicateTagihanKk.data() as TagihanIuran;
+    throw new Error(
+      `Peringatan: Tagihan untuk No. KK ${effectiveNoKk} - ${payload.nama_warga} (${payload.no_rumah}) pada bulan ${periodeLabel} sudah terdaftar di database dengan status "${tData.status.replace('_', ' ').toUpperCase()}".`
+    );
+  }
+
+  const duplicatePayment = paySnap.docs.find((d) => {
+    const p = d.data() as PembayaranIuran;
+    if (p.is_susulan || p.pos_id) return false;
+    const pNoKk = (p.no_kk || p.uid_warga || p.no_rumah || '').trim().toLowerCase();
+    return (
+      p.perumahan_id === perumahanId &&
+      p.tipe === 'rutin' &&
+      p.periode_bulan === payload.bulan &&
+      p.periode_tahun === payload.tahun &&
+      (p.status === 'lunas' || p.status === 'menunggu_verifikasi') &&
+      (p.uid_warga === cleanNoKk || p.id === customDocId || pNoKk === effectiveNoKk.toLowerCase())
+    );
+  });
+
+  if (duplicatePayment) {
+    const pData = duplicatePayment.data() as PembayaranIuran;
+    throw new Error(
+      `Peringatan: Tagihan untuk No. KK ${effectiveNoKk} - ${payload.nama_warga} (${payload.no_rumah}) pada bulan ${periodeLabel} sudah terdaftar di database dengan status "${pData.status.replace('_', ' ').toUpperCase()}".`
+    );
+  }
+
+  const initialStatus = payload.status || 'belum_bayar';
+  const nominalVal = Number(payload.nominal);
+  const perumahanData = perumahanSnap?.exists()
+    ? (perumahanSnap.data() as Perumahan)
+    : undefined;
+  const activePosItems =
+    payload.rincian_pos && payload.rincian_pos.length > 0
+      ? payload.rincian_pos
+      : perumahanData?.pos_iuran_rutin || [];
+  const snapshotRincianPos = sanitizeRincianPosSnapshot(activePosItems, nominalVal);
+  const ketText = (payload.keterangan || `Iuran Rutin ${periodeLabel}`).trim();
+  const actorUid = payload.created_by_uid || auditActor?.uid || 'system';
+  const actorNama = payload.created_by_nama || auditActor?.nama || 'Pengurus';
+
+  try {
+    let kasDocId = '';
+    if (initialStatus === 'lunas') {
+      const kasRef = doc(collection(db, 'perumahan', perumahanId, 'transaksi_kas'));
+      kasDocId = kasRef.id;
+      await setDoc(kasRef, {
+        jenis: 'masuk',
+        kategori: 'Iuran Tunai Warga',
+        keterangan: `Tunai: ${payload.nama_warga} (${payload.no_rumah} / KK ${effectiveNoKk}) periode ${payload.bulan}/${payload.tahun}`,
+        nominal: nominalVal,
+        sumber: 'iuran_otomatis',
+        status: 'sah',
+        created_by_uid: actorUid,
+        created_by_nama: actorNama,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp(),
+      });
+
+      const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', customDocId);
+      await setDoc(payRef, {
+        perumahan_id: perumahanId,
+        batch_id: `single_${customDocId}`,
+        uid_warga: cleanNoKk,
+        nama_warga: payload.nama_warga.trim(),
+        no_rumah: payload.no_rumah.trim(),
+        no_kk: effectiveNoKk,
+        tipe: 'rutin',
+        tagihan_id: customDocId,
+        periode_bulan: payload.bulan,
+        periode_tahun: payload.tahun,
+        nominal: nominalVal,
+        total_nominal: nominalVal,
+        rincian_pos: snapshotRincianPos,
+        metode: 'tunai',
+        status: 'lunas',
+        verified_by: actorUid,
+        kas_id: kasDocId,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp(),
+      });
+    }
+
+    // Simpan ke koleksi tagihan_iuran menggunakan setDoc dengan customDocId deterministik ${perumahan_id}_${no_kk}_${periode_bulan}
+    await setDoc(doc(db, 'tagihan_iuran', customDocId), {
+      perumahan_id: perumahanId,
+      warga_id: cleanNoKk,
+      uid_warga: cleanNoKk,
+      nama_warga: payload.nama_warga.trim(),
+      no_rumah: payload.no_rumah.trim(),
+      no_kk: effectiveNoKk,
+      periode_bulan: periodeBulan,
+      bulan: payload.bulan,
+      tahun: payload.tahun,
+      nominal: nominalVal,
+      total_nominal: nominalVal,
+      rincian_pos: snapshotRincianPos,
+      tipe: 'rutin',
+      keterangan: ketText,
+      status: initialStatus,
+      metode: initialStatus === 'lunas' ? 'tunai' : 'belum_dipilih',
+      ...(initialStatus === 'lunas'
+        ? {
+            verified_by: actorUid,
+            kas_id: kasDocId,
+          }
+        : {}),
+      created_by_uid: actorUid,
+      created_by_nama: actorNama,
+      created_at: serverTimestamp(),
+      updated_at: serverTimestamp(),
+    });
+
+    await recordAdminActivity(perumahanId, auditActor, {
+      kategori: 'Tagihan & Iuran',
+      jenis_aktivitas: 'Tambah Tagihan Iuran (Satuan)',
+      detail: `Membuat tagihan iuran satuan (ID: ${customDocId}) untuk KK ${effectiveNoKk} - ${payload.nama_warga} (${payload.no_rumah}) periode ${periodeLabel} sebesar Rp${nominalVal.toLocaleString('id-ID')} [Status: ${initialStatus}] pada perumahan ${perumahanId}`,
+      target_info: `${customDocId}`,
+    });
+
+    return {
+      id: customDocId,
+      docId: customDocId,
+      periodeBulan,
+      nama_warga: payload.nama_warga.trim(),
+      no_rumah: payload.no_rumah.trim(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `tagihan_iuran/${customDocId}`);
+  }
+}
+
+/**
+ * Super Admin / Pengurus: Edit dokumen tagihan_iuran (nominal, periode bulan/tahun, keterangan, status)
+ * sekaligus menyinkronkan subkoleksi pembayaran_iuran dan transaksi_kas serta mencatat Log Aktivitas Admin.
+ */
+export async function updateSuperAdminTagihanIuran(
+  perumahanId: string,
+  existingTagihan: TagihanIuran,
+  updates: {
+    nominal: number;
+    bulan: number;
+    tahun: number;
+    keterangan: string;
+    status: 'belum_bayar' | 'menunggu_verifikasi' | 'lunas';
+    rincian_pos?: RincianPosSnapshotItem[];
+  },
+  auditActor?: AdminAuditActor
+): Promise<void> {
+  if (!perumahanId || perumahanId === 'global_admin') {
+    throw new Error('ID Perumahan tidak valid untuk mengedit tagihan.');
+  }
+  const nextNominal = Math.max(0, Number(updates.nominal || 0));
+  const nextBulan = Math.min(12, Math.max(1, Number(updates.bulan || existingTagihan.bulan)));
+  const nextTahun = Math.min(2100, Math.max(2020, Number(updates.tahun || existingTagihan.tahun)));
+  const nextPeriodeBulan = formatPeriodeBulan(nextTahun, nextBulan);
+  const nextKeterangan =
+    (updates.keterangan || '').trim().slice(0, 300) ||
+    `Iuran Rutin ${NAMA_BULAN_ID[nextBulan - 1]} ${nextTahun}`;
+  const nextStatus = updates.status;
+  const actorUid = auditActor?.uid || 'super_admin';
+  const actorNama = auditActor?.nama || 'Super Admin';
+
+  const snapshotRincian =
+    updates.rincian_pos && updates.rincian_pos.length > 0
+      ? sanitizeRincianPosSnapshot(updates.rincian_pos, nextNominal)
+      : existingTagihan.rincian_pos && existingTagihan.rincian_pos.length > 0
+      ? existingTagihan.rincian_pos
+      : sanitizeRincianPosSnapshot([], nextNominal);
+
+  const tagihanRef = doc(db, 'tagihan_iuran', existingTagihan.id);
+  const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', existingTagihan.id);
+
+  try {
+    const [tagihanSnap, paySnap] = await Promise.all([getDoc(tagihanRef), getDoc(payRef)]);
+    const currentTagihan = tagihanSnap.exists()
+      ? (tagihanSnap.data() as TagihanIuran)
+      : existingTagihan;
+    const currentPay = paySnap.exists() ? (paySnap.data() as PembayaranIuran) : undefined;
+
+    let resolvedKasId = currentTagihan.kas_id || currentPay?.kas_id || '';
+
+    // Apabila status diubah menjadi 'lunas' dan belum memiliki transaksi_kas, buat transaksi_kas otomatis
+    if (nextStatus === 'lunas' && !resolvedKasId && nextNominal > 0) {
+      const kasRef = doc(collection(db, 'perumahan', perumahanId, 'transaksi_kas'));
+      resolvedKasId = kasRef.id;
+      await setDoc(kasRef, {
+        jenis: 'masuk',
+        kategori: currentTagihan.tipe === 'sekali_bayar' ? 'Iuran Sekali Bayar' : 'Iuran Bulanan Warga',
+        keterangan: `Pembayaran ${currentTagihan.nama_warga} (${currentTagihan.no_rumah}) periode ${nextBulan}/${nextTahun}`,
+        nominal: nextNominal,
+        sumber: 'iuran_otomatis',
+        status: 'sah',
+        created_by_uid: actorUid,
+        created_by_nama: actorNama,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp(),
+      });
+    } else if (nextStatus === 'lunas' && resolvedKasId && nextNominal > 0) {
+      // Sinkronkan nominal di transaksi_kas apabila dokumen kas ada dan masih sah
+      const kasRef = doc(db, 'perumahan', perumahanId, 'transaksi_kas', resolvedKasId);
+      const kasSnap = await getDoc(kasRef).catch(() => null);
+      if (kasSnap && kasSnap.exists() && kasSnap.data().status === 'sah') {
+        await updateDoc(kasRef, {
+          jenis: kasSnap.data().jenis || 'masuk',
+          kategori: kasSnap.data().kategori || 'Iuran Bulanan Warga',
+          keterangan: `Pembayaran ${currentTagihan.nama_warga} (${currentTagihan.no_rumah}) periode ${nextBulan}/${nextTahun}`,
+          nominal: nextNominal,
+          updated_at: serverTimestamp(),
+        }).catch(() => null);
+      }
+    } else if (nextStatus !== 'lunas' && resolvedKasId) {
+      // Apabila sebelumnya lunas lalu diubah menjadi belum_bayar / menunggu_verifikasi, batalkan transaksi_kas terkait
+      const kasRef = doc(db, 'perumahan', perumahanId, 'transaksi_kas', resolvedKasId);
+      const kasSnap = await getDoc(kasRef).catch(() => null);
+      if (kasSnap && kasSnap.exists() && kasSnap.data().status === 'sah') {
+        await updateDoc(kasRef, {
+          status: 'dibatalkan',
+          alasan_batal: `Status tagihan diubah menjadi ${nextStatus} oleh ${actorNama}`,
+          dibatalkan_oleh: actorNama,
+          updated_at: serverTimestamp(),
+        }).catch(() => null);
+      }
+      resolvedKasId = '';
+    }
+
+    const updatedTagihanDoc: Record<string, unknown> = {
+      perumahan_id: perumahanId,
+      warga_id: currentTagihan.warga_id || sanitizeTagihanIdSegment(currentTagihan.no_kk || currentTagihan.no_rumah),
+      uid_warga: currentTagihan.uid_warga || currentTagihan.warga_id,
+      nama_warga: currentTagihan.nama_warga,
+      no_rumah: currentTagihan.no_rumah,
+      ...(currentTagihan.no_kk ? { no_kk: currentTagihan.no_kk } : {}),
+      periode_bulan: nextPeriodeBulan,
+      bulan: nextBulan,
+      tahun: nextTahun,
+      nominal: nextNominal,
+      total_nominal: nextNominal,
+      rincian_pos: snapshotRincian,
+      ...(currentTagihan.pos_id ? { pos_id: currentTagihan.pos_id } : {}),
+      ...(currentTagihan.is_susulan ? { is_susulan: true } : {}),
+      tipe: currentTagihan.tipe || 'rutin',
+      keterangan: nextKeterangan,
+      status: nextStatus,
+      metode:
+        nextStatus === 'lunas'
+          ? currentTagihan.metode && currentTagihan.metode !== 'belum_dipilih'
+            ? currentTagihan.metode
+            : 'tunai'
+          : currentTagihan.metode || 'belum_dipilih',
+      ...(currentTagihan.bukti_url ? { bukti_url: currentTagihan.bukti_url } : {}),
+      ...(currentTagihan.batch_id ? { batch_id: currentTagihan.batch_id } : {}),
+      ...(nextStatus === 'lunas' && resolvedKasId ? { kas_id: resolvedKasId } : {}),
+      ...(nextStatus === 'lunas' ? { verified_by: actorUid } : {}),
+      ...(currentTagihan.created_by_uid ? { created_by_uid: currentTagihan.created_by_uid } : {}),
+      ...(currentTagihan.created_by_nama ? { created_by_nama: currentTagihan.created_by_nama } : {}),
+      created_at: currentTagihan.created_at || serverTimestamp(),
+      updated_at: serverTimestamp(),
+    };
+
+    await setDoc(tagihanRef, updatedTagihanDoc);
+
+    // Sinkronkan juga dokumen pembayaran_iuran jika sudah ada atau jika status menjadi lunas / menunggu_verifikasi
+    if (paySnap.exists() || nextStatus === 'lunas' || nextStatus === 'menunggu_verifikasi') {
+      const payPayload: Record<string, unknown> = {
+        perumahan_id: perumahanId,
+        batch_id: currentPay?.batch_id || currentTagihan.batch_id || `cms_${existingTagihan.id}`,
+        uid_warga: currentPay?.uid_warga || currentTagihan.uid_warga || currentTagihan.warga_id,
+        nama_warga: currentTagihan.nama_warga,
+        no_rumah: currentTagihan.no_rumah,
+        ...(currentTagihan.no_kk ? { no_kk: currentTagihan.no_kk } : {}),
+        tipe: currentTagihan.tipe || 'rutin',
+        tagihan_id: existingTagihan.id,
+        periode_bulan: nextBulan,
+        periode_tahun: nextTahun,
+        nominal: nextNominal,
+        total_nominal: nextNominal,
+        rincian_pos: snapshotRincian,
+        ...(currentTagihan.pos_id ? { pos_id: currentTagihan.pos_id } : {}),
+        ...(currentTagihan.is_susulan ? { is_susulan: true } : {}),
+        metode:
+          nextStatus === 'lunas'
+            ? currentPay?.metode && currentPay.metode !== 'belum_dipilih'
+              ? currentPay.metode
+              : 'tunai'
+            : currentPay?.metode || 'belum_dipilih',
+        ...(currentPay?.bukti_url || currentTagihan.bukti_url
+          ? { bukti_url: currentPay?.bukti_url || currentTagihan.bukti_url }
+          : {}),
+        status: nextStatus,
+        ...(nextStatus === 'lunas' ? { verified_by: actorUid } : {}),
+        ...(nextStatus === 'lunas' && resolvedKasId ? { kas_id: resolvedKasId } : {}),
+        created_at: currentPay?.created_at || currentTagihan.created_at || serverTimestamp(),
+        updated_at: serverTimestamp(),
+      };
+      await setDoc(payRef, payPayload);
+    }
+
+    await recordAdminActivity(perumahanId, auditActor, {
+      kategori: 'Tagihan & Iuran',
+      jenis_aktivitas: 'Edit Tagihan Iuran (CMS Super Admin)',
+      detail: `Mengubah tagihan ${currentTagihan.nama_warga} (${currentTagihan.no_rumah} / KK ${currentTagihan.no_kk || '-'}) ID: ${existingTagihan.id} menjadi periode ${nextPeriodeBulan}, nominal Rp${nextNominal.toLocaleString('id-ID')}, status: ${nextStatus.toUpperCase()}`,
+      target_info: existingTagihan.id,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `tagihan_iuran/${existingTagihan.id}`);
+  }
+}
+
+/**
+ * Super Admin: Hapus dokumen tagihan_iuran beserta dokumen pembayaran_iuran terkait
+ * (dan batalkan/hapus transaksi_kas terkait bila ada), lalu catat ke Log Aktivitas Admin.
+ */
+export async function deleteSuperAdminTagihanIuran(
+  perumahanId: string,
+  tagihan: TagihanIuran,
+  auditActor?: AdminAuditActor
+): Promise<void> {
+  if (!perumahanId || perumahanId === 'global_admin') {
+    throw new Error('ID Perumahan tidak valid untuk menghapus tagihan.');
+  }
+  const tagihanRef = doc(db, 'tagihan_iuran', tagihan.id);
+  const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', tagihan.id);
+  const actorNama = auditActor?.nama || 'Super Admin';
+
+  try {
+    const paySnap = await getDoc(payRef).catch(() => null);
+    const kasId = tagihan.kas_id || (paySnap?.exists() ? (paySnap.data() as PembayaranIuran).kas_id : '');
+
+    if (kasId) {
+      const kasRef = doc(db, 'perumahan', perumahanId, 'transaksi_kas', kasId);
+      const kasSnap = await getDoc(kasRef).catch(() => null);
+      if (kasSnap && kasSnap.exists() && kasSnap.data().status === 'sah') {
+        await updateDoc(kasRef, {
+          status: 'dibatalkan',
+          alasan_batal: `Tagihan ${tagihan.id} dihapus oleh ${actorNama}`,
+          dibatalkan_oleh: actorNama,
+          updated_at: serverTimestamp(),
+        }).catch(() => null);
+      }
+    }
+
+    if (paySnap && paySnap.exists()) {
+      await deleteDoc(payRef);
+    }
+
+    await deleteDoc(tagihanRef);
+
+    await recordAdminActivity(perumahanId, auditActor, {
+      kategori: 'Tagihan & Iuran',
+      jenis_aktivitas: 'Hapus Tagihan Iuran (CMS Super Admin)',
+      detail: `Menghapus dokumen tagihan iuran (ID: ${tagihan.id}) milik ${tagihan.nama_warga} (${tagihan.no_rumah} / KK ${tagihan.no_kk || '-'}) periode ${tagihan.periode_bulan} senilai Rp${Number(tagihan.total_nominal ?? tagihan.nominal ?? 0).toLocaleString('id-ID')} pada perumahan ${perumahanId}`,
+      target_info: tagihan.id,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `tagihan_iuran/${tagihan.id}`);
+  }
+}
+
+/**
+ * Generate Tagihan Massal 1 Bulan (Level Rumah Tangga: 1 Tagihan per No. KK & Isolasi Ketat per perumahan_id):
+ * - Mengelompokkan warga aktif berdasarkan No. KK (no_kk) unik di dalam perumahan_id
+ * - Menggunakan setDoc(doc(db, 'tagihan_iuran', customDocId), data) dengan format ID: ${perumahan_id}_${no_kk}_${periode_bulan}
+ * - Memastikan setiap No. KK hanya menerima 1 tagihan per bulan (tidak berlipat ganda meskipun 1 KK memiliki banyak akun keluarga)
+ * - Melewati (skip) No. KK yang sudah memiliki tagihan pada periode tersebut
+ */
+export async function generateMassalTagihanIuran(
+  perumahanId: string,
+  payload: {
+    bulan: number;
+    tahun: number;
+    nominal: number;
+    rincian_pos?: RincianPosSnapshotItem[];
+    keterangan?: string;
+    created_by_uid?: string;
+    created_by_nama?: string;
+  },
+  auditActor?: AdminAuditActor
+): Promise<{
+  createdCount: number;
+  skippedCount: number;
+  totalActive: number;
+  periodeBulan: string;
+  message: string;
+}> {
+  if (!perumahanId || perumahanId === 'global_admin') {
+    throw new Error('ID Perumahan tidak valid untuk proses generate tagihan.');
+  }
+  const nominalVal = Number(payload.nominal);
+  if (nominalVal <= 0) {
+    throw new Error(
+      'Nominal tagihan bulanan harus lebih dari Rp 0. Silakan isi nominal iuran atau atur tarif di menu Pengaturan.'
+    );
+  }
+
+  const periodeBulan = formatPeriodeBulan(payload.tahun, payload.bulan);
+  const periodeLabel = `${NAMA_BULAN_ID[payload.bulan - 1]} ${payload.tahun}`;
+  const ketText = (payload.keterangan || `Tagihan Iuran Bulanan ${periodeLabel}`).trim();
+  const actorUid = payload.created_by_uid || auditActor?.uid || 'system';
+  const actorNama = payload.created_by_nama || auditActor?.nama || 'Pengurus';
+
+  // 1. Baca dokumen perumahan (untuk snapshot rincian_pos aktif), daftar warga, PII, & catatan tagihan
+  const [perumahanSnap, usersSnap, invitesSnap, piiSnap, existingTagihanSnap, existingPaySnap] =
+    await Promise.all([
+      getDoc(doc(db, 'perumahan', perumahanId)).catch(() => null),
+      getDocs(
+        query(
+          collection(db, 'perumahan', perumahanId, 'users'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'invited_warga'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
+      getDocs(collection(db, 'perumahan', perumahanId, 'users_pii')).catch(() => null),
+      getDocs(
+        query(
+          collection(db, 'tagihan_iuran'),
+          where('perumahan_id', '==', perumahanId),
+          limit(1000)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
+    ]);
+
+  const perumahanData = perumahanSnap?.exists()
+    ? (perumahanSnap.data() as Perumahan)
+    : undefined;
+  const activePosItems =
+    payload.rincian_pos && payload.rincian_pos.length > 0
+      ? payload.rincian_pos
+      : perumahanData?.pos_iuran_rutin || [];
+  const snapshotRincianPos = sanitizeRincianPosSnapshot(activePosItems, nominalVal);
+  const sumSnapshotPos = snapshotRincianPos.reduce(
+    (sum, item) => sum + Number(item.nominal || 0),
+    0
+  );
+  const totalNominalVal = nominalVal > 0 ? nominalVal : sumSnapshotPos;
+
+  const usersList = usersSnap.docs
+    .map((d) => d.data() as WargaDirectoryUser)
+    .filter((u) => u.perumahan_id === perumahanId);
+  const invitesList = invitesSnap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<InvitedWarga, 'id'>) }))
+    .filter((inv) => inv.perumahan_id === perumahanId);
+  const piiMap: Record<string, WargaPrivatePii> = {};
+  if (piiSnap) {
+    piiSnap.forEach((d) => {
+      piiMap[d.id] = d.data() as WargaPrivatePii;
+    });
+  }
+
+  // Kelompokkan warga aktif berdasarkan No. KK unik (1 entri per No. KK)
+  const activeKkHouseholds = buildActiveWargaListForIuran(
+    perumahanId,
+    usersList,
+    invitesList,
+    piiMap
+  );
+  if (activeKkHouseholds.length === 0) {
+    return {
+      createdCount: 0,
+      skippedCount: 0,
+      totalActive: 0,
+      periodeBulan,
+      message: 'Belum ada Kepala Keluarga (No. KK) aktif yang terdaftar pada perumahan ini.',
+    };
+  }
+
+  // 2. Kumpulkan seluruh tagihan utama yang sudah ada pada perumahan_id dan periode_bulan tersebut
+  //    (Dokumen tagihan yang sudah terbit TIDAK PERNAH diubah atau di-reset)
+  const existingDocIds = new Set<string>();
+  const existingKkSegments = new Set<string>();
+  const existingKkNormalized = new Set<string>();
+
+  existingTagihanSnap.docs.forEach((d) => {
+    const t = d.data() as TagihanIuran;
+    if (t.is_susulan || t.pos_id) return;
+    if (
+      t.perumahan_id === perumahanId &&
+      t.periode_bulan === periodeBulan &&
+      t.status !== 'dibatalkan' &&
+      t.status !== 'ditolak'
+    ) {
+      existingDocIds.add(d.id);
+      if (t.warga_id) existingKkSegments.add(sanitizeTagihanIdSegment(t.warga_id));
+      if (t.uid_warga) existingKkSegments.add(sanitizeTagihanIdSegment(t.uid_warga));
+      const tNoKk = (t.no_kk || t.no_rumah || '').trim().toLowerCase();
+      if (tNoKk) {
+        existingKkNormalized.add(tNoKk);
+        existingKkSegments.add(sanitizeTagihanIdSegment(tNoKk));
+      }
+    }
+  });
+
+  existingPaySnap.docs.forEach((d) => {
+    const p = d.data() as PembayaranIuran;
+    if (p.is_susulan || p.pos_id) return;
+    if (
+      p.perumahan_id === perumahanId &&
+      p.tipe === 'rutin' &&
+      p.periode_bulan === payload.bulan &&
+      p.periode_tahun === payload.tahun &&
+      (p.status === 'lunas' || p.status === 'menunggu_verifikasi' || p.status === 'belum_bayar')
+    ) {
+      existingDocIds.add(d.id);
+      if (p.uid_warga) existingKkSegments.add(sanitizeTagihanIdSegment(p.uid_warga));
+      const pNoKk = (p.no_kk || p.no_rumah || '').trim().toLowerCase();
+      if (pNoKk) {
+        existingKkNormalized.add(pNoKk);
+        existingKkSegments.add(sanitizeTagihanIdSegment(pNoKk));
+      }
+    }
+  });
+
+  let createdCount = 0;
+  let skippedCount = 0;
+
+  // 3. Tulis 1 tagihan per No. KK unik dengan ID deterministik ${perumahan_id}_${no_kk}_${periode_bulan}
+  //    beserta snapshot rincian_pos & total_nominal saat tagihan diterbitkan
+  for (const w of activeKkHouseholds) {
+    const effectiveNoKk = (w.no_kk && w.no_kk !== '-' ? w.no_kk : w.no_rumah || w.uid).trim();
+    const cleanNoKk = sanitizeTagihanIdSegment(effectiveNoKk);
+    const customDocId = buildTagihanDocId(perumahanId, cleanNoKk, periodeBulan);
+    const normalizedKk = effectiveNoKk.toLowerCase();
+
+    const alreadyExists =
+      existingDocIds.has(customDocId) ||
+      existingKkSegments.has(cleanNoKk) ||
+      (normalizedKk && existingKkNormalized.has(normalizedKk));
+
+    if (alreadyExists) {
+      skippedCount += 1;
+      continue;
+    }
+
+    try {
+      await setDoc(doc(db, 'tagihan_iuran', customDocId), {
+        perumahan_id: perumahanId,
+        warga_id: cleanNoKk,
+        uid_warga: cleanNoKk,
+        nama_warga: w.nama.trim(),
+        no_rumah: (w.no_rumah || '-').trim(),
+        no_kk: effectiveNoKk,
+        periode_bulan: periodeBulan,
+        bulan: payload.bulan,
+        tahun: payload.tahun,
+        nominal: totalNominalVal,
+        total_nominal: totalNominalVal,
+        rincian_pos: snapshotRincianPos,
+        tipe: 'rutin',
+        keterangan: ketText,
+        status: 'belum_bayar',
+        metode: 'belum_dipilih',
+        created_by_uid: actorUid,
+        created_by_nama: actorNama,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp(),
+      });
+
+      existingDocIds.add(customDocId);
+      existingKkSegments.add(cleanNoKk);
+      if (normalizedKk) existingKkNormalized.add(normalizedKk);
+      createdCount += 1;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, `tagihan_iuran/${customDocId}`);
+    }
+  }
+
+  const posNamesSummary = snapshotRincianPos
+    .map((p) => `${p.nama} (Rp${Number(p.nominal).toLocaleString('id-ID')})`)
+    .join(' + ');
+
+  const summaryMessage =
+    createdCount === 0 && skippedCount > 0
+      ? `Semua Kepala Keluarga (No. KK) aktif di perumahan ini sudah memiliki tagihan untuk bulan tersebut (${skippedCount} KK dilewati & dilindungi tanpa perubahan tarif).`
+      : `Berhasil membuat ${createdCount} tagihan baru dengan snapshot rincian pos [${posNamesSummary}]. ${skippedCount} KK yang sudah terbit dilewati (dilindungi).`;
+
+  // 4. Catat ke dalam Log Aktivitas Admin lengkap dengan perumahan_id
+  await recordAdminActivity(perumahanId, auditActor, {
+    kategori: 'Tagihan & Iuran',
+    jenis_aktivitas: 'Generate Tagihan Massal 1 Bulan',
+    detail: `Generate Tagihan Massal periode ${periodeLabel} (${periodeBulan}) pada perumahan_id "${perumahanId}" (Total Rp${totalNominalVal.toLocaleString('id-ID')} · Snapshot Pos: ${posNamesSummary}): ${summaryMessage}`,
+    target_info: `${perumahanId} (${periodeBulan})`,
+  });
+
+  return {
+    createdCount,
+    skippedCount,
+    totalActive: activeKkHouseholds.length,
+    periodeBulan,
+    message: summaryMessage,
+  };
+}
+
+/**
+ * Terbitkan Tagihan Susulan Bulan Berjalan untuk Pos Iuran Rutin Baru:
+ * - Menggunakan ID deterministik anti-dobel: ${perumahan_id}_${no_kk}_${periode_bulan}_${pos_id}
+ * - Tidak mengubah tagihan bulanan utama yang sudah terbit
+ * - Melewati (skip) No. KK apabila tagihan utamanya bulan ini sudah memuat pos tersebut di rincian_pos
+ *   atau apabila tagihan susulan untuk pos tersebut sudah pernah diterbitkan
+ */
+export async function generateTagihanSusulanPosRutin(
+  perumahanId: string,
+  payload: {
+    pos_id: string;
+    nama_pos: string;
+    nominal: number;
+    bulan?: number;
+    tahun?: number;
+    created_by_uid?: string;
+    created_by_nama?: string;
+  },
+  auditActor?: AdminAuditActor
+): Promise<{
+  createdCount: number;
+  skippedCount: number;
+  totalActive: number;
+  periodeBulan: string;
+  message: string;
+}> {
+  if (!perumahanId || perumahanId === 'global_admin') {
+    throw new Error('ID Perumahan tidak valid untuk menerbitkan tagihan susulan.');
+  }
+  const nominalVal = Number(payload.nominal);
+  if (nominalVal <= 0) {
+    throw new Error('Nominal pos iuran susulan harus lebih dari Rp 0.');
+  }
+  const cleanPosNama = (payload.nama_pos || '').trim();
+  const cleanPosIdRaw = (payload.pos_id || cleanPosNama).trim();
+  if (!cleanPosNama || !cleanPosIdRaw) {
+    throw new Error('Identitas pos iuran rutin baru tidak lengkap.');
+  }
+
+  const now = new Date();
+  const bulan = payload.bulan || now.getMonth() + 1;
+  const tahun = payload.tahun || now.getFullYear();
+  const periodeBulan = formatPeriodeBulan(tahun, bulan);
+  const periodeLabel = `${NAMA_BULAN_ID[bulan - 1]} ${tahun}`;
+  const actorUid = payload.created_by_uid || auditActor?.uid || 'system';
+  const actorNama = payload.created_by_nama || auditActor?.nama || 'Pengurus';
+
+  const [usersSnap, invitesSnap, piiSnap, existingTagihanSnap, existingPaySnap] =
+    await Promise.all([
+      getDocs(
+        query(
+          collection(db, 'perumahan', perumahanId, 'users'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'invited_warga'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
+      getDocs(collection(db, 'perumahan', perumahanId, 'users_pii')).catch(() => null),
+      getDocs(
+        query(
+          collection(db, 'tagihan_iuran'),
+          where('perumahan_id', '==', perumahanId),
+          limit(1000)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
+    ]);
+
+  const usersList = usersSnap.docs
+    .map((d) => d.data() as WargaDirectoryUser)
+    .filter((u) => u.perumahan_id === perumahanId);
+  const invitesList = invitesSnap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<InvitedWarga, 'id'>) }))
+    .filter((inv) => inv.perumahan_id === perumahanId);
+  const piiMap: Record<string, WargaPrivatePii> = {};
+  if (piiSnap) {
+    piiSnap.forEach((d) => {
+      piiMap[d.id] = d.data() as WargaPrivatePii;
+    });
+  }
+
+  const activeKkHouseholds = buildActiveWargaListForIuran(
+    perumahanId,
+    usersList,
+    invitesList,
+    piiMap
+  );
+  if (activeKkHouseholds.length === 0) {
+    return {
+      createdCount: 0,
+      skippedCount: 0,
+      totalActive: 0,
+      periodeBulan,
+      message: 'Belum ada Kepala Keluarga (No. KK) aktif yang terdaftar pada perumahan ini.',
+    };
+  }
+
+  const existingSusulanIds = new Set<string>();
+  const kkAlreadyHasPosInMainBill = new Set<string>();
+  const lowerPosNama = cleanPosNama.toLowerCase();
+
+  existingTagihanSnap.docs.forEach((d) => {
+    const t = d.data() as TagihanIuran;
+    if (
+      t.perumahan_id !== perumahanId ||
+      t.periode_bulan !== periodeBulan ||
+      t.status === 'dibatalkan' ||
+      t.status === 'ditolak'
+    ) {
+      return;
+    }
+    existingSusulanIds.add(d.id);
+    if (
+      t.pos_id === cleanPosIdRaw ||
+      (Array.isArray(t.rincian_pos) &&
+        t.rincian_pos.some(
+          (rp) =>
+            (rp.id && rp.id === cleanPosIdRaw) ||
+            (rp.nama && rp.nama.trim().toLowerCase() === lowerPosNama)
+        ))
+    ) {
+      const k1 = sanitizeTagihanIdSegment(t.no_kk || t.warga_id || t.no_rumah || '');
+      if (k1) kkAlreadyHasPosInMainBill.add(k1);
+    }
+  });
+
+  existingPaySnap.docs.forEach((d) => {
+    const p = d.data() as PembayaranIuran;
+    if (
+      p.perumahan_id !== perumahanId ||
+      p.periode_bulan !== bulan ||
+      p.periode_tahun !== tahun ||
+      p.status === 'dibatalkan' ||
+      p.status === 'ditolak'
+    ) {
+      return;
+    }
+    existingSusulanIds.add(d.id);
+    if (
+      p.pos_id === cleanPosIdRaw ||
+      (Array.isArray(p.rincian_pos) &&
+        p.rincian_pos.some(
+          (rp) =>
+            (rp.id && rp.id === cleanPosIdRaw) ||
+            (rp.nama && rp.nama.trim().toLowerCase() === lowerPosNama)
+        ))
+    ) {
+      const k1 = sanitizeTagihanIdSegment(p.no_kk || p.uid_warga || p.no_rumah || '');
+      if (k1) kkAlreadyHasPosInMainBill.add(k1);
+    }
+  });
+
+  let createdCount = 0;
+  let skippedCount = 0;
+  const snapshotItem: RincianPosSnapshotItem[] = [
+    {
+      id: cleanPosIdRaw.slice(0, 128),
+      nama: cleanPosNama.slice(0, 120),
+      nominal: nominalVal,
+    },
+  ];
+
+  for (const w of activeKkHouseholds) {
+    const effectiveNoKk = (w.no_kk && w.no_kk !== '-' ? w.no_kk : w.no_rumah || w.uid).trim();
+    const cleanNoKk = sanitizeTagihanIdSegment(effectiveNoKk);
+    const susulanDocId = buildTagihanSusulanDocId(
+      perumahanId,
+      cleanNoKk,
+      periodeBulan,
+      cleanPosIdRaw
+    );
+
+    if (
+      existingSusulanIds.has(susulanDocId) ||
+      kkAlreadyHasPosInMainBill.has(cleanNoKk)
+    ) {
+      skippedCount += 1;
+      continue;
+    }
+
+    try {
+      await setDoc(doc(db, 'tagihan_iuran', susulanDocId), {
+        perumahan_id: perumahanId,
+        warga_id: cleanNoKk,
+        uid_warga: cleanNoKk,
+        nama_warga: w.nama.trim().slice(0, 120) || 'Warga',
+        no_rumah: (w.no_rumah || '-').trim().slice(0, 40) || '-',
+        no_kk: effectiveNoKk.slice(0, 40),
+        periode_bulan: periodeBulan,
+        bulan,
+        tahun,
+        nominal: nominalVal,
+        total_nominal: nominalVal,
+        rincian_pos: snapshotItem,
+        pos_id: cleanPosIdRaw.slice(0, 128),
+        is_susulan: true,
+        tipe: 'rutin',
+        keterangan: `Tagihan Susulan ${cleanPosNama} (${periodeLabel})`.slice(0, 300),
+        status: 'belum_bayar',
+        metode: 'belum_dipilih',
+        created_by_uid: actorUid,
+        created_by_nama: actorNama,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp(),
+      });
+
+      existingSusulanIds.add(susulanDocId);
+      createdCount += 1;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, `tagihan_iuran/${susulanDocId}`);
+    }
+  }
+
+  const summaryMessage =
+    createdCount === 0 && skippedCount > 0
+      ? `Seluruh ${skippedCount} KK aktif sudah memiliki tagihan untuk pos "${cleanPosNama}" pada bulan ${periodeLabel} (tidak ada tagihan ganda yang dibuat).`
+      : `Berhasil menerbitkan ${createdCount} Tagihan Susulan Bulan Ini untuk pos "${cleanPosNama}" (Rp${nominalVal.toLocaleString('id-ID')}) dengan ID anti-dobel \${perumahan_id}_\${no_kk}_${periodeBulan}_${sanitizeTagihanIdSegment(cleanPosIdRaw)}. ${skippedCount} KK dilewati.`;
+
+  await recordAdminActivity(perumahanId, auditActor, {
+    kategori: 'Tagihan & Iuran',
+    jenis_aktivitas: 'Terbitkan Tagihan Susulan Pos Baru',
+    detail: `Menerbitkan tagihan susulan bulan berjalan (${periodeLabel}) untuk pos baru "${cleanPosNama}" (Rp${nominalVal.toLocaleString('id-ID')}): ${summaryMessage}`,
+    target_info: `${cleanPosNama} (${periodeBulan})`,
+  });
+
+  return {
+    createdCount,
+    skippedCount,
+    totalActive: activeKkHouseholds.length,
+    periodeBulan,
+    message: summaryMessage,
+  };
+}
+
 export async function submitWargaIuranProof(
   perumahanId: string,
   payload: {
@@ -124,6 +1380,9 @@ export async function submitWargaIuranProof(
     no_kk?: string;
     tipe: 'rutin' | 'sekali_bayar';
     tagihan_id?: string;
+    pos_id?: string;
+    is_susulan?: boolean;
+    rincian_pos?: RincianPosSnapshotItem[];
     periode_bulan: number;
     periode_tahun: number;
     nominal: number;
@@ -131,31 +1390,137 @@ export async function submitWargaIuranProof(
     batch_id?: string;
   }
 ): Promise<void> {
+  if (Number(payload.nominal) <= 0) {
+    throw new Error('Nominal tagihan harus lebih dari Rp 0. Atur tarif iuran di menu Pengaturan terlebih dahulu.');
+  }
   const path = `perumahan/${perumahanId}/pembayaran_iuran`;
-  const effectiveNoKk = (payload.no_kk || payload.no_rumah || '').trim();
-  const batchId = payload.batch_id || `batch_${payload.uid_warga}_${Date.now()}`;
+  const rawKk = (payload.no_kk && payload.no_kk.trim() !== '-' ? payload.no_kk.trim() : '') ||
+    (payload.no_rumah && payload.no_rumah.trim() !== '-' ? payload.no_rumah.trim() : '') ||
+    (payload.uid_warga || '').trim();
+  const effectiveNoKk = rawKk.slice(0, 40) || 'WARGA';
+  const cleanNoKk = sanitizeTagihanIdSegment(effectiveNoKk);
+  const batchId = (payload.batch_id || `batch_${cleanNoKk}_${Date.now()}`).slice(0, 128);
+  const safeNamaWarga = (payload.nama_warga || 'Warga').trim().slice(0, 120) || 'Warga';
+  const safeNoRumah = (payload.no_rumah || '-').trim().slice(0, 40) || '-';
+  const safeUidWarga = (payload.uid_warga || '').trim().slice(0, 128);
+  const safeNominal = Number(payload.nominal) || 0;
+  const periodeBulanStr = formatPeriodeBulan(payload.periode_tahun, payload.periode_bulan);
+  const customDocId =
+    payload.tipe === 'rutin'
+      ? payload.tagihan_id && payload.tagihan_id.startsWith(`${perumahanId}_`)
+        ? payload.tagihan_id.slice(0, 128)
+        : payload.pos_id
+        ? buildTagihanSusulanDocId(perumahanId, cleanNoKk, periodeBulanStr, payload.pos_id)
+        : buildTagihanDocId(perumahanId, cleanNoKk, periodeBulanStr)
+      : buildTagihanDocId(
+          perumahanId,
+          cleanNoKk,
+          `once-${sanitizeTagihanIdSegment(payload.tagihan_id || String(Date.now()))}`
+        );
+
   try {
-    const batch = writeBatch(db);
-    const payRef = doc(collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'));
-    batch.set(payRef, {
+    const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', customDocId);
+    const tagihanRef = doc(db, 'tagihan_iuran', customDocId);
+    const [existingPaySnap, existingTagihanSnap, perumahanSnap] = await Promise.all([
+      getDoc(payRef),
+      payload.tipe === 'rutin' ? getDoc(tagihanRef) : Promise.resolve(null),
+      payload.tipe === 'rutin'
+        ? getDoc(doc(db, 'perumahan', perumahanId)).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const existingPayData = existingPaySnap.exists()
+      ? (existingPaySnap.data() as PembayaranIuran)
+      : undefined;
+    const existingTagihanData =
+      existingTagihanSnap && existingTagihanSnap.exists()
+        ? (existingTagihanSnap.data() as TagihanIuran)
+        : undefined;
+    const perumahanPosList =
+      perumahanSnap && perumahanSnap.exists()
+        ? (perumahanSnap.data() as Perumahan).pos_iuran_rutin || []
+        : [];
+
+    const existingPayCreatedAt = existingPayData?.created_at || serverTimestamp();
+    const existingTagihanCreatedAt = existingTagihanData?.created_at || serverTimestamp();
+
+    // Pertahankan snapshot rincian_pos & total_nominal dari dokumen tagihan yang sudah terbit
+    const lockedNominal =
+      existingTagihanData?.total_nominal ??
+      existingTagihanData?.nominal ??
+      existingPayData?.total_nominal ??
+      existingPayData?.nominal ??
+      safeNominal;
+
+    const lockedRincianPos =
+      payload.tipe === 'rutin'
+        ? resolveEffectiveRincianPos(
+            existingTagihanData?.rincian_pos ||
+              existingPayData?.rincian_pos ||
+              payload.rincian_pos,
+            lockedNominal,
+            perumahanPosList,
+            periodeBulanStr
+          )
+        : undefined;
+
+    const lockedPosId =
+      existingTagihanData?.pos_id || existingPayData?.pos_id || payload.pos_id;
+    const lockedIsSusulan = Boolean(
+      existingTagihanData?.is_susulan || existingPayData?.is_susulan || payload.is_susulan
+    );
+
+    await setDoc(payRef, {
       perumahan_id: perumahanId,
       batch_id: batchId,
-      uid_warga: payload.uid_warga,
-      nama_warga: payload.nama_warga,
-      no_rumah: payload.no_rumah,
+      uid_warga: safeUidWarga,
+      nama_warga: safeNamaWarga,
+      no_rumah: safeNoRumah,
       no_kk: effectiveNoKk,
       tipe: payload.tipe,
-      tagihan_id: payload.tagihan_id || '',
-      periode_bulan: payload.periode_bulan,
-      periode_tahun: payload.periode_tahun,
-      nominal: payload.nominal,
+      tagihan_id: (payload.tagihan_id || customDocId).slice(0, 128),
+      periode_bulan: Number(payload.periode_bulan),
+      periode_tahun: Number(payload.periode_tahun),
+      nominal: lockedNominal,
+      total_nominal: lockedNominal,
+      ...(lockedRincianPos ? { rincian_pos: lockedRincianPos } : {}),
+      ...(lockedPosId ? { pos_id: lockedPosId.slice(0, 128) } : {}),
+      ...(lockedIsSusulan ? { is_susulan: true } : {}),
       metode: 'transfer_qris',
       bukti_url: payload.bukti_url,
       status: 'menunggu_verifikasi',
-      created_at: serverTimestamp(),
+      created_at: existingPayCreatedAt,
       updated_at: serverTimestamp(),
     });
-    await batch.commit();
+
+    if (payload.tipe === 'rutin') {
+      await setDoc(tagihanRef, {
+        perumahan_id: perumahanId,
+        warga_id: cleanNoKk,
+        uid_warga: safeUidWarga,
+        nama_warga: safeNamaWarga,
+        no_rumah: safeNoRumah,
+        no_kk: effectiveNoKk,
+        periode_bulan: periodeBulanStr,
+        bulan: Number(payload.periode_bulan),
+        tahun: Number(payload.periode_tahun),
+        nominal: lockedNominal,
+        total_nominal: lockedNominal,
+        ...(lockedRincianPos ? { rincian_pos: lockedRincianPos } : {}),
+        ...(lockedPosId ? { pos_id: lockedPosId.slice(0, 128) } : {}),
+        ...(lockedIsSusulan ? { is_susulan: true } : {}),
+        tipe: 'rutin',
+        keterangan:
+          existingTagihanData?.keterangan ||
+          `Iuran Rutin ${NAMA_BULAN_ID[payload.periode_bulan - 1]} ${payload.periode_tahun}`,
+        status: 'menunggu_verifikasi',
+        metode: 'transfer_qris',
+        bukti_url: payload.bukti_url,
+        batch_id: batchId,
+        created_at: existingTagihanCreatedAt,
+        updated_at: serverTimestamp(),
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -168,7 +1533,13 @@ export async function submitMultiMonthWargaIuranProof(
     nama_warga: string;
     no_rumah: string;
     no_kk?: string;
-    periodes: Array<{ bulan: number; tahun: number }>;
+    periodes: Array<{
+      bulan: number;
+      tahun: number;
+      warga_id?: string;
+      nominal?: number;
+      rincian_pos?: RincianPosSnapshotItem[];
+    }>;
     nominalPerBulan: number;
     bukti_url: string;
   }
@@ -176,35 +1547,116 @@ export async function submitMultiMonthWargaIuranProof(
   if (payload.periodes.length === 0) {
     throw new Error('Pilih minimal 1 bulan periode pembayaran.');
   }
-  const path = `perumahan/${perumahanId}/pembayaran_iuran`;
-  const effectiveNoKk = (payload.no_kk || payload.no_rumah || '').trim();
-  const batchId = `batch_${payload.uid_warga}_${Date.now()}`;
-  const batch = writeBatch(db);
-
-  for (const p of payload.periodes) {
-    const payRef = doc(collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'));
-    batch.set(payRef, {
-      perumahan_id: perumahanId,
-      batch_id: batchId,
-      uid_warga: payload.uid_warga,
-      nama_warga: payload.nama_warga,
-      no_rumah: payload.no_rumah,
-      no_kk: effectiveNoKk,
-      tipe: 'rutin',
-      tagihan_id: '',
-      periode_bulan: p.bulan,
-      periode_tahun: p.tahun,
-      nominal: payload.nominalPerBulan,
-      metode: 'transfer_qris',
-      bukti_url: payload.bukti_url,
-      status: 'menunggu_verifikasi',
-      created_at: serverTimestamp(),
-      updated_at: serverTimestamp(),
-    });
+  const hasAnyPositiveNominal =
+    Number(payload.nominalPerBulan) > 0 ||
+    payload.periodes.some((p) => Number(p.nominal || 0) > 0);
+  if (!hasAnyPositiveNominal) {
+    throw new Error('Tarif iuran rutin lingkungan masih Rp 0. Pengurus perlu mengatur nominal iuran di Pengaturan terlebih dahulu.');
   }
+  const path = `perumahan/${perumahanId}/pembayaran_iuran`;
+  const rawKk = (payload.no_kk && payload.no_kk.trim() !== '-' ? payload.no_kk.trim() : '') ||
+    (payload.no_rumah && payload.no_rumah.trim() !== '-' ? payload.no_rumah.trim() : '') ||
+    (payload.uid_warga || '').trim();
+  const effectiveNoKk = rawKk.slice(0, 40) || 'WARGA';
+  const cleanNoKk = sanitizeTagihanIdSegment(effectiveNoKk);
+  const batchId = `batch_${cleanNoKk}_${Date.now()}`.slice(0, 128);
+  const safeNamaWarga = (payload.nama_warga || 'Warga').trim().slice(0, 120) || 'Warga';
+  const safeNoRumah = (payload.no_rumah || '-').trim().slice(0, 40) || '-';
+  const safeUidWarga = (payload.uid_warga || '').trim().slice(0, 128);
 
   try {
-    await batch.commit();
+    const perumahanSnap = await getDoc(doc(db, 'perumahan', perumahanId)).catch(() => null);
+    const perumahanPosList =
+      perumahanSnap && perumahanSnap.exists()
+        ? (perumahanSnap.data() as Perumahan).pos_iuran_rutin || []
+        : [];
+
+    for (const p of payload.periodes) {
+      const targetKkId = sanitizeTagihanIdSegment(effectiveNoKk || p.warga_id || payload.uid_warga);
+      const periodeBulanStr = formatPeriodeBulan(p.tahun, p.bulan);
+      const customDocId = buildTagihanDocId(perumahanId, targetKkId, periodeBulanStr);
+      const fallbackItemNominal = Number(p.nominal || payload.nominalPerBulan);
+
+      const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', customDocId);
+      const tagihanRef = doc(db, 'tagihan_iuran', customDocId);
+      const [existingPaySnap, existingTagihanSnap] = await Promise.all([
+        getDoc(payRef),
+        getDoc(tagihanRef),
+      ]);
+
+      const existingPayData = existingPaySnap.exists()
+        ? (existingPaySnap.data() as PembayaranIuran)
+        : undefined;
+      const existingTagihanData = existingTagihanSnap.exists()
+        ? (existingTagihanSnap.data() as TagihanIuran)
+        : undefined;
+
+      const existingPayCreatedAt = existingPayData?.created_at || serverTimestamp();
+      const existingCreatedAt = existingTagihanData?.created_at || serverTimestamp();
+
+      // Jangan ubah snapshot tagihan yang sudah terbit
+      const lockedNominal =
+        existingTagihanData?.total_nominal ??
+        existingTagihanData?.nominal ??
+        existingPayData?.total_nominal ??
+        existingPayData?.nominal ??
+        fallbackItemNominal;
+
+      const lockedRincianPos = resolveEffectiveRincianPos(
+        existingTagihanData?.rincian_pos ||
+          existingPayData?.rincian_pos ||
+          p.rincian_pos,
+        lockedNominal,
+        perumahanPosList,
+        periodeBulanStr
+      );
+
+      await setDoc(payRef, {
+        perumahan_id: perumahanId,
+        batch_id: batchId,
+        uid_warga: safeUidWarga,
+        nama_warga: safeNamaWarga,
+        no_rumah: safeNoRumah,
+        no_kk: effectiveNoKk,
+        tipe: 'rutin',
+        tagihan_id: customDocId,
+        periode_bulan: Number(p.bulan),
+        periode_tahun: Number(p.tahun),
+        nominal: lockedNominal,
+        total_nominal: lockedNominal,
+        rincian_pos: lockedRincianPos,
+        metode: 'transfer_qris',
+        bukti_url: payload.bukti_url,
+        status: 'menunggu_verifikasi',
+        created_at: existingPayCreatedAt,
+        updated_at: serverTimestamp(),
+      });
+
+      await setDoc(tagihanRef, {
+        perumahan_id: perumahanId,
+        warga_id: targetKkId,
+        uid_warga: safeUidWarga,
+        nama_warga: safeNamaWarga,
+        no_rumah: safeNoRumah,
+        no_kk: effectiveNoKk,
+        periode_bulan: periodeBulanStr,
+        bulan: Number(p.bulan),
+        tahun: Number(p.tahun),
+        nominal: lockedNominal,
+        total_nominal: lockedNominal,
+        rincian_pos: lockedRincianPos,
+        tipe: 'rutin',
+        keterangan:
+          existingTagihanData?.keterangan ||
+          `Iuran Rutin ${NAMA_BULAN_ID[p.bulan - 1]} ${p.tahun}`,
+        status: 'menunggu_verifikasi',
+        metode: 'transfer_qris',
+        bukti_url: payload.bukti_url,
+        batch_id: batchId,
+        created_at: existingCreatedAt,
+        updated_at: serverTimestamp(),
+      });
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -242,8 +1694,10 @@ export async function verifyBatchWargaIuranPayments(
     .map((p) => `${p.periode_bulan}/${p.periode_tahun}`)
     .join(', ');
 
+  let kasId = '';
   if (decision === 'lunas') {
     const kasRef = doc(collection(db, 'perumahan', perumahanId, 'transaksi_kas'));
+    kasId = kasRef.id;
     batch.set(kasRef, {
       jenis: 'masuk',
       kategori: first.tipe === 'rutin' ? 'Iuran Bulanan Warga' : 'Iuran Sekali Bayar',
@@ -259,24 +1713,41 @@ export async function verifyBatchWargaIuranPayments(
       created_at: serverTimestamp(),
       updated_at: serverTimestamp(),
     });
+  }
 
-    for (const p of payments) {
-      const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', p.id);
+  for (const p of payments) {
+    const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', p.id);
+    const paySnap = await getDoc(payRef);
+    if (paySnap.exists()) {
       batch.update(payRef, {
-        status: 'lunas',
+        status: decision,
         verified_by: verifierUid,
-        kas_id: kasRef.id,
+        ...(decision === 'lunas' ? { kas_id: kasId } : {}),
         updated_at: serverTimestamp(),
       });
     }
-  } else {
-    for (const p of payments) {
-      const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', p.id);
-      batch.update(payRef, {
-        status: 'ditolak',
-        verified_by: verifierUid,
-        updated_at: serverTimestamp(),
-      });
+
+    if (p.tipe === 'rutin') {
+      const periodeBulanStr = formatPeriodeBulan(p.periode_tahun, p.periode_bulan);
+      const targetKkId = sanitizeTagihanIdSegment(p.no_kk || p.uid_warga || p.no_rumah);
+      const deterministicId =
+        p.tagihan_id && p.tagihan_id.startsWith(`${perumahanId}_`)
+          ? p.tagihan_id
+          : p.id.startsWith(`${perumahanId}_`)
+          ? p.id
+          : buildTagihanDocId(perumahanId, targetKkId, periodeBulanStr);
+      const tagihanRef = doc(db, 'tagihan_iuran', deterministicId);
+      const tagihanSnap = await getDoc(tagihanRef);
+      if (tagihanSnap.exists()) {
+        const existingData = tagihanSnap.data() as TagihanIuran;
+        batch.set(tagihanRef, {
+          ...existingData,
+          status: decision,
+          verified_by: verifierUid,
+          ...(decision === 'lunas' ? { kas_id: kasId } : {}),
+          updated_at: serverTimestamp(),
+        });
+      }
     }
   }
 
@@ -285,8 +1756,8 @@ export async function verifyBatchWargaIuranPayments(
     jenis_aktivitas: decision === 'lunas' ? 'Verifikasi Iuran (Lunas)' : 'Tolak Bukti Iuran',
     detail:
       decision === 'lunas'
-        ? `Menyetujui pembayaran iuran ${first.nama_warga} (${first.no_rumah}) untuk ${payments.length} periode (${periodLabels}) senilai Rp${totalNominal.toLocaleString('id-ID')}`
-        : `Menolak bukti pembayaran iuran ${first.nama_warga} (${first.no_rumah}) periode (${periodLabels})`,
+        ? `Menyetujui pembayaran iuran ${first.nama_warga} (${first.no_rumah}) untuk ${payments.length} periode (${periodLabels}) senilai Rp${totalNominal.toLocaleString('id-ID')} pada perumahan ${perumahanId}`
+        : `Menolak bukti pembayaran iuran ${first.nama_warga} (${first.no_rumah}) periode (${periodLabels}) pada perumahan ${perumahanId}`,
     target_info: `${first.nama_warga} (${first.no_rumah})`,
   });
 
@@ -322,7 +1793,7 @@ export async function recordCashIuranPayment(
     nama_warga: payload.nama_warga,
     no_rumah: payload.no_rumah,
     no_kk: payload.no_kk,
-    periodes: [{ bulan: payload.periode_bulan, tahun: payload.periode_tahun }],
+    periodes: [{ bulan: payload.periode_bulan, tahun: payload.periode_tahun, tagihan_id: payload.tagihan_id }],
     nominalPerBulan: payload.nominal,
     kasir_uid: payload.kasir_uid,
     kasir_nama: payload.kasir_nama,
@@ -336,7 +1807,13 @@ export async function recordMultiMonthCashIuranPayment(
     nama_warga: string;
     no_rumah: string;
     no_kk?: string;
-    periodes: Array<{ bulan: number; tahun: number }>;
+    periodes: Array<{
+      bulan: number;
+      tahun: number;
+      nominal?: number;
+      tagihan_id?: string;
+      rincian_pos?: RincianPosSnapshotItem[];
+    }>;
     nominalPerBulan: number;
     kasir_uid: string;
     kasir_nama: string;
@@ -346,21 +1823,143 @@ export async function recordMultiMonthCashIuranPayment(
   if (payload.periodes.length === 0) {
     throw new Error('Pilih minimal 1 bulan untuk pembayaran tunai.');
   }
+
+  const perumahanSnap = await getDoc(doc(db, 'perumahan', perumahanId)).catch(() => null);
+  const perumahanPosList =
+    perumahanSnap && perumahanSnap.exists()
+      ? (perumahanSnap.data() as Perumahan).pos_iuran_rutin || []
+      : [];
+
   const batch = writeBatch(db);
   const kasRef = doc(collection(db, 'perumahan', perumahanId, 'transaksi_kas'));
-  const effectiveNoKk = (payload.no_kk || payload.no_rumah || '').trim();
-  const batchId = `cash_${payload.kasir_uid}_${Date.now()}`;
-  const totalNominal = payload.periodes.length * payload.nominalPerBulan;
+  const rawKk =
+    (payload.no_kk && payload.no_kk.trim() !== '-' ? payload.no_kk.trim() : '') ||
+    (payload.no_rumah && payload.no_rumah.trim() !== '-' ? payload.no_rumah.trim() : '') ||
+    (payload.uid_warga || '').trim();
+  const effectiveNoKk = rawKk.slice(0, 40) || 'WARGA';
+  const cleanNoKk = sanitizeTagihanIdSegment(effectiveNoKk);
+  const batchId = `cash_${payload.kasir_uid}_${Date.now()}`.slice(0, 128);
   const periodLabels = payload.periodes.map((p) => `${p.bulan}/${p.tahun}`).join(', ');
+  const safeNamaWarga = (payload.nama_warga || 'Warga').trim().slice(0, 120) || 'Warga';
+  const safeNoRumah = (payload.no_rumah || '-').trim().slice(0, 40) || '-';
+
+  let resolvedTotalNominal = 0;
+
+  for (const p of payload.periodes) {
+    const periodeBulanStr = formatPeriodeBulan(p.tahun, p.bulan);
+    const customDocId =
+      p.tagihan_id && p.tagihan_id.startsWith(`${perumahanId}_`)
+        ? p.tagihan_id.slice(0, 128)
+        : buildTagihanDocId(perumahanId, cleanNoKk, periodeBulanStr);
+    const fallbackNominal = Number(p.nominal ?? payload.nominalPerBulan ?? 0);
+
+    const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', customDocId);
+    const tagihanRef = doc(db, 'tagihan_iuran', customDocId);
+    const [existingPaySnap, existingTagihanSnap] = await Promise.all([
+      getDoc(payRef),
+      getDoc(tagihanRef),
+    ]);
+
+    const existingPayData = existingPaySnap.exists()
+      ? (existingPaySnap.data() as PembayaranIuran)
+      : undefined;
+    const existingTagihanData = existingTagihanSnap.exists()
+      ? (existingTagihanSnap.data() as TagihanIuran)
+      : undefined;
+
+    const existingPayCreatedAt = existingPayData?.created_at || serverTimestamp();
+    const existingCreatedAt = existingTagihanData?.created_at || serverTimestamp();
+
+    // Pertahankan snapshot tagihan yang sudah terbit
+    const lockedNominal =
+      existingTagihanData?.total_nominal ??
+      existingTagihanData?.nominal ??
+      existingPayData?.total_nominal ??
+      existingPayData?.nominal ??
+      fallbackNominal;
+
+    resolvedTotalNominal += lockedNominal;
+
+    const lockedRincianPos = resolveEffectiveRincianPos(
+      existingTagihanData?.rincian_pos ||
+        existingPayData?.rincian_pos ||
+        p.rincian_pos,
+      lockedNominal,
+      perumahanPosList,
+      periodeBulanStr
+    );
+    const lockedPosId = existingTagihanData?.pos_id || existingPayData?.pos_id;
+    const lockedIsSusulan = Boolean(
+      existingTagihanData?.is_susulan || existingPayData?.is_susulan
+    );
+
+    batch.set(payRef, {
+      perumahan_id: perumahanId,
+      batch_id: batchId,
+      uid_warga: cleanNoKk,
+      nama_warga: safeNamaWarga,
+      no_rumah: safeNoRumah,
+      no_kk: effectiveNoKk,
+      tipe: 'rutin',
+      tagihan_id: customDocId,
+      periode_bulan: Number(p.bulan),
+      periode_tahun: Number(p.tahun),
+      nominal: lockedNominal,
+      total_nominal: lockedNominal,
+      rincian_pos: lockedRincianPos,
+      ...(lockedPosId ? { pos_id: lockedPosId } : {}),
+      ...(lockedIsSusulan ? { is_susulan: true } : {}),
+      metode: 'tunai',
+      status: 'lunas',
+      verified_by: payload.kasir_uid,
+      kas_id: kasRef.id,
+      created_at: existingPayCreatedAt,
+      updated_at: serverTimestamp(),
+    });
+
+    batch.set(tagihanRef, {
+      perumahan_id: perumahanId,
+      warga_id: cleanNoKk,
+      uid_warga: cleanNoKk,
+      nama_warga: safeNamaWarga,
+      no_rumah: safeNoRumah,
+      no_kk: effectiveNoKk,
+      periode_bulan: periodeBulanStr,
+      bulan: Number(p.bulan),
+      tahun: Number(p.tahun),
+      nominal: lockedNominal,
+      total_nominal: lockedNominal,
+      rincian_pos: lockedRincianPos,
+      ...(lockedPosId ? { pos_id: lockedPosId } : {}),
+      ...(lockedIsSusulan ? { is_susulan: true } : {}),
+      tipe: 'rutin',
+      keterangan:
+        existingTagihanData?.keterangan ||
+        `Iuran Rutin ${NAMA_BULAN_ID[p.bulan - 1]} ${p.tahun}`,
+      status: 'lunas',
+      metode: 'tunai',
+      batch_id: batchId,
+      verified_by: payload.kasir_uid,
+      kas_id: kasRef.id,
+      created_by_uid: payload.kasir_uid,
+      created_by_nama: payload.kasir_nama,
+      created_at: existingCreatedAt,
+      updated_at: serverTimestamp(),
+    });
+  }
+
+  if (resolvedTotalNominal <= 0) {
+    throw new Error('Tarif iuran rutin lingkungan masih Rp 0. Atur pos & nominal iuran di Pengaturan terlebih dahulu.');
+  }
 
   batch.set(kasRef, {
     jenis: 'masuk',
     kategori: 'Iuran Tunai Warga',
     keterangan:
       payload.periodes.length > 1
-        ? `Tunai: ${payload.nama_warga} (${payload.no_rumah}) - ${payload.periodes.length} Bulan (${periodLabels})`
-        : `Tunai: ${payload.nama_warga} (${payload.no_rumah}) periode ${periodLabels}`,
-    nominal: totalNominal,
+        ? `Tunai: ${safeNamaWarga} (${safeNoRumah}) - ${payload.periodes.length} Bulan (${periodLabels})`
+        : `Tunai: ${safeNamaWarga} (${safeNoRumah}) periode ${periodLabels}`,
+    nominal: resolvedTotalNominal,
     sumber: 'iuran_otomatis',
     status: 'sah',
     created_by_uid: payload.kasir_uid,
@@ -369,34 +1968,11 @@ export async function recordMultiMonthCashIuranPayment(
     updated_at: serverTimestamp(),
   });
 
-  for (const p of payload.periodes) {
-    const payRef = doc(collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'));
-    batch.set(payRef, {
-      perumahan_id: perumahanId,
-      batch_id: batchId,
-      uid_warga: payload.uid_warga || '',
-      nama_warga: payload.nama_warga,
-      no_rumah: payload.no_rumah,
-      no_kk: effectiveNoKk,
-      tipe: 'rutin',
-      tagihan_id: '',
-      periode_bulan: p.bulan,
-      periode_tahun: p.tahun,
-      nominal: payload.nominalPerBulan,
-      metode: 'tunai',
-      status: 'lunas',
-      verified_by: payload.kasir_uid,
-      kas_id: kasRef.id,
-      created_at: serverTimestamp(),
-      updated_at: serverTimestamp(),
-    });
-  }
-
   appendAuditLogToBatch(batch, perumahanId, auditActor, {
     kategori: 'Tagihan & Iuran',
     jenis_aktivitas: 'Input Pembayaran Kasir Tunai',
-    detail: `Mencatat iuran tunai ${payload.nama_warga} (${payload.no_rumah}) untuk ${payload.periodes.length} bulan (${periodLabels}) sebesar Rp${totalNominal.toLocaleString('id-ID')}`,
-    target_info: `${payload.nama_warga} (${payload.no_rumah})`,
+    detail: `Mencatat iuran tunai ${safeNamaWarga} (${safeNoRumah} / KK ${effectiveNoKk}) untuk ${payload.periodes.length} bulan (${periodLabels}) sebesar Rp${resolvedTotalNominal.toLocaleString('id-ID')} pada perumahan ${perumahanId}`,
+    target_info: `${safeNamaWarga} (${safeNoRumah})`,
   });
 
   try {
@@ -418,12 +1994,38 @@ export async function voidIuranPayment(
   }
   const batch = writeBatch(db);
   const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', payment.id);
-  batch.update(payRef, {
-    status: 'dibatalkan',
-    alasan_batal: alasanBatal.trim(),
-    dibatalkan_oleh: actorNama,
-    updated_at: serverTimestamp(),
-  });
+  const paySnap = await getDoc(payRef);
+  if (paySnap.exists()) {
+    batch.update(payRef, {
+      status: 'dibatalkan',
+      alasan_batal: alasanBatal.trim(),
+      dibatalkan_oleh: actorNama,
+      updated_at: serverTimestamp(),
+    });
+  }
+
+  if (payment.tipe === 'rutin') {
+    const periodeBulanStr = formatPeriodeBulan(payment.periode_tahun, payment.periode_bulan);
+    const targetKkId = sanitizeTagihanIdSegment(
+      payment.no_kk || payment.uid_warga || payment.no_rumah
+    );
+    const deterministicId =
+      payment.tagihan_id && payment.tagihan_id.startsWith(`${perumahanId}_`)
+        ? payment.tagihan_id
+        : buildTagihanDocId(perumahanId, targetKkId, periodeBulanStr);
+    const tagihanRef = doc(db, 'tagihan_iuran', deterministicId);
+    const tagihanSnap = await getDoc(tagihanRef);
+    if (tagihanSnap.exists()) {
+      const existingData = tagihanSnap.data() as TagihanIuran;
+      batch.set(tagihanRef, {
+        ...existingData,
+        status: 'dibatalkan',
+        alasan_batal: alasanBatal.trim(),
+        dibatalkan_oleh: actorNama,
+        updated_at: serverTimestamp(),
+      });
+    }
+  }
 
   if (payment.kas_id) {
     const kasRef = doc(db, 'perumahan', perumahanId, 'transaksi_kas', payment.kas_id);
@@ -438,7 +2040,7 @@ export async function voidIuranPayment(
   appendAuditLogToBatch(batch, perumahanId, auditActor, {
     kategori: 'Tagihan & Iuran',
     jenis_aktivitas: 'Batalkan (Void) Iuran',
-    detail: `Membatalkan iuran ${payment.nama_warga} (${payment.no_rumah}) periode ${payment.periode_bulan}/${payment.periode_tahun} senilai Rp${Number(payment.nominal || 0).toLocaleString('id-ID')}. Alasan: ${alasanBatal.trim()}`,
+    detail: `Membatalkan iuran ${payment.nama_warga} (${payment.no_rumah}) periode ${payment.periode_bulan}/${payment.periode_tahun} senilai Rp${Number(payment.nominal || 0).toLocaleString('id-ID')} pada perumahan ${perumahanId}. Alasan: ${alasanBatal.trim()}`,
     target_info: `${payment.nama_warga} (${payment.no_rumah})`,
   });
 
@@ -547,10 +2149,74 @@ export async function inviteWarga(
   },
   auditActor?: AdminAuditActor
 ): Promise<void> {
-  const identifier = payload.no_hp?.trim() || payload.email?.trim();
+  const normalizedPhone = payload.no_hp ? normalizePhoneTo628(payload.no_hp) : '';
+  const cleanNik = (payload.nik || '').replace(/\D/g, '').trim() || (payload.nik || '').trim();
+  const cleanEmail = payload.email ? payload.email.trim().toLowerCase() : '';
+  const identifier = normalizedPhone || cleanEmail;
   if (!identifier) {
     throw new Error('Wajib isi Nomor HP atau Email Google warga.');
   }
+
+  // Aturan Anti-Dobel Level Individu (No. HP setelah normalisasi 628... & NIK di dalam perumahan_id tersebut)
+  // Catatan: No. KK yang sama DIIZINKAN untuk anggota keluarga satu rumah.
+  if (normalizedPhone || (cleanNik && cleanNik !== '-')) {
+    const [existingInvitesSnap, existingPiiSnap, existingUsersSnap] = await Promise.all([
+      getDocs(
+        query(
+          collection(db, 'invited_warga'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
+      getDocs(collection(db, 'perumahan', perumahanId, 'users_pii')).catch(() => null),
+      getDocs(
+        query(
+          collection(db, 'perumahan', perumahanId, 'users'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ).catch(() => null),
+    ]);
+
+    const activeUserUids = new Set<string>();
+    if (existingUsersSnap) {
+      existingUsersSnap.forEach((uDoc) => {
+        const uData = uDoc.data() as WargaDirectoryUser;
+        if (!uData.is_deleted) {
+          activeUserUids.add(uData.uid);
+        }
+      });
+    }
+
+    for (const invDoc of existingInvitesSnap.docs) {
+      const inv = invDoc.data() as InvitedWarga;
+      if (inv.is_deleted || inv.perumahan_id !== perumahanId) continue;
+      const existingHp = inv.no_hp ? normalizePhoneTo628(inv.no_hp) : '';
+      const existingNik = (inv.nik || '').replace(/\D/g, '').trim() || (inv.nik || '').trim();
+      if (normalizedPhone && existingHp && existingHp === normalizedPhone) {
+        throw new Error('Data warga dengan No. HP atau NIK tersebut sudah terdaftar.');
+      }
+      if (cleanNik && cleanNik !== '-' && existingNik && existingNik !== '-' && existingNik === cleanNik) {
+        throw new Error('Data warga dengan No. HP atau NIK tersebut sudah terdaftar.');
+      }
+    }
+
+    if (existingPiiSnap) {
+      for (const piiDoc of existingPiiSnap.docs) {
+        if (existingUsersSnap && !activeUserUids.has(piiDoc.id)) continue;
+        const pii = piiDoc.data() as WargaPrivatePii;
+        const existingHp = pii.no_hp ? normalizePhoneTo628(pii.no_hp) : '';
+        const existingNik = (pii.nik || '').replace(/\D/g, '').trim() || (pii.nik || '').trim();
+        if (normalizedPhone && existingHp && existingHp === normalizedPhone) {
+          throw new Error('Data warga dengan No. HP atau NIK tersebut sudah terdaftar.');
+        }
+        if (cleanNik && cleanNik !== '-' && existingNik && existingNik !== '-' && existingNik === cleanNik) {
+          throw new Error('Data warga dengan No. HP atau NIK tersebut sudah terdaftar.');
+        }
+      }
+    }
+  }
+
   const docId = toInviteDocId(identifier);
   const path = `invited_warga/${docId}`;
   const trimmedRumah = payload.no_rumah.trim();
@@ -561,9 +2227,9 @@ export async function inviteWarga(
       nama: payload.nama.trim(),
       no_rumah: trimmedRumah,
       no_kk: effectiveNoKk,
-      nik: (payload.nik || '').trim(),
-      no_hp: payload.no_hp ? normalizePhoneDigits(payload.no_hp) : '',
-      email: payload.email ? payload.email.trim().toLowerCase() : '',
+      nik: cleanNik,
+      no_hp: normalizedPhone,
+      email: cleanEmail,
       pin_awal: (payload.pin_awal || '123456').trim(),
       role: payload.role,
       status: 'pending',
@@ -576,7 +2242,7 @@ export async function inviteWarga(
       await recordAdminActivity(perumahanId, auditActor, {
         kategori: 'Data Warga',
         jenis_aktivitas: 'Tambah / Undang Warga',
-        detail: `Mendaftarkan warga ${payload.nama.trim()} (Rumah ${trimmedRumah}, peran ${payload.role}) ke whitelist`,
+        detail: `Mendaftarkan warga ${payload.nama.trim()} (Rumah ${trimmedRumah}, No. KK ${effectiveNoKk}, peran ${payload.role}) ke whitelist`,
         target_info: `${payload.nama.trim()} (${trimmedRumah})`,
       });
     }
@@ -677,6 +2343,189 @@ export async function restoreWarga(
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `perumahan/${perumahanId}/users`);
   }
+}
+
+async function deleteArchivedWargaDocs(
+  perumahanId: string,
+  actorUid: string,
+  options: { inviteDoc?: InvitedWarga; userDoc?: WargaDirectoryUser }
+): Promise<{ deletedAny: boolean; targetName: string; targetHouse: string }> {
+  const { inviteDoc, userDoc } = options;
+  if (!perumahanId || perumahanId === 'global_admin') {
+    throw new Error('ID perumahan tidak valid untuk penghapusan permanen.');
+  }
+  if (!inviteDoc && !userDoc) {
+    throw new Error('Data warga tidak ditemukan.');
+  }
+
+  const targetUid = userDoc?.uid || inviteDoc?.activated_uid;
+  if (targetUid && targetUid === actorUid) {
+    throw new Error('Akun pengurus yang sedang login tidak dapat dihapus permanen.');
+  }
+
+  if (inviteDoc && inviteDoc.perumahan_id !== perumahanId) {
+    throw new Error('Akses ditolak: Data undangan warga bukan milik perumahan ini.');
+  }
+  if (userDoc?.perumahan_id && userDoc.perumahan_id !== perumahanId) {
+    throw new Error('Akses ditolak: Data warga bukan milik perumahan ini.');
+  }
+
+  let verifiedInviteExists = false;
+  let inviteMarkedDeleted = Boolean(inviteDoc?.is_deleted);
+  if (inviteDoc) {
+    const invRef = doc(db, 'invited_warga', inviteDoc.id);
+    const invSnap = await getDoc(invRef).catch((err) => {
+      handleFirestoreError(err, OperationType.GET, `invited_warga/${inviteDoc.id}`);
+      return null;
+    });
+    if (invSnap?.exists()) {
+      const invData = invSnap.data() as InvitedWarga;
+      if (invData.perumahan_id !== perumahanId) {
+        throw new Error('Akses ditolak: Dokumen undangan warga bukan milik perumahan ini.');
+      }
+      verifiedInviteExists = true;
+      inviteMarkedDeleted = Boolean(invData.is_deleted);
+    }
+  }
+
+  let verifiedUserExists = false;
+  let userMarkedDeleted = Boolean(userDoc?.is_deleted);
+  if (targetUid) {
+    const usrRef = doc(db, 'perumahan', perumahanId, 'users', targetUid);
+    const usrSnap = await getDoc(usrRef).catch((err) => {
+      handleFirestoreError(err, OperationType.GET, `perumahan/${perumahanId}/users/${targetUid}`);
+      return null;
+    });
+    if (usrSnap?.exists()) {
+      const uData = usrSnap.data() as WargaDirectoryUser;
+      if (uData.perumahan_id && uData.perumahan_id !== perumahanId) {
+        throw new Error('Akses ditolak: Dokumen direktori warga bukan milik perumahan ini.');
+      }
+      if (!uData.is_deleted) {
+        throw new Error('Hanya warga di tab Arsip Terhapus yang dapat dihapus permanen.');
+      }
+      verifiedUserExists = true;
+      userMarkedDeleted = true;
+    }
+  }
+
+  if (!inviteMarkedDeleted && !userMarkedDeleted) {
+    throw new Error('Hanya warga di tab Arsip Terhapus yang dapat dihapus permanen.');
+  }
+
+  let deletedAny = false;
+
+  if (inviteDoc && verifiedInviteExists) {
+    try {
+      await deleteDoc(doc(db, 'invited_warga', inviteDoc.id));
+      deletedAny = true;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `invited_warga/${inviteDoc.id}`);
+    }
+  }
+
+  if (targetUid && verifiedUserExists) {
+    try {
+      await deleteDoc(doc(db, 'user_mappings', targetUid));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `user_mappings/${targetUid}`);
+    }
+    try {
+      await deleteDoc(doc(db, 'perumahan', perumahanId, 'users_pii', targetUid));
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `perumahan/${perumahanId}/users_pii/${targetUid}`
+      );
+    }
+    try {
+      await deleteDoc(doc(db, 'perumahan', perumahanId, 'users', targetUid));
+      deletedAny = true;
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `perumahan/${perumahanId}/users/${targetUid}`
+      );
+    }
+  }
+
+  return {
+    deletedAny,
+    targetName: userDoc?.nama || inviteDoc?.nama || 'Warga',
+    targetHouse: userDoc?.no_rumah || inviteDoc?.no_rumah || '-',
+  };
+}
+
+export async function permanentDeleteWarga(
+  perumahanId: string,
+  actorUid: string,
+  options: { inviteDoc?: InvitedWarga; userDoc?: WargaDirectoryUser },
+  auditActor?: AdminAuditActor
+): Promise<void> {
+  const { deletedAny, targetName, targetHouse } = await deleteArchivedWargaDocs(
+    perumahanId,
+    actorUid,
+    options
+  );
+
+  if (deletedAny) {
+    await recordAdminActivity(perumahanId, auditActor, {
+      kategori: 'Data Warga',
+      jenis_aktivitas: 'Hapus Permanen Data Warga',
+      detail: `Menghapus permanen data warga ${targetName} (Rumah ${targetHouse}) dari arsip database (perumahan_id: ${perumahanId})`,
+      target_info: `${targetName} (${targetHouse})`,
+    });
+  }
+}
+
+export async function emptyArchivedWarga(
+  perumahanId: string,
+  actorUid: string,
+  items: Array<{ inviteDoc?: InvitedWarga; userDoc?: WargaDirectoryUser }>,
+  auditActor?: AdminAuditActor
+): Promise<{ deletedCount: number; skippedCount: number }> {
+  if (!perumahanId || perumahanId === 'global_admin') {
+    throw new Error('ID perumahan tidak valid untuk mengosongkan arsip.');
+  }
+
+  let deletedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of items) {
+    const targetUid = item.userDoc?.uid || item.inviteDoc?.activated_uid;
+    if (targetUid && targetUid === actorUid) {
+      skippedCount++;
+      continue;
+    }
+    if (item.inviteDoc && item.inviteDoc.perumahan_id !== perumahanId) {
+      skippedCount++;
+      continue;
+    }
+    if (item.userDoc?.perumahan_id && item.userDoc.perumahan_id !== perumahanId) {
+      skippedCount++;
+      continue;
+    }
+
+    const res = await deleteArchivedWargaDocs(perumahanId, actorUid, item);
+    if (res.deletedAny) {
+      deletedCount++;
+    }
+  }
+
+  if (deletedCount > 0) {
+    await recordAdminActivity(perumahanId, auditActor, {
+      kategori: 'Data Warga',
+      jenis_aktivitas: 'Kosongkan Semua Arsip Warga',
+      detail: `Mengosongkan dan menghapus permanen ${deletedCount} data warga dari tab Arsip Terhapus (perumahan_id: ${perumahanId})${
+        skippedCount > 0 ? ` (${skippedCount} data dilewati)` : ''
+      }`,
+      target_info: `${deletedCount} warga arsip`,
+    });
+  }
+
+  return { deletedCount, skippedCount };
 }
 
 export async function serahTerimaJabatan(
@@ -922,11 +2771,30 @@ export async function downloadFullBackup(
   auditActor?: AdminAuditActor
 ): Promise<void> {
   const perumahanId = perumahan.id;
-  const [usersSnap, piiSnap, iuranSnap, kasSnap, suratSnap, laporanSnap, pengumumanSnap] =
+  const [usersSnap, piiSnap, iuranSnap, tagihanSnap, kasSnap, suratSnap, laporanSnap, pengumumanSnap] =
     await Promise.all([
-      getDocs(collection(db, 'perumahan', perumahanId, 'users')),
+      getDocs(
+        query(
+          collection(db, 'perumahan', perumahanId, 'users'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
       getDocs(collection(db, 'perumahan', perumahanId, 'users_pii')),
-      getDocs(query(collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'), limit(200))),
+      getDocs(
+        query(
+          collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'),
+          where('perumahan_id', '==', perumahanId),
+          limit(200)
+        )
+      ),
+      getDocs(
+        query(
+          collection(db, 'tagihan_iuran'),
+          where('perumahan_id', '==', perumahanId),
+          limit(500)
+        )
+      ),
       getDocs(query(collection(db, 'perumahan', perumahanId, 'transaksi_kas'), limit(200))),
       getDocs(query(collection(db, 'perumahan', perumahanId, 'pengajuan_surat'), limit(200))),
       getDocs(query(collection(db, 'perumahan', perumahanId, 'laporan'), limit(100))),
@@ -941,6 +2809,7 @@ export async function downloadFullBackup(
     pii: piiMap.get(d.id) || null,
   }));
   const iuran = iuranSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const tagihan = tagihanSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const kas = kasSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const surat = suratSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const laporan = laporanSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -952,6 +2821,7 @@ export async function downloadFullBackup(
       exported_at: new Date().toISOString(),
       perumahan,
       warga: users,
+      tagihan_iuran: tagihan,
       pembayaran_iuran: iuran,
       transaksi_kas: kas,
       pengajuan_surat: surat,
