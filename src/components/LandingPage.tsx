@@ -682,7 +682,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               Syarat &amp; Ketentuan
             </a>
             <span aria-hidden="true" className="text-slate-300">·</span>
-            <span>Kontak Admin Homyx: tirtayasawisnu@gmail.com</span>
+            <span>Kontak Admin Homyx: {(billingConfig.email_admin_pusat || '').trim() || 'halo@homyx.id'}</span>
             <span aria-hidden="true">·</span>
             <span>© {new Date().getFullYear()} Homyx</span>
           </div>

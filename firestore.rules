@@ -85,7 +85,7 @@ service cloud.firestore {
           'harga_per_kk_bulanan', 'harga_per_kk_tahunan', 'durasi_trial_hari',
           'catatan_perubahan_harga', 'metode_aktif', 'qris_image_url', 'qris_nama_merchant',
           'payment_link_bulanan_url', 'payment_link_tahunan_url',
-          'bank_nama', 'bank_norek', 'bank_atas_nama', 'whatsapp_admin_pusat', 'updated_at'
+          'bank_nama', 'bank_norek', 'bank_atas_nama', 'whatsapp_admin_pusat', 'email_admin_pusat', 'updated_at'
         ])
         && data.harga_per_kk_bulanan is number && data.harga_per_kk_bulanan >= 0
         && data.harga_per_kk_tahunan is number && data.harga_per_kk_tahunan >= 0
@@ -99,7 +99,8 @@ service cloud.firestore {
         && (!('bank_nama' in data) || (data.bank_nama is string && data.bank_nama.size() <= 80))
         && (!('bank_norek' in data) || (data.bank_norek is string && data.bank_norek.size() <= 64))
         && (!('bank_atas_nama' in data) || (data.bank_atas_nama is string && data.bank_atas_nama.size() <= 120))
-        && (!('whatsapp_admin_pusat' in data) || (data.whatsapp_admin_pusat is string && data.whatsapp_admin_pusat.size() <= 32));
+        && (!('whatsapp_admin_pusat' in data) || (data.whatsapp_admin_pusat is string && data.whatsapp_admin_pusat.size() <= 32))
+        && (!('email_admin_pusat' in data) || (data.email_admin_pusat is string && data.email_admin_pusat.size() <= 254));
     }
 
     function isValidPlatformAnnouncement(data) {

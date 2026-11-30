@@ -23,6 +23,8 @@ interface LegalPagesProps {
 }
 
 export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps) {
+  const adminEmail = (billingConfig.email_admin_pusat || '').trim() || 'halo@homyx.id';
+
   const waPrivacyDeleteUrl = buildWhatsAppUrl(
     billingConfig.whatsapp_admin_pusat,
     'Halo Admin Pusat Homyx, saya ingin mengajukan konsultasi privasi data atau permohonan penghapusan akun/data pribadi (UU PDP No. 27 Tahun 2022).'
@@ -251,7 +253,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
                     Anda dapat menghubungi Pengurus Lingkungan (RT/RW) setempat terlebih dahulu, atau menghubungi langsung Admin Pusat Homyx melalui WhatsApp maupun email{' '}
-                    <span className="font-mono text-xs text-slate-800">tirtayasawisnu@gmail.com</span>.
+                    <span className="font-mono text-xs text-slate-800">{adminEmail}</span>.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -267,7 +269,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
                     </a>
                   ) : (
                     <a
-                      href="mailto:tirtayasawisnu@gmail.com?subject=Permohonan%20Privasi%20atau%20Hapus%20Akun%20Homyx"
+                      href={`mailto:${adminEmail}?subject=Permohonan%20Privasi%20atau%20Hapus%20Akun%20Homyx`}
                       className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Mail className="w-4 h-4 shrink-0" />
@@ -389,7 +391,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
               <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="text-xs text-slate-600">
                   Ada pertanyaan mengenai Syarat &amp; Ketentuan atau kerja sama lingkungan? Hubungi kami di{' '}
-                  <span className="font-mono text-slate-800">tirtayasawisnu@gmail.com</span>.
+                  <span className="font-mono text-slate-800">{adminEmail}</span>.
                 </p>
                 {waSupportUrl && (
                   <a
@@ -414,7 +416,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-slate-900">Homyx</span>
             <span aria-hidden="true">·</span>
-            <span>tirtayasawisnu@gmail.com</span>
+            <span>{adminEmail}</span>
             <span aria-hidden="true">·</span>
             <span>© {new Date().getFullYear()} Homyx</span>
           </div>

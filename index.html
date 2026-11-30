@@ -1,14 +1,116 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Homyx — Manajemen Warga & Perumahan Multi-Tenant</title>
-    <meta name="description" content="Aplikasi SaaS manajemen warga, iuran, kas transparan, surat digital, CCTV, dan tombol darurat SOS untuk lingkungan RT/RW dan perumahan." />
-    <meta property="og:title" content="Homyx — Manajemen Warga & Perumahan" />
-    <meta property="og:description" content="Platform gratis & ringan untuk pengelolaan iuran, kas, surat pengantar PDF, CCTV, dan keamanan lingkungan RT/RW." />
+    <title>Homyx — Sistem Manajemen Warga, Iuran &amp; RT/RW</title>
+    <meta
+      name="description"
+      content="Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx. Coba gratis 30 hari."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta
+      name="keywords"
+      content="aplikasi rt rw, manajemen warga perumahan, iuran warga digital, kas rt transparan, surat pengantar rt online, keamanan cluster, homyx"
+    />
+    <meta name="language" content="Indonesian" />
+    <meta name="geo.region" content="ID" />
+    <meta name="geo.country" content="Indonesia" />
+
+    <link rel="canonical" href="https://homyx.id/" />
+
+    <!-- OpenGraph Social Share Cards -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="Homyx" />
+    <meta property="og:url" content="https://homyx.id/" />
+    <meta property="og:title" content="Homyx — Sistem Manajemen Warga, Iuran &amp; RT/RW" />
+    <meta
+      property="og:description"
+      content="Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx. Coba gratis 30 hari."
+    />
+
+    <!-- Twitter / X Social Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Homyx — Sistem Manajemen Warga, Iuran &amp; RT/RW" />
+    <meta
+      name="twitter:description"
+      content="Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx. Coba gratis 30 hari."
+    />
+
+    <!-- AI / GEO Context Discovery -->
+    <link rel="alternate" type="text/plain" title="Homyx LLMs Context" href="/llms.txt" />
+
+    <!-- Structured Data (Schema.org JSON-LD for SEO & GEO) -->
+    <script type="application/ld+json" id="homyx-static-jsonld">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Homyx",
+            "url": "https://homyx.id",
+            "email": "halo@homyx.id",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Indonesia"
+            }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Homyx",
+            "url": "https://homyx.id",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "id",
+            "description": "Platform digital multi-tenant untuk pengelolaan warga perumahan dan RT/RW di Indonesia, mencakup tagihan iuran per No. KK, kas transparan, surat pengantar PDF otomatis, pantauan CCTV, dan tombol darurat SOS.",
+            "featureList": [
+              "Tagihan iuran rutin & sekali bayar per No. KK tanpa tagihan ganda",
+              "Laporan kas transparan dengan audit trail & penguncian 24 jam",
+              "Pembuatan surat pengantar RT/RW otomatis format PDF A4 dengan variabel dinamis",
+              "Direktori warga, import Excel/CSV, dan arsip alumni terisolasi per perumahan",
+              "Integrasi pantauan CCTV lingkungan dan sinyal darurat SOS real-time"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "IDR",
+              "description": "Uji coba gratis 30 hari untuk pendaftaran perumahan atau RT/RW baru."
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Bagaimana cara warga masuk ke aplikasi Homyx?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Warga tidak perlu mendaftar mandiri. Pengurus RT/RW mendaftarkan No. HP atau Email warga di menu Data Warga (PIN awal bawaan 123456), lalu warga dapat masuk melalui Nomor HP / Email & PIN atau Akun Google."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Apakah suami, istri, dan anak dalam satu rumah bisa memiliki akun masing-masing?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Ya. Beberapa anggota keluarga dapat memiliki akun dengan No. KK yang sama, dan tagihan iuran bulanan tetap diterbitkan hanya 1 kali per No. KK tanpa penagihan ganda."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Bagaimana perhitungan biaya langganan Homyx untuk pengurus RT/RW?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Setelah uji coba gratis 30 hari berakhir, biaya langganan bulanan atau tahunan dihitung berdasarkan jumlah No. KK unik aktif di lingkungan tersebut, bukan dari total akun individu."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,4 +120,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

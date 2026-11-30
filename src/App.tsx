@@ -42,6 +42,7 @@ import { TabWarga } from './components/TabWarga';
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
 import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './lib/firestoreErrors';
+import { applyRouteSeo } from './utils/seoManager';
 import type {
   InvitedWarga,
   IuranSekaliBayar,
@@ -115,6 +116,15 @@ function TenantPortal() {
     setCurrentPath(normalized);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  useEffect(() => {
+    const isAuthenticatedPortal = Boolean(user && mapping && !unregisteredUser);
+    applyRouteSeo({
+      pathname: currentPath,
+      isAuthenticatedPortal,
+      billingConfig,
+    });
+  }, [currentPath, user, mapping, unregisteredUser, billingConfig]);
   const [platformAnnouncements, setPlatformAnnouncements] = useState<PlatformAnnouncement[]>([]);
   const [pengumumanList, setPengumumanList] = useState<Pengumuman[]>([]);
   const [laporanList, setLaporanList] = useState<LaporanWarga[]>([]);

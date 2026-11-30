@@ -1,0 +1,33 @@
+# Homyx
+
+> Homyx adalah platform sistem digital multi-tenant untuk manajemen warga, administrasi RT/RW, iuran, keuangan kas, persuratan PDF, dan keamanan lingkungan perumahan di Indonesia.
+
+## Ringkasan Platform
+- **Jenis Layanan:** Aplikasi web manajemen perumahan dan RT/RW multi-tenant (berbasis cloud).
+- **Target Pengguna:** Pengurus lingkungan (Ketua RT/RW, Sekretaris, Bendahara), Petugas Keamanan / Satpam, dan Warga perumahan/cluster di Indonesia.
+- **Kontak Resmi Admin Pusat:** halo@homyx.id
+- **Kepatuhan Privasi:** Dirancang selaras dengan UU PDP No. 27 Tahun 2022 melalui isolasi ketat berbasis kode lingkungan (`perumahan_id`) dan hak akses berbasis peran.
+
+## Fitur Utama
+1. **Iuran & Penagihan per No. KK:**
+   - Tagihan rutin bulanan dan tagihan insidental/sekali bayar diterbitkan 1 kali per No. KK unik (anggota keluarga satu rumah dapat login masing-masing tanpa tagihan ganda).
+   - Mendukung snapshot rincian pos iuran, laporan matriks tahunan per pos, pembayaran multi-bulan, serta unggah bukti transfer / QRIS / Payment Link.
+2. **Keuangan Kas Transparan & Audit Trail:**
+   - Verifikasi pembayaran iuran otomatis tercatat ke buku kas lingkungan.
+   - Penguncian transaksi Bendahara setelah 24 jam, pembatalan (void) ber-alasan, dan Log Aktivitas Admin.
+3. **Surat-Menyurat Pengantar Digital (PDF A4):**
+   - Pembuatan surat pengantar RT/RW otomatis lengkap dengan kop surat, nomor surat berurutan, stempel/tanda tangan, serta variabel kependudukan standar maupun custom per perumahan.
+4. **Data Warga, Mutasi & Import Excel/CSV:**
+   - Import massal data warga melalui template `.xlsx` / `.csv`, deteksi duplikat otomatis, mutasi penghuni (alumni), serah terima jabatan, dan arsip terhapus.
+5. **Keamanan Lingkungan (CCTV, Direktori Rumah & SOS):**
+   - Tombol darurat SOS real-time dengan jeda anti-spam, pantauan kamera CCTV lingkungan, dan akses pos Satpam yang menyembunyikan data kependudukan sensitif (NIK/No. KK) serta keuangan.
+
+## Skema Langganan & Masa Tenggang
+- **Uji Coba Gratis:** Tersedia masa uji coba gratis bagi perumahan/RT baru (default 30 hari).
+- **Perhitungan Biaya:** Dihitung per No. KK unik aktif (paket Bulanan 30 hari atau Tahunan 365 hari), bersifat final (no-refund).
+- **Masa Tenggang (Grace Period):** 7 hari kalender mode baca (read-only) setelah masa aktif berakhir, dengan retensi data aman selama 30 hari.
+
+## Halaman Publik Resmi
+- Beranda & Kalkulator Biaya: https://homyx.id/
+- Kebijakan Privasi (UU PDP No. 27 Tahun 2022): https://homyx.id/privacy-policy
+- Syarat & Ketentuan Layanan: https://homyx.id/terms-of-service

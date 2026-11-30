@@ -36,6 +36,7 @@ import {
   updatePlatformBillingConfig,
   verifyPembayaranLangganan,
 } from '../services/billingService';
+import { registerPerumahanBySuperAdmin } from '../services/authService';
 import type {
   FaqPanduan,
   InvitedWarga,
@@ -106,6 +107,23 @@ export function SuperAdminPanel() {
   const [faqTanya, setFaqTanya] = useState('');
   const [faqJawab, setFaqJawab] = useState('');
   const [faqFilterRole, setFaqFilterRole] = useState<'all' | FaqPanduan['target_role']>('all');
+
+  // New Perumahan Modal (Super Admin assisted onboarding)
+  const [showNewPerumahanModal, setShowNewPerumahanModal] = useState(false);
+  const [newPerumError, setNewPerumError] = useState<string | null>(null);
+  const [newPerumNama, setNewPerumNama] = useState('');
+  const [newPerumRtRw, setNewPerumRtRw] = useState('');
+  const [newPerumKel, setNewPerumKel] = useState('');
+  const [newPerumKec, setNewPerumKec] = useState('');
+  const [newPerumKota, setNewPerumKota] = useState('');
+  const [newKetuaNama, setNewKetuaNama] = useState('');
+  const [newKetuaRumah, setNewKetuaRumah] = useState('');
+  const [newKetuaNoKk, setNewKetuaNoKk] = useState('');
+  const [newKetuaHp, setNewKetuaHp] = useState('');
+  const [newKetuaEmail, setNewKetuaEmail] = useState('');
+  const [newKetuaPin, setNewKetuaPin] = useState('123456');
+  const [newPerumPaket, setNewPerumPaket] = useState<'trial' | 'bulanan' | 'tahunan'>('trial');
+  const [newPerumDurasi, setNewPerumDurasi] = useState<number>(billingConfig.durasi_trial_hari || 30);
 
   useEffect(() => {
     const u1 = onSnapshot(query(collection(db, 'perumahan'), limit(50)), (snap) => {
@@ -209,15 +227,21 @@ export function SuperAdminPanel() {
     setFeedback(null);
     try {
       const normalizedWa = normalizeWaPhone628(cfg.whatsapp_admin_pusat);
+      const normalizedEmail = (cfg.email_admin_pusat || '').trim() || 'halo@homyx.id';
       await updatePlatformBillingConfig({
         ...cfg,
         harga_per_kk_bulanan: Number(cfg.harga_per_kk_bulanan),
         harga_per_kk_tahunan: Number(cfg.harga_per_kk_tahunan),
         durasi_trial_hari: Number(cfg.durasi_trial_hari),
         whatsapp_admin_pusat: normalizedWa,
+        email_admin_pusat: normalizedEmail,
       });
-      setCfg((prev) => ({ ...prev, whatsapp_admin_pusat: normalizedWa }));
-      setFeedback('Tarif, QRIS Perumahan & Nomor WhatsApp Admin Pusat berhasil diperbarui.');
+      setCfg((prev) => ({
+        ...prev,
+        whatsapp_admin_pusat: normalizedWa,
+        email_admin_pusat: normalizedEmail,
+      }));
+      setFeedback('Tarif, QRIS Perumahan & Kontak Admin Pusat berhasil diperbarui.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi tarif.');
     } finally {
@@ -231,23 +255,25 @@ export function SuperAdminPanel() {
     setFeedback(null);
     try {
       const normalizedWa = normalizeWaPhone628(cfg.whatsapp_admin_pusat);
+      const normalizedEmail = (cfg.email_admin_pusat || '').trim() || 'halo@homyx.id';
       const nextCfg: PlatformBillingConfig = {
         ...cfg,
         harga_per_kk_bulanan: Number(cfg.harga_per_kk_bulanan),
         harga_per_kk_tahunan: Number(cfg.harga_per_kk_tahunan),
         durasi_trial_hari: Number(cfg.durasi_trial_hari),
         whatsapp_admin_pusat: normalizedWa,
+        email_admin_pusat: normalizedEmail,
       };
       await updatePlatformBillingConfig(nextCfg);
       setCfg(nextCfg);
       setFeedback(
-        normalizedWa
-          ? `Nomor WhatsApp Admin Pusat (${normalizedWa}) berhasil disimpan.`
-          : 'Nomor WhatsApp Admin Pusat dikosongkan.'
+        `Kontak Admin Pusat berhasil disimpan (Email: ${normalizedEmail}${
+          normalizedWa ? ` · WA: ${normalizedWa}` : ''
+        }).`
       );
     } catch (err) {
       setFeedback(
-        err instanceof Error ? err.message : 'Gagal menyimpan Nomor WhatsApp Admin Pusat.'
+        err instanceof Error ? err.message : 'Gagal menyimpan Kontak Admin Pusat.'
       );
     } finally {
       setIsBusy(false);
@@ -350,6 +376,61 @@ export function SuperAdminPanel() {
     }
   };
 
+  const resetNewPerumahanForm = () => {
+    setNewPerumError(null);
+    setNewPerumNama('');
+    setNewPerumRtRw('');
+    setNewPerumKel('');
+    setNewPerumKec('');
+    setNewPerumKota('');
+    setNewKetuaNama('');
+    setNewKetuaRumah('');
+    setNewKetuaNoKk('');
+    setNewKetuaHp('');
+    setNewKetuaEmail('');
+    setNewKetuaPin('123456');
+    setNewPerumPaket('trial');
+    setNewPerumDurasi(billingConfig.durasi_trial_hari || 30);
+  };
+
+  const handleCreateNewPerumahan = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setNewPerumError(null);
+    setFeedback(null);
+    setIsBusy(true);
+    try {
+      const res = await registerPerumahanBySuperAdmin(user, {
+        nama_perumahan: newPerumNama,
+        rt_rw: newPerumRtRw,
+        kelurahan: newPerumKel,
+        kecamatan: newPerumKec,
+        kota: newPerumKota,
+        nama_ketua: newKetuaNama,
+        no_rumah: newKetuaRumah,
+        no_kk: newKetuaNoKk,
+        no_hp: newKetuaHp,
+        email: newKetuaEmail,
+        pin_awal: newKetuaPin,
+        paket_langganan: newPerumPaket,
+        durasi_hari: newPerumDurasi,
+      });
+      setShowNewPerumahanModal(false);
+      resetNewPerumahanForm();
+      setFeedback(
+        `Perumahan baru "${newPerumNama.trim()}" (${res.perumahan_id}) berhasil dibuat! Ketua RT (${newKetuaNama.trim()}) dapat langsung login menggunakan ${res.login_hint}${
+          newKetuaPin.trim() ? ` dengan PIN awal ${newKetuaPin.trim()}` : ''
+        } atau Akun Google.`
+      );
+    } catch (err) {
+      setNewPerumError(
+        err instanceof Error ? err.message : 'Gagal mendaftarkan perumahan baru.'
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="bg-slate-900 text-white px-4 sm:px-8 h-16 flex items-center justify-between gap-6">
@@ -436,8 +517,31 @@ export function SuperAdminPanel() {
         )}
 
         {activeTab === 'tenants' && (
-          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-5 py-4">
+              <div>
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                  Daftar Perumahan Terdaftar ({perumahanList.length})
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Kelola status aktif, detail pengguna, atau bantu daftarkan perumahan baru beserta akun Ketua RT.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetNewPerumahanForm();
+                  setShowNewPerumahanModal(true);
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Daftarkan Perumahan Baru</span>
+              </button>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
                   <th className="py-3 px-4 font-semibold">ID & Nama Perumahan</th>
@@ -553,7 +657,8 @@ export function SuperAdminPanel() {
                   );
                 })}
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
         )}
 
@@ -684,6 +789,21 @@ export function SuperAdminPanel() {
                   Format 628xxx (dipakai di tombol Kontak WhatsApp halaman Bantuan &amp; FAQ).
                 </p>
               </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Email Kontak Admin Pusat
+                </label>
+                <input
+                  type="email"
+                  value={cfg.email_admin_pusat ?? 'halo@homyx.id'}
+                  onChange={(e) => setCfg({ ...cfg, email_admin_pusat: e.target.value })}
+                  placeholder="halo@homyx.id"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Ditampilkan pada footer halaman depan serta halaman Kebijakan Privasi &amp; Syarat Ketentuan.
+                </p>
+              </div>
               <div className="space-y-2 sm:col-span-3">
                 <label className="block text-xs font-medium text-slate-700">
                   Upload QRIS Perumahan (Cloudinary · guyubyuk/qris)
@@ -772,27 +892,46 @@ export function SuperAdminPanel() {
                 <div className="flex items-center gap-2">
                   <MessageCircle className="w-4 h-4 text-emerald-700" />
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Nomor WhatsApp Admin Pusat (Customer Support)
+                    Kontak Admin Pusat (WhatsApp &amp; Email Support)
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Nomor WhatsApp resmi Customer Support Homyx (format <span className="font-mono">628xxx</span>) untuk tombol bantuan di halaman Bantuan &amp; FAQ serta halaman depan.
+                  Nomor WhatsApp resmi (format <span className="font-mono">628xxx</span>) &amp; Email Kontak Admin Homyx untuk tombol bantuan di Bantuan &amp; FAQ, footer halaman depan, serta halaman legal.
                 </p>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="tel"
-                    value={cfg.whatsapp_admin_pusat || ''}
-                    onChange={(e) => setCfg({ ...cfg, whatsapp_admin_pusat: e.target.value })}
-                    placeholder="62812xxxxxxxx"
-                    className="flex-1 px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                      Nomor WhatsApp Admin Pusat
+                    </label>
+                    <input
+                      type="tel"
+                      value={cfg.whatsapp_admin_pusat || ''}
+                      onChange={(e) => setCfg({ ...cfg, whatsapp_admin_pusat: e.target.value })}
+                      placeholder="62812xxxxxxxx"
+                      className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                      Email Kontak Admin
+                    </label>
+                    <input
+                      type="email"
+                      value={cfg.email_admin_pusat ?? 'halo@homyx.id'}
+                      onChange={(e) => setCfg({ ...cfg, email_admin_pusat: e.target.value })}
+                      placeholder="halo@homyx.id"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end">
                   <button
                     type="submit"
                     disabled={isBusy}
                     className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>Simpan Nomor WA</span>
+                    <span>Simpan Kontak Admin</span>
                   </button>
                 </div>
               </form>
@@ -1016,6 +1155,279 @@ export function SuperAdminPanel() {
             />
           );
         })()}
+
+      {showNewPerumahanModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl p-6 space-y-5 my-8">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">
+                  Daftarkan Perumahan Baru (Bantuan Super Admin)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Membuat lingkungan baru sekaligus mengundang akun Ketua RT agar warga/pengurus bisa langsung login.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNewPerumahanModal(false)}
+                className="p-2 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+                aria-label="Tutup"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {newPerumError && (
+              <div className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg">
+                {newPerumError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateNewPerumahan} className="space-y-4">
+              <div className="space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  1. Data Lingkungan / Perumahan
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Nama Perumahan / Cluster *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newPerumNama}
+                      onChange={(e) => setNewPerumNama(e.target.value)}
+                      placeholder="Griya Harmoni Asri"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      RT / RW *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newPerumRtRw}
+                      onChange={(e) => setNewPerumRtRw(e.target.value)}
+                      placeholder="RT 04 / RW 12"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Kelurahan
+                    </label>
+                    <input
+                      type="text"
+                      value={newPerumKel}
+                      onChange={(e) => setNewPerumKel(e.target.value)}
+                      placeholder="Sukamaju"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Kecamatan
+                    </label>
+                    <input
+                      type="text"
+                      value={newPerumKec}
+                      onChange={(e) => setNewPerumKec(e.target.value)}
+                      placeholder="Cilodong"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Kota / Kabupaten
+                    </label>
+                    <input
+                      type="text"
+                      value={newPerumKota}
+                      onChange={(e) => setNewPerumKota(e.target.value)}
+                      placeholder="Depok"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-slate-200">
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  2. Akun Awal Ketua RT / Pengurus Utama
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Nama Ketua RT *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newKetuaNama}
+                      onChange={(e) => setNewKetuaNama(e.target.value)}
+                      placeholder="Budi Santoso"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Blok / No. Rumah *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newKetuaRumah}
+                      onChange={(e) => setNewKetuaRumah(e.target.value)}
+                      placeholder="B2 / 05"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      No. KK (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={newKetuaNoKk}
+                      onChange={(e) => setNewKetuaNoKk(e.target.value)}
+                      placeholder="3276xxxxxxxxxxxx"
+                      className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      No. HP / WhatsApp
+                    </label>
+                    <input
+                      type="tel"
+                      value={newKetuaHp}
+                      onChange={(e) => setNewKetuaHp(e.target.value)}
+                      placeholder="0812xxxxxxxx"
+                      className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Email (Google / Non-Google)
+                    </label>
+                    <input
+                      type="email"
+                      value={newKetuaEmail}
+                      onChange={(e) => setNewKetuaEmail(e.target.value)}
+                      placeholder="ketua@gmail.com"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      PIN Awal (Min. 6 Karakter)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={6}
+                      value={newKetuaPin}
+                      onChange={(e) => setNewKetuaPin(e.target.value)}
+                      placeholder="123456"
+                      className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Isi No. HP dan/atau Email. Calon Ketua RT dapat langsung login menggunakan No. HP / Email + PIN Awal di atas, atau klik Masuk dengan Akun Google jika emailnya Gmail.
+                </p>
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-slate-200">
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  3. Paket &amp; Masa Aktif Awal
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Paket Awal
+                    </label>
+                    <select
+                      value={newPerumPaket}
+                      onChange={(e) => {
+                        const val = e.target.value as 'trial' | 'bulanan' | 'tahunan';
+                        setNewPerumPaket(val);
+                        setNewPerumDurasi(
+                          val === 'tahunan'
+                            ? 365
+                            : val === 'bulanan'
+                            ? 30
+                            : billingConfig.durasi_trial_hari || 30
+                        );
+                      }}
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                    >
+                      <option value="trial">Uji Coba Gratis (Trial)</option>
+                      <option value="bulanan">Paket Bulanan (Aktif Langsung)</option>
+                      <option value="tahunan">Paket Tahunan (Aktif Langsung)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                      Durasi Masa Aktif (Hari)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1095}
+                      required
+                      value={newPerumDurasi}
+                      onChange={(e) => setNewPerumDurasi(Math.max(1, Number(e.target.value) || 30))}
+                      className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowNewPerumahanModal(false)}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isBusy}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                >
+                  {isBusy ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4" />
+                      <span>Buat Perumahan &amp; Akun Ketua RT</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

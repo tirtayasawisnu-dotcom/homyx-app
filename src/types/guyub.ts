@@ -26,6 +26,7 @@ export interface PlatformBillingConfig {
   bank_norek?: string;
   bank_atas_nama?: string;
   whatsapp_admin_pusat?: string;
+  email_admin_pusat?: string;
   updated_at?: Timestamp;
 }
 

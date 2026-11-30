@@ -17,7 +17,8 @@
         "bank_nama": { "type": "string", "maxLength": 80 },
         "bank_norek": { "type": "string", "maxLength": 64 },
         "bank_atas_nama": { "type": "string", "maxLength": 120 },
-        "whatsapp_admin_pusat": { "type": "string", "maxLength": 32 }
+        "whatsapp_admin_pusat": { "type": "string", "maxLength": 32 },
+        "email_admin_pusat": { "type": "string", "maxLength": 254 }
       },
       "required": ["harga_per_kk_bulanan", "harga_per_kk_tahunan", "durasi_trial_hari", "metode_aktif"]
     },

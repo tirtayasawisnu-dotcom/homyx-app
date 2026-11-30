@@ -714,3 +714,198 @@ export async function registerNewPerumahan(
 
   return { perumahan_id: perumahanId, role: 'ketua_rt', updated_at: null };
 }
+
+export interface SuperAdminNewPerumahanPayload {
+  nama_perumahan: string;
+  rt_rw: string;
+  kelurahan: string;
+  kecamatan: string;
+  kota: string;
+  nama_ketua: string;
+  no_rumah: string;
+  no_kk?: string;
+  no_hp?: string;
+  email?: string;
+  pin_awal?: string;
+  paket_langganan: 'trial' | 'bulanan' | 'tahunan';
+  durasi_hari: number;
+}
+
+/**
+ * Registers a brand-new Perumahan from the Super Admin Console without signing out Super Admin,
+ * and pre-registers the initial Ketua RT account in invited_warga so the resident/manager can
+ * immediately sign in via Google, Email + PIN, or Phone + PIN.
+ */
+export async function registerPerumahanBySuperAdmin(
+  adminUser: User,
+  payload: SuperAdminNewPerumahanPayload
+): Promise<{ perumahan_id: string; invite_id: string; login_hint: string }> {
+  const rawPhone = (payload.no_hp || '').trim();
+  const normalizedPhone = rawPhone ? normalizePhoneDigits(rawPhone) : '';
+  const cleanEmail = (payload.email || '').trim().toLowerCase();
+  const pinAwal = (payload.pin_awal || '123456').trim();
+
+  if (!payload.nama_perumahan.trim() || !payload.rt_rw.trim() || !payload.nama_ketua.trim()) {
+    throw new Error('Nama Perumahan, RT/RW, dan Nama Ketua RT wajib diisi.');
+  }
+  if (rawPhone && normalizedPhone.length < 9) {
+    throw new Error('Format No. HP tidak valid. Gunakan format 08xxx atau 628xxx.');
+  }
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Format alamat email tidak valid.');
+  }
+  if (!normalizedPhone && !cleanEmail) {
+    throw new Error('Isi minimal salah satu: Nomor HP atau Email calon Ketua RT untuk login.');
+  }
+  if (pinAwal.length < 6) {
+    throw new Error('PIN awal minimal 6 karakter.');
+  }
+
+  // Prevent overwriting an active account in another housing complex
+  if (normalizedPhone) {
+    const phoneInviteId = toInviteDocId(normalizedPhone);
+    const phoneSnap = await getDoc(doc(db, 'invited_warga', phoneInviteId));
+    if (phoneSnap.exists() && phoneSnap.data()?.is_deleted !== true) {
+      throw new Error(
+        `Nomor HP ${normalizedPhone} sudah terdaftar di perumahan (${phoneSnap.data()?.perumahan_id}).`
+      );
+    }
+    const phoneQ = await getDocs(
+      query(collection(db, 'invited_warga'), where('no_hp', '==', normalizedPhone), limit(1))
+    );
+    if (!phoneQ.empty && phoneQ.docs[0].data()?.is_deleted !== true) {
+      throw new Error(
+        `Nomor HP ${normalizedPhone} sudah terdaftar di perumahan (${phoneQ.docs[0].data()?.perumahan_id}).`
+      );
+    }
+  }
+
+  if (cleanEmail) {
+    const emailInviteId = toInviteDocId(cleanEmail);
+    const emailSnap = await getDoc(doc(db, 'invited_warga', emailInviteId));
+    if (emailSnap.exists() && emailSnap.data()?.is_deleted !== true) {
+      throw new Error(
+        `Email ${cleanEmail} sudah terdaftar di perumahan (${emailSnap.data()?.perumahan_id}).`
+      );
+    }
+    const emailQ = await getDocs(
+      query(collection(db, 'invited_warga'), where('email', '==', cleanEmail), limit(1))
+    );
+    if (!emailQ.empty && emailQ.docs[0].data()?.is_deleted !== true) {
+      throw new Error(
+        `Email ${cleanEmail} sudah terdaftar di perumahan (${emailQ.docs[0].data()?.perumahan_id}).`
+      );
+    }
+  }
+
+  const slug = payload.nama_perumahan
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32);
+  const perumahanId = `${slug || 'perumahan'}_${Date.now().toString(36)}`;
+  const activeDays = Math.max(1, Number(payload.durasi_hari) || 30);
+  const expiry = new Date(Date.now() + activeDays * 24 * 60 * 60 * 1000);
+  const initialHouse = payload.no_rumah.trim() || 'Sekretariat';
+  const effectiveNoKk = (payload.no_kk || '').trim() || initialHouse;
+  const inviteId = toInviteDocId(normalizedPhone || cleanEmail);
+  const bulanMasuk = new Date().toISOString().slice(0, 7);
+
+  const batch = writeBatch(db);
+
+  batch.set(doc(db, 'perumahan', perumahanId), {
+    nama_perumahan: payload.nama_perumahan.trim(),
+    rt_rw: payload.rt_rw.trim(),
+    kelurahan: payload.kelurahan.trim(),
+    kecamatan: payload.kecamatan.trim(),
+    kota: payload.kota.trim(),
+    alamat_sekretariat: '',
+    kontak_pengurus: normalizedPhone || cleanEmail,
+    paket_langganan: payload.paket_langganan,
+    masa_aktif_hingga: Timestamp.fromDate(expiry),
+    status_aktif: true,
+    pos_iuran_rutin: [],
+    total_iuran_rutin: 0,
+    tanggal_jatuh_tempo: 10,
+    pengaturan_pembayaran: {
+      metode_aktif: 'transfer_bank',
+      qris_image_url: '',
+      qris_nama_merchant: '',
+      payment_link_url: '',
+      payment_link_label: '',
+      bank_nama: '',
+      bank_norek: '',
+      bank_atas_nama: '',
+    },
+    pengaturan_surat: {
+      kop_baris_1: `RUKUN TETANGGA / RUKUN WARGA ${payload.rt_rw.trim().toUpperCase()}`,
+      kop_baris_2: payload.nama_perumahan.trim().toUpperCase(),
+      kop_baris_3: [payload.kelurahan.trim(), payload.kecamatan.trim(), payload.kota.trim()]
+        .filter(Boolean)
+        .join(', '),
+      format_nomor_surat: '{NO}/SRT-RT/{BLN}/{THN}',
+      nama_penandatangan: payload.nama_ketua.trim(),
+      jabatan_penandatangan: `Ketua ${payload.rt_rw.trim()}`,
+      stempel_ttd_url: '',
+      jenis_surat_tersedia: [
+        'Surat Pengantar KTP / KK',
+        'Surat Keterangan Domisili',
+        'Surat Keterangan Usaha',
+        'Surat Pengantar Nikah / Pindah',
+      ],
+      variabel_custom: [],
+    },
+    counter_nomor_surat: 0,
+    nomor_penting: [
+      { id: 'np_112', nama: 'Darurat Nasional (112)', nomor: '112', kategori: 'Darurat', isWa: false },
+      { id: 'np_110', nama: 'Polisi / Kamtibmas', nomor: '110', kategori: 'Keamanan', isWa: false },
+      { id: 'np_113', nama: 'Pemadam Kebakaran', nomor: '113', kategori: 'Darurat', isWa: false },
+      { id: 'np_119', nama: 'Ambulans / Medis', nomor: '119', kategori: 'Kesehatan', isWa: false },
+    ],
+    daftar_cctv: [],
+    created_at: serverTimestamp(),
+    updated_at: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'invited_warga', inviteId), {
+    perumahan_id: perumahanId,
+    nama: payload.nama_ketua.trim(),
+    no_rumah: initialHouse,
+    no_kk: effectiveNoKk,
+    no_hp: normalizedPhone,
+    email: cleanEmail,
+    pin_awal: pinAwal,
+    role: 'ketua_rt',
+    status: 'pending',
+    status_hunian: 'aktif',
+    is_deleted: false,
+    bulan_masuk: bulanMasuk,
+    created_at: serverTimestamp(),
+    updated_at: serverTimestamp(),
+  });
+
+  batch.set(doc(collection(db, 'log_aktivitas_admin')), {
+    perumahan_id: perumahanId,
+    actor_uid: adminUser.uid,
+    actor_nama: adminUser.displayName || adminUser.email || 'Super Admin',
+    actor_email: adminUser.email || '',
+    actor_role: 'super_admin',
+    kategori: 'Pengaturan & Backup',
+    jenis_aktivitas: 'Super Admin Daftarkan Perumahan Baru',
+    detail: `Super Admin mendaftarkan perumahan "${payload.nama_perumahan.trim()}" (${perumahanId}) dengan Ketua RT ${payload.nama_ketua.trim()} (${normalizedPhone || cleanEmail}).`,
+    target_info: payload.nama_perumahan.trim(),
+    created_at: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `perumahan/${perumahanId}`);
+  }
+
+  return {
+    perumahan_id: perumahanId,
+    invite_id: inviteId,
+    login_hint: normalizedPhone || cleanEmail,
+  };
+}

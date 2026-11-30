@@ -29,6 +29,7 @@ export const DEFAULT_BILLING_CONFIG: PlatformBillingConfig = {
   bank_norek: '',
   bank_atas_nama: 'PT Homyx Digital Nusantara',
   whatsapp_admin_pusat: '',
+  email_admin_pusat: 'halo@homyx.id',
 };
 
 export function calculateSubscriptionFee(
