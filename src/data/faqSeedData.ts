@@ -25,7 +25,7 @@ export function buildWhatsAppUrl(rawPhone?: string | null, message?: string): st
 }
 
 /**
- * Comprehensive, up-to-date FAQ seed synchronized 100% with the actual GuyubYuk codebase features.
+ * Comprehensive, up-to-date FAQ seed synchronized 100% with the actual Homyx codebase features.
  * Deterministic IDs allow Super Admin to safely upsert/resync without wiping custom FAQs.
  */
 export const BUILTIN_FAQS: FaqPanduan[] = [
@@ -34,7 +34,7 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
     id: 'faq_warga_01',
     target_role: 'warga',
     kategori: 'Akses & Login Portal',
-    pertanyaan: 'Bagaimana cara warga masuk ke aplikasi GuyubYuk?',
+    pertanyaan: 'Bagaimana cara warga masuk ke aplikasi Homyx?',
     jawaban:
       'Warga tidak perlu mendaftar mandiri. Pengurus RT/RW mendaftarkan No. HP atau Email Anda terlebih dahulu di menu Data Warga (PIN awal bawaan: 123456). Setelah didaftarkan, buka halaman depan lalu klik "Masuk ke Portal Warga": pilih tab "Nomor HP / Email & PIN" (bisa menggunakan No. HP 08xxx/628xxx atau Email Gmail/Yahoo/Outlook/kantor) atau tab "Akun Google".',
     urutan: 1,
@@ -45,7 +45,7 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
     kategori: 'Data Keluarga & No. KK',
     pertanyaan: 'Apakah suami, istri, dan anak dalam satu rumah bisa memiliki akun masing-masing?',
     jawaban:
-      'Ya. GuyubYuk mendukung arsitektur dua tingkat: beberapa anggota keluarga dapat didaftarkan dengan No. HP atau Email masing-masing menggunakan No. KK yang sama. Tagihan iuran lingkungan tetap diterbitkan hanya 1 kali per No. KK setiap bulan (tidak dobel), dan semua anggota keluarga dalam No. KK yang sama dapat memantau serta mengunggah bukti bayar tagihan rumah tangga tersebut.',
+      'Ya. Homyx mendukung arsitektur dua tingkat: beberapa anggota keluarga dapat didaftarkan dengan No. HP atau Email masing-masing menggunakan No. KK yang sama. Tagihan iuran lingkungan tetap diterbitkan hanya 1 kali per No. KK setiap bulan (tidak dobel), dan semua anggota keluarga dalam No. KK yang sama dapat memantau serta mengunggah bukti bayar tagihan rumah tangga tersebut.',
     urutan: 2,
   },
   {
@@ -190,10 +190,10 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
   {
     id: 'faq_pengurus_07',
     target_role: 'pengurus',
-    kategori: 'Langganan Perumahan GuyubYuk',
-    pertanyaan: 'Bagaimana perhitungan biaya dan cara perpanjangan paket Langganan Perumahan GuyubYuk?',
+    kategori: 'Langganan Perumahan Homyx',
+    pertanyaan: 'Bagaimana perhitungan biaya dan cara perpanjangan paket Langganan Perumahan Homyx?',
     jawaban:
-      'Buka tab Langganan. Jumlah KK aktif dihitung otomatis dari jumlah No. KK unik yang memiliki minimal 1 warga aktif di perumahan Anda (bukan total akun individu). Pilih Paket Bulanan (30 hari) atau Tahunan (365 hari), lakukan pembayaran ke QRIS/Rekening/Payment Link resmi Admin Guyub, lalu unggah bukti transfer untuk diverifikasi Super Admin.',
+      'Buka tab Langganan. Jumlah KK aktif dihitung otomatis dari jumlah No. KK unik yang memiliki minimal 1 warga aktif di perumahan Anda (bukan total akun individu). Pilih Paket Bulanan (30 hari) atau Tahunan (365 hari), lakukan pembayaran ke QRIS/Rekening/Payment Link resmi Admin Homyx, lalu unggah bukti transfer untuk diverifikasi Super Admin.',
     urutan: 18,
   },
 

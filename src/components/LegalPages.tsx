@@ -25,12 +25,12 @@ interface LegalPagesProps {
 export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps) {
   const waPrivacyDeleteUrl = buildWhatsAppUrl(
     billingConfig.whatsapp_admin_pusat,
-    'Halo Admin Pusat GuyubYuk, saya ingin mengajukan konsultasi privasi data atau permohonan penghapusan akun/data pribadi (UU PDP No. 27 Tahun 2022).'
+    'Halo Admin Pusat Homyx, saya ingin mengajukan konsultasi privasi data atau permohonan penghapusan akun/data pribadi (UU PDP No. 27 Tahun 2022).'
   );
 
   const waSupportUrl = buildWhatsAppUrl(
     billingConfig.whatsapp_admin_pusat,
-    'Halo Admin Pusat GuyubYuk, saya ingin bertanya mengenai Syarat & Ketentuan layanan GuyubYuk.'
+    'Halo Admin Pusat Homyx, saya ingin bertanya mengenai Syarat & Ketentuan layanan Homyx.'
   );
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
@@ -48,7 +48,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
             onClick={(e) => handleLinkClick(e, '/')}
             className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:text-emerald-700 transition-colors"
           >
-            GuyubYuk
+            Homyx
           </a>
           <span aria-hidden="true" className="hidden sm:inline text-slate-300">
             /
@@ -126,13 +126,13 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
                 <span>Dokumen Resmi · Kepatuhan UU PDP No. 27 Tahun 2022</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
-                Kebijakan Privasi GuyubYuk
+                Kebijakan Privasi Homyx
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
-                Kebijakan ini menjelaskan bagaimana GuyubYuk mengumpulkan, menyimpan, mengisolasi, dan melindungi data pribadi warga maupun pengurus lingkungan sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
+                Kebijakan ini menjelaskan bagaimana Homyx mengumpulkan, menyimpan, mengisolasi, dan melindungi data pribadi warga maupun pengurus lingkungan sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
               </p>
               <p className="text-xs text-slate-500">
-                Terakhir diperbarui: November 2026 · Berlaku untuk seluruh perumahan dan RT/RW di platform GuyubYuk
+                Terakhir diperbarui: November 2026 · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx
               </p>
             </header>
 
@@ -144,10 +144,10 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
               </h2>
               <div className="text-sm text-slate-700 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
-                  <strong>GuyubYuk</strong> adalah platform sistem digital berbasis multi-tenant yang menyediakan layanan manajemen administrasi warga, pencatatan keuangan &amp; iuran lingkungan, penerbitan surat pengantar digital, serta sistem keamanan lingkungan (direktori rumah, CCTV, dan sinyal darurat SOS) bagi pengurus RT/RW dan pengelola perumahan di Indonesia.
+                  <strong>Homyx</strong> adalah platform sistem digital berbasis multi-tenant yang menyediakan layanan manajemen administrasi warga, pencatatan keuangan &amp; iuran lingkungan, penerbitan surat pengantar digital, serta sistem keamanan lingkungan (direktori rumah, CCTV, dan sinyal darurat SOS) bagi pengurus RT/RW dan pengelola perumahan di Indonesia.
                 </p>
                 <p>
-                  Dalam kerangka UU PDP No. 27 Tahun 2022, Pengurus Lingkungan (Ketua RT/RW atau pengelola perumahan terdaftar) bertindak sebagai <strong>Pengendali Data Pribadi</strong> di tingkat lingkungan masing-masing, sedangkan GuyubYuk bertindak sebagai <strong>Prosesor Data Pribadi</strong> yang menyediakan infrastruktur penyimpanan dan pemrosesan aplikasi secara terisolasi.
+                  Dalam kerangka UU PDP No. 27 Tahun 2022, Pengurus Lingkungan (Ketua RT/RW atau pengelola perumahan terdaftar) bertindak sebagai <strong>Pengendali Data Pribadi</strong> di tingkat lingkungan masing-masing, sedangkan Homyx bertindak sebagai <strong>Prosesor Data Pribadi</strong> yang menyediakan infrastruktur penyimpanan dan pemrosesan aplikasi secara terisolasi.
                 </p>
               </div>
             </section>
@@ -159,7 +159,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
                 <span>2. Data Pribadi yang Dikumpulkan &amp; Diproses</span>
               </h2>
               <p className="text-sm text-slate-700 leading-relaxed max-w-3xl">
-                Sesuai prinsip pembatasan pengumpulan data, GuyubYuk hanya memproses data yang relevan untuk kebutuhan administrasi warga dan operasional lingkungan:
+                Sesuai prinsip pembatasan pengumpulan data, Homyx hanya memproses data yang relevan untuk kebutuhan administrasi warga dan operasional lingkungan:
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -209,7 +209,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
               </h2>
               <div className="text-sm text-slate-700 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
-                  Seluruh data pribadi hanya digunakan untuk mendukung operasional internal lingkungan setempat — meliputi verifikasi kependudukan warga, penagihan dan pelaporan kas iuran yang transparan, pembuatan surat pengantar RT/RW, serta koordinasi keamanan lingkungan. GuyubYuk <strong>tidak pernah menjual, menyewakan, atau memperdagangkan</strong> data warga kepada pihak ketiga mana pun.
+                  Seluruh data pribadi hanya digunakan untuk mendukung operasional internal lingkungan setempat — meliputi verifikasi kependudukan warga, penagihan dan pelaporan kas iuran yang transparan, pembuatan surat pengantar RT/RW, serta koordinasi keamanan lingkungan. Homyx <strong>tidak pernah menjual, menyewakan, atau memperdagangkan</strong> data warga kepada pihak ketiga mana pun.
                 </p>
                 <p>
                   Setiap dokumen dan koleksi data diisolasi secara ketat berdasarkan kode lingkungan unik (<span className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">perumahan_id</span>) dan dilengkapi aturan akses berbasis peran (<span className="font-semibold">Firestore Security Rules</span>). Akun Satpam hanya dapat melihat direktori nama dan nomor rumah tanpa akses ke data kependudukan sensitif (NIK/No. KK) maupun laporan keuangan, sedangkan warga hanya dapat mengakses profil, surat, dan tagihan No. KK miliknya sendiri.
@@ -250,7 +250,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
                     Ajukan Pemeriksaan, Koreksi, atau Penghapusan Data
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
-                    Anda dapat menghubungi Pengurus Lingkungan (RT/RW) setempat terlebih dahulu, atau menghubungi langsung Admin Pusat GuyubYuk melalui WhatsApp maupun email{' '}
+                    Anda dapat menghubungi Pengurus Lingkungan (RT/RW) setempat terlebih dahulu, atau menghubungi langsung Admin Pusat Homyx melalui WhatsApp maupun email{' '}
                     <span className="font-mono text-xs text-slate-800">tirtayasawisnu@gmail.com</span>.
                   </p>
                 </div>
@@ -267,7 +267,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
                     </a>
                   ) : (
                     <a
-                      href="mailto:tirtayasawisnu@gmail.com?subject=Permohonan%20Privasi%20atau%20Hapus%20Akun%20GuyubYuk"
+                      href="mailto:tirtayasawisnu@gmail.com?subject=Permohonan%20Privasi%20atau%20Hapus%20Akun%20Homyx"
                       className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Mail className="w-4 h-4 shrink-0" />
@@ -287,13 +287,13 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
                 <span>Dokumen Resmi · Ketentuan Penggunaan Layanan</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
-                Syarat &amp; Ketentuan Layanan GuyubYuk
+                Syarat &amp; Ketentuan Layanan Homyx
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
-                Dengan mendaftarkan lingkungan baru atau mengakses portal GuyubYuk sebagai pengurus, satpam, maupun warga, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan berikut.
+                Dengan mendaftarkan lingkungan baru atau mengakses portal Homyx sebagai pengurus, satpam, maupun warga, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan berikut.
               </p>
               <p className="text-xs text-slate-500">
-                Terakhir diperbarui: November 2026 · Berlaku bagi seluruh pengguna platform GuyubYuk
+                Terakhir diperbarui: November 2026 · Berlaku bagi seluruh pengguna platform Homyx
               </p>
             </header>
 
@@ -305,7 +305,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
               </h2>
               <div className="text-sm text-slate-700 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
-                  Pendaftaran lingkungan baru pada GuyubYuk hanya dapat dilakukan oleh Pengurus Lingkungan yang sah (Ketua RT/RW, Sekretaris, Bendahara, atau pengelola resmi perumahan/cluster).
+                  Pendaftaran lingkungan baru pada Homyx hanya dapat dilakukan oleh Pengurus Lingkungan yang sah (Ketua RT/RW, Sekretaris, Bendahara, atau pengelola resmi perumahan/cluster).
                 </p>
                 <p>
                   Pengurus Lingkungan bertanggung jawab penuh atas keabsahan, akurasi, dan persetujuan pencatatan seluruh data kependudukan warga yang dimasukkan atau diimpor ke dalam sistem—termasuk Nama Lengkap, NIK, No. KK, alamat blok rumah, serta Nomor HP/Email warga. Pengurus wajib memastikan penggunaan data tersebut sejalan dengan tata tertib lingkungan dan peraturan perlindungan data yang berlaku.
@@ -361,7 +361,7 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
                   Seluruh pembayaran iuran rutin maupun sekali bayar dari warga ditransfer langsung oleh warga ke rekening bank, QRIS, atau Payment Link milik masing-masing Pengurus Lingkungan (<span className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">perumahan_id</span>).
                 </p>
                 <p>
-                  GuyubYuk tidak menampung, menghimpun, atau mengelola dana iuran kas warga, serta hanya bertindak sebagai penyedia sistem pencatatan digital, unggah bukti bayar, dan alat verifikasi pembukuan bagi Pengurus Lingkungan. Segala sengketa mengenai nominal iuran, mutasi kas, maupun kebenaran transfer dana menjadi tanggung jawab penuh antara warga dan Pengurus Lingkungan setempat.
+                  Homyx tidak menampung, menghimpun, atau mengelola dana iuran kas warga, serta hanya bertindak sebagai penyedia sistem pencatatan digital, unggah bukti bayar, dan alat verifikasi pembukuan bagi Pengurus Lingkungan. Segala sengketa mengenai nominal iuran, mutasi kas, maupun kebenaran transfer dana menjadi tanggung jawab penuh antara warga dan Pengurus Lingkungan setempat.
                 </p>
               </div>
             </section>
@@ -412,11 +412,11 @@ export function LegalPages({ page, billingConfig, onNavigate }: LegalPagesProps)
       <footer className="mt-auto bg-white border-t border-slate-200 px-4 sm:px-8 py-7">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-slate-900">GuyubYuk</span>
+            <span className="font-semibold text-slate-900">Homyx</span>
             <span aria-hidden="true">·</span>
             <span>tirtayasawisnu@gmail.com</span>
             <span aria-hidden="true">·</span>
-            <span>© {new Date().getFullYear()} GuyubYuk</span>
+            <span>© {new Date().getFullYear()} Homyx</span>
           </div>
           <div className="flex items-center gap-4">
             <a

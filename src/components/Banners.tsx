@@ -18,7 +18,7 @@ interface BannersProps {
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
-  super_admin: 'Super Admin Guyub',
+  super_admin: 'Super Admin Homyx',
   ketua_rt: 'Ketua RT',
   sekretaris: 'Sekretaris',
   bendahara: 'Bendahara',
@@ -102,7 +102,7 @@ export function Banners({
               <div key={pa.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950">
                 <AlertCircle className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
                 <p className="leading-snug">
-                  <span className="font-semibold">Info GuyubYuk — {pa.judul}:</span>{' '}
+                  <span className="font-semibold">Info Homyx — {pa.judul}:</span>{' '}
                   <span>{pa.isi}</span>
                 </p>
               </div>
@@ -146,7 +146,7 @@ export function Banners({
                 </span>
                 {billingPlatform.length > 0 && (
                   <p className="mt-0.5 text-xs opacity-90">
-                    Pembaruan Tarif Admin Guyub: <span className="font-semibold">{billingPlatform[0].judul}</span> — {billingPlatform[0].isi}
+                    Pembaruan Tarif Admin Homyx: <span className="font-semibold">{billingPlatform[0].judul}</span> — {billingPlatform[0].isi}
                   </p>
                 )}
               </div>

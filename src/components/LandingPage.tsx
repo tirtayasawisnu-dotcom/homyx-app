@@ -110,7 +110,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
   const waAdminUrl = buildWhatsAppUrl(
     billingConfig.whatsapp_admin_pusat,
-    'Halo Admin Pusat GuyubYuk, saya ingin bertanya mengenai pendaftaran atau penggunaan aplikasi GuyubYuk.'
+    'Halo Admin Pusat Homyx, saya ingin bertanya mengenai pendaftaran atau penggunaan aplikasi Homyx.'
   );
 
   const simMonthly = calculateSubscriptionFee(simKk, 'bulanan', billingConfig);
@@ -218,7 +218,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
       {/* Top Bar: 3-zone contract */}
       <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
         <a href="#top" className="text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-          GuyubYuk
+          Homyx
         </a>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
@@ -571,7 +571,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             Pertanyaan yang Sering Diajukan
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Panduan cepat penggunaan GuyubYuk untuk warga dan pengurus RT/RW.
+            Panduan cepat penggunaan Homyx untuk warga dan pengurus RT/RW.
           </p>
         </div>
 
@@ -620,7 +620,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
           <div className="space-y-1">
             <h3 className="text-base font-semibold text-slate-900">Masih Butuh Bantuan?</h3>
             <p className="text-sm text-slate-600">
-              Tim Customer Support GuyubYuk siap membantu pendaftaran lingkungan baru, migrasi data Excel/CSV, maupun kendala login.
+              Tim Customer Support Homyx siap membantu pendaftaran lingkungan baru, migrasi data Excel/CSV, maupun kendala login.
             </p>
           </div>
           {waAdminUrl ? (
@@ -645,7 +645,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
       <footer className="mt-auto bg-white border-t border-slate-200 px-4 sm:px-8 py-8">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-slate-600">
           <div>
-            <span className="font-semibold text-slate-900">GuyubYuk</span>
+            <span className="font-semibold text-slate-900">Homyx</span>
             <span aria-hidden="true" className="mx-2">·</span>
             <span>Manajemen Warga & Perumahan Multi-Tenant</span>
           </div>
@@ -682,9 +682,9 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               Syarat &amp; Ketentuan
             </a>
             <span aria-hidden="true" className="text-slate-300">·</span>
-            <span>Kontak Admin Guyub: tirtayasawisnu@gmail.com</span>
+            <span>Kontak Admin Homyx: tirtayasawisnu@gmail.com</span>
             <span aria-hidden="true">·</span>
-            <span>© {new Date().getFullYear()} GuyubYuk</span>
+            <span>© {new Date().getFullYear()} Homyx</span>
           </div>
         </div>
       </footer>
@@ -745,7 +745,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             {loginTab === 'google' ? (
               <div className="space-y-4">
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Gunakan akun Google (<span className="font-mono">@gmail.com</span>) yang sudah didaftarkan pengurus RT/RW, atau masuk sebagai Admin Guyub / Pendaftar Lingkungan Baru.
+                  Gunakan akun Google (<span className="font-mono">@gmail.com</span>) yang sudah didaftarkan pengurus RT/RW, atau masuk sebagai Admin Homyx / Pendaftar Lingkungan Baru.
                 </p>
                 <button
                   type="button"
@@ -1252,7 +1252,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               >
                 Kebijakan Privasi
               </a>{' '}
-              GuyubYuk.
+              Homyx.
             </div>
           </div>
         </div>

@@ -341,7 +341,7 @@ export function SuperAdminPanel() {
       }
       await batch.commit();
       setFeedback(
-        `Berhasil menyinkronkan ${BUILTIN_FAQS.length} panduan FAQ terbaru (Warga, Satpam, Pengurus, Admin Guyub) ke Firestore.`
+        `Berhasil menyinkronkan ${BUILTIN_FAQS.length} panduan FAQ terbaru (Warga, Satpam, Pengurus, Admin Homyx) ke Firestore.`
       );
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Gagal menyinkronkan FAQ terbaru.');
@@ -354,7 +354,7 @@ export function SuperAdminPanel() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="bg-slate-900 text-white px-4 sm:px-8 h-16 flex items-center justify-between gap-6">
         <div className="flex items-center gap-3">
-          <span className="text-lg font-bold tracking-tight">GuyubYuk</span>
+          <span className="text-lg font-bold tracking-tight">Homyx</span>
           <span className="text-slate-400">·</span>
           <span className="text-sm text-emerald-300 font-medium">Konsol Super Admin</span>
         </div>
@@ -429,7 +429,7 @@ export function SuperAdminPanel() {
         {activeTab === 'log_aktivitas' && (
           <TabLogAktivitas
             perumahanId="global_admin"
-            namaPerumahan="Seluruh Platform GuyubYuk (Super Admin & Pengurus)"
+            namaPerumahan="Seluruh Platform Homyx (Super Admin & Pengurus)"
             role="super_admin"
             logs={adminLogs}
           />
@@ -776,7 +776,7 @@ export function SuperAdminPanel() {
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Nomor WhatsApp resmi Customer Support GuyubYuk (format <span className="font-mono">628xxx</span>) untuk tombol bantuan di halaman Bantuan &amp; FAQ serta halaman depan.
+                  Nomor WhatsApp resmi Customer Support Homyx (format <span className="font-mono">628xxx</span>) untuk tombol bantuan di halaman Bantuan &amp; FAQ serta halaman depan.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
@@ -803,7 +803,7 @@ export function SuperAdminPanel() {
                     Sinkronisasi Panduan FAQ Terbaru ({BUILTIN_FAQS.length} Item)
                   </h3>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Memperbarui seluruh item FAQ bawaan (Warga, Satpam, Pengurus RT/RW, dan Admin Guyub) di Firestore agar sesuai 100% dengan fitur aplikasi terkini tanpa menghapus FAQ tambahan Anda.
+                    Memperbarui seluruh item FAQ bawaan (Warga, Satpam, Pengurus RT/RW, dan Admin Homyx) di Firestore agar sesuai 100% dengan fitur aplikasi terkini tanpa menghapus FAQ tambahan Anda.
                   </p>
                 </div>
                 <div className="flex items-center justify-end">
@@ -827,7 +827,7 @@ export function SuperAdminPanel() {
                   <option value="warga">Warga</option>
                   <option value="satpam">Satpam / Keamanan</option>
                   <option value="pengurus">Pengurus</option>
-                  <option value="admin_guyub">Admin Guyub</option>
+                  <option value="admin_guyub">Admin Homyx</option>
                 </select>
                 <input type="text" required value={faqKat} onChange={(e) => setFaqKat(e.target.value)} placeholder="Kategori" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                 <input type="text" required value={faqTanya} onChange={(e) => setFaqTanya(e.target.value)} placeholder="Pertanyaan" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
@@ -849,7 +849,7 @@ export function SuperAdminPanel() {
                     ['warga', `Warga (${faqs.filter((f) => f.target_role === 'warga').length})`],
                     ['satpam', `Satpam (${faqs.filter((f) => f.target_role === 'satpam').length})`],
                     ['pengurus', `Pengurus (${faqs.filter((f) => f.target_role === 'pengurus').length})`],
-                    ['admin_guyub', `Admin Guyub (${faqs.filter((f) => f.target_role === 'admin_guyub').length})`],
+                    ['admin_guyub', `Admin Homyx (${faqs.filter((f) => f.target_role === 'admin_guyub').length})`],
                   ] as const
                 ).map(([roleKey, label]) => (
                   <button

@@ -122,7 +122,7 @@ export function TabLangganan({
       });
       setProofFile(null);
       setFeedback(
-        'Bukti pembayaran langganan berhasil diunggah ke Cloudinary & dikirim. Masa aktif perumahan akan diperpanjang otomatis begitu diverifikasi Admin Guyub.'
+        'Bukti pembayaran langganan berhasil diunggah ke Cloudinary & dikirim. Masa aktif perumahan akan diperpanjang otomatis begitu diverifikasi Admin Homyx.'
       );
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Gagal mengirim pembayaran.');
@@ -134,7 +134,7 @@ export function TabLangganan({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-slate-900">Langganan & Tagihan Perumahan GuyubYuk</h2>
+        <h2 className="text-xl font-semibold text-slate-900">Langganan & Tagihan Perumahan Homyx</h2>
         <p className="text-sm text-slate-500 mt-0.5">
           Khusus Pengurus RT/RW. Biaya dihitung otomatis dari jumlah <span className="font-semibold text-slate-700">No. KK unik</span> yang memiliki minimal 1 warga aktif di perumahan ini (bukan total akun individu).
         </p>
@@ -206,11 +206,11 @@ export function TabLangganan({
             {billingConfig.qris_image_url && (
               <div className="text-center space-y-1.5">
                 <p className="text-xs font-semibold text-slate-700">
-                  QRIS Resmi: {billingConfig.qris_nama_merchant || 'GuyubYuk Perumahan'}
+                  QRIS Resmi: {billingConfig.qris_nama_merchant || 'Homyx Perumahan'}
                 </p>
                 <img
                   src={billingConfig.qris_image_url}
-                  alt="QRIS Admin GuyubYuk"
+                  alt="QRIS Admin Homyx"
                   referrerPolicy="no-referrer"
                   className="mx-auto max-h-48 rounded-lg border border-slate-200 bg-white p-1"
                 />
@@ -219,7 +219,7 @@ export function TabLangganan({
 
             {billingConfig.bank_norek && (
               <div>
-                <p className="text-xs text-slate-500">Transfer Bank Admin Guyub</p>
+                <p className="text-xs text-slate-500">Transfer Bank Admin Homyx</p>
                 <p className="font-semibold text-slate-900">
                   {billingConfig.bank_nama} · <span className="font-mono">{billingConfig.bank_norek}</span>
                 </p>

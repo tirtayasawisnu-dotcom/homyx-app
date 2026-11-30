@@ -667,7 +667,7 @@ export function TabWarga({
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Template Data Warga');
-    XLSX.writeFile(wb, 'Template_Import_Warga_GuyubYuk.xlsx');
+    XLSX.writeFile(wb, 'Template_Import_Warga_Homyx.xlsx');
   };
 
   /**
