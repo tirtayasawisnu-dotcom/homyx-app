@@ -18,12 +18,14 @@ import {
   Receipt,
   Settings,
   Users,
+  UserX,
   Wallet,
   X,
 } from 'lucide-react';
 import { Banners } from './components/Banners';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FormLaporanBug } from './components/FormLaporanBug';
+import { HomyxLogo } from './components/HomyxLogo';
 import { LandingPage } from './components/LandingPage';
 import { LegalPages } from './components/LegalPages';
 import { SosFloatingButton } from './components/SosFloatingButton';
@@ -31,6 +33,7 @@ import { SuperAdminPanel } from './components/SuperAdminPanel';
 import { TabBeranda } from './components/TabBeranda';
 import { TabCctv } from './components/TabCctv';
 import { TabFaq } from './components/TabFaq';
+import { TabHapusAkun } from './components/TabHapusAkun';
 import { TabIuran } from './components/TabIuran';
 import { TabKas } from './components/TabKas';
 import { TabKelolaCms } from './components/TabKelolaCms';
@@ -40,6 +43,7 @@ import { TabPengaturan } from './components/TabPengaturan';
 import { TabSurat } from './components/TabSurat';
 import { TabWarga } from './components/TabWarga';
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
+import { ThemeProvider, ThemeToggleButton } from './contexts/ThemeContext';
 import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './lib/firestoreErrors';
 import { applyRouteSeo } from './utils/seoManager';
@@ -70,7 +74,8 @@ type TenantTabId =
   | 'pengaturan'
   | 'log_aktivitas'
   | 'langganan'
-  | 'faq';
+  | 'faq'
+  | 'hapus_akun';
 
 function normalizeRoutePath(pathname: string): string {
   const trimmed = pathname.replace(/\/+$/, '');
@@ -558,6 +563,7 @@ function TenantPortal() {
     }
 
     items.push({ id: 'faq', label: 'Bantuan FAQ', icon: HelpCircle });
+    items.push({ id: 'hapus_akun', label: 'Hapus Akun', icon: UserX });
     return items;
   }, [role]);
 
@@ -581,12 +587,26 @@ function TenantPortal() {
     );
   }
 
+  if (currentPath === '/hapus-akun' || currentPath === '/delete-account') {
+    return (
+      <LegalPages
+        page="delete-account"
+        billingConfig={billingConfig}
+        onNavigate={navigateTo}
+        onOpenInAppDelete={() => {
+          setActiveTab('hapus_akun');
+          navigateTo('/');
+        }}
+      />
+    );
+  }
+
   if (!isAuthReady || isSyncingProfile) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
         <div className="w-full max-w-md space-y-4">
-          <div className="h-8 w-40 bg-slate-200 rounded-lg animate-pulse mx-auto" />
-          <div className="h-32 bg-white border border-slate-200 rounded-xl animate-pulse" />
+          <div className="h-8 w-40 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse mx-auto" />
+          <div className="h-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse" />
         </div>
       </div>
     );
@@ -602,84 +622,53 @@ function TenantPortal() {
 
   if (!perumahan) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="text-sm text-slate-600">Memuat data lingkungan perumahan...</div>
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
+        <div className="text-sm text-slate-600 dark:text-slate-300">Memuat data lingkungan perumahan...</div>
       </div>
     );
   }
 
   const importantPengumuman = pengumumanList.filter((p) => p.penting);
 
+  const activeTabItem = navTabs.find((t) => t.id === activeTab) || navTabs[0];
+  const roleDisplayName =
+    mapping.role === 'ketua_rt'
+      ? 'Ketua RT'
+      : mapping.role === 'sekretaris'
+      ? 'Sekretaris'
+      : mapping.role === 'bendahara'
+      ? 'Bendahara'
+      : mapping.role === 'pengurus'
+      ? 'Pengurus'
+      : mapping.role === 'satpam' || mapping.role === 'security'
+      ? 'Petugas Keamanan'
+      : 'Warga';
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col pb-20">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-6 no-print">
-        <span className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-          Homyx
-        </span>
-
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowBugModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Bug className="w-3.5 h-3.5" />
-            <span>Lapor Bug</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void signOutUser()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Keluar</span>
-          </button>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
+      {/* Desktop Sidebar Navigation (256px) */}
+      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-screen bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 no-print">
+        <div className="h-16 px-5 border-b border-slate-200 dark:border-slate-800 flex items-center">
+          <HomyxLogo size={26} wordmarkClassName="text-lg font-bold tracking-tight text-slate-900 dark:text-white" />
         </div>
-      </header>
 
-      {/* 3 Separate Role-Aware Banners */}
-      <Banners
-        perumahan={perumahan}
-        role={mapping.role}
-        currentWarga={currentWarga}
-        importantPengumuman={importantPengumuman}
-        platformAnnouncements={platformAnnouncements}
-        onGoToLangganan={() => setActiveTab('langganan')}
-      />
-
-      {/* Real-time SOS Emergency Banner & Floating Button */}
-      <SosFloatingButton
-        perumahanId={perumahan.id}
-        userUid={user.uid}
-        role={mapping.role}
-        currentWarga={currentWarga}
-        alerts={sosAlerts}
-      />
-
-      {isOffline && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 text-xs text-amber-900 no-print">
-          Peringatan: Tidak dapat terhubung ke Cloud Firestore. Periksa koneksi internet atau konfigurasi Firebase Anda.
+        <div className="mx-3 mt-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate" title={perumahan.nama_perumahan}>
+            {perumahan.nama_perumahan}
+          </p>
+          <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+            {perumahan.rt_rw}
+            {currentWarga?.no_rumah ? ` · Rumah ${currentWarga.no_rumah}` : ''}
+          </p>
+          <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 pt-0.5 truncate">
+            {currentWarga?.nama || user.email || 'Pengguna'} · {roleDisplayName}
+          </p>
         </div>
-      )}
 
-      {autoRecoveredBanner && (
-        <div className="bg-emerald-50 border-b border-emerald-200 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 text-xs sm:text-sm text-emerald-950 no-print">
-          <span>
-            Profil Anda yang sempat terhapus telah dipulihkan otomatis beserta seluruh riwayat iuran, laporan, dan surat Anda.
-          </span>
-          <button type="button" onClick={dismissAutoRecovered} className="p-1 cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Navigation Tabs (Mobile-first horizontal scroll + clean desktop bar) */}
-      <nav
-        aria-label="Navigasi Portal"
-        className="bg-white border-b border-slate-200 px-4 sm:px-6 overflow-x-auto no-print"
-      >
-        <div className="max-w-7xl mx-auto flex items-center gap-1 py-2">
+        <nav
+          aria-label="Navigasi Portal Desktop"
+          className="flex-1 px-3 py-3 space-y-1 overflow-y-auto"
+        >
           {navTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -688,22 +677,147 @@ function TenantPortal() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-xl transition-colors cursor-pointer text-left ${
                   active
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    ? 'bg-emerald-700 dark:bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}
-        </div>
-      </nav>
+        </nav>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+          <ThemeToggleButton variant="sidebar" />
+          <button
+            type="button"
+            onClick={() => setShowBugModal(true)}
+            className="w-full min-h-[38px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/80 rounded-lg transition-colors cursor-pointer"
+          >
+            <Bug className="w-3.5 h-3.5" />
+            <span>Lapor Bug</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void signOutUser()}
+            className="w-full min-h-[38px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Keluar</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Workspace Area */}
+      <div className="flex-1 min-w-0 flex flex-col pb-20">
+        {/* Top Bar: Mobile Brand + Desktop Contextual Breadcrumb */}
+        <header className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 h-16 flex items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="lg:hidden">
+              <HomyxLogo size={24} wordmarkClassName="text-lg font-bold tracking-tight text-slate-900 dark:text-white" />
+            </div>
+            <div className="hidden lg:flex items-center gap-2 text-sm min-w-0">
+              <span className="text-slate-500 dark:text-slate-400 truncate max-w-[220px]">{perumahan.nama_perumahan}</span>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">/</span>
+              <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                {activeTabItem?.label || 'Beranda'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <span className="hidden lg:inline text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
+              {currentWarga?.nama || user.email} · {roleDisplayName}
+            </span>
+            <ThemeToggleButton variant="compact" className="lg:hidden" />
+            <button
+              type="button"
+              onClick={() => setShowBugModal(true)}
+              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/80 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Bug className="w-3.5 h-3.5" />
+              <span>Lapor Bug</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </header>
+
+        {/* 3 Separate Role-Aware Banners */}
+        <Banners
+          perumahan={perumahan}
+          role={mapping.role}
+          currentWarga={currentWarga}
+          importantPengumuman={importantPengumuman}
+          platformAnnouncements={platformAnnouncements}
+          onGoToLangganan={() => setActiveTab('langganan')}
+        />
+
+        {/* Real-time SOS Emergency Banner & Floating Button */}
+        <SosFloatingButton
+          perumahanId={perumahan.id}
+          userUid={user.uid}
+          role={mapping.role}
+          currentWarga={currentWarga}
+          alerts={sosAlerts}
+        />
+
+        {isOffline && (
+          <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-4 sm:px-6 py-2.5 text-xs text-amber-950 dark:text-amber-100 no-print">
+            Peringatan: Tidak dapat terhubung ke Cloud Firestore. Periksa koneksi internet atau konfigurasi Firebase Anda.
+          </div>
+        )}
+
+        {autoRecoveredBanner && (
+          <div className="bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 text-xs sm:text-sm text-emerald-950 dark:text-emerald-100 no-print">
+            <span>
+              Profil Anda yang sempat terhapus telah dipulihkan otomatis beserta seluruh riwayat iuran, laporan, dan surat Anda.
+            </span>
+            <button type="button" onClick={dismissAutoRecovered} className="p-1 cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Mobile/Tablet Navigation Tabs */}
+        <nav
+          aria-label="Navigasi Portal Mobile"
+          className="lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 overflow-x-auto no-print"
+        >
+          <div className="flex items-center gap-1 py-2">
+            {navTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white'
+                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Main Content */}
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
         {activeTab === 'beranda' && (
           <TabBeranda
             perumahan={perumahan}
@@ -825,6 +939,7 @@ function TenantPortal() {
               role={mapping.role}
               onceOffBills={onceOffBills}
               onGoToCctv={() => setActiveTab('cctv')}
+              onGoToHapusAkun={() => setActiveTab('hapus_akun')}
             />
           )}
 
@@ -878,27 +993,38 @@ function TenantPortal() {
             onNavigate={navigateTo}
           />
         )}
+
+        {activeTab === 'hapus_akun' && (
+          <TabHapusAkun
+            perumahan={perumahan}
+            role={mapping.role}
+            currentWarga={currentWarga}
+            currentPii={currentPii}
+            onNavigate={navigateTo}
+          />
+        )}
       </main>
+      </div>
 
       {/* Bug Report Modal */}
       {showBugModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto no-print"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto no-print"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-xl bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Bug className="w-5 h-5 text-rose-600" />
-                <h3 className="text-base font-semibold text-slate-900">
+                <Bug className="w-5 h-5 text-rose-600 dark:text-rose-400" />
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Laporkan Bug / Masalah UI & Data
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowBugModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
                 aria-label="Tutup"
               >
                 <X className="w-5 h-5" />
@@ -925,9 +1051,11 @@ function TenantPortal() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <FirebaseProvider>
-        <TenantPortal />
-      </FirebaseProvider>
+      <ThemeProvider>
+        <FirebaseProvider>
+          <TenantPortal />
+        </FirebaseProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

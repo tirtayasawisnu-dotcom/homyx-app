@@ -25,6 +25,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  UserX,
   X,
 } from 'lucide-react';
 import { db } from '../firebase';
@@ -67,6 +68,7 @@ interface TabPengaturanProps {
   role: UserRole;
   onceOffBills: IuranSekaliBayar[];
   onGoToCctv: () => void;
+  onGoToHapusAkun?: () => void;
 }
 
 export function TabPengaturan({
@@ -77,6 +79,7 @@ export function TabPengaturan({
   role,
   onceOffBills,
   onGoToCctv,
+  onGoToHapusAkun,
 }: TabPengaturanProps) {
   const isPimpinan = role === 'ketua_rt' || role === 'sekretaris' || role === 'pengurus';
   const isPengurus = isPimpinan || role === 'bendahara';
@@ -700,8 +703,8 @@ export function TabPengaturan({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">Pengaturan Lingkungan</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Pengaturan Lingkungan</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Konfigurasi khusus untuk <span className="font-semibold">{perumahan.nama_perumahan}</span>.
           </p>
         </div>
@@ -709,7 +712,7 @@ export function TabPengaturan({
           type="button"
           disabled={isSaving}
           onClick={() => void handleBackup()}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Download className="w-4 h-4" />
           <span>Download Backup Data Lingkungan (.JSON & CSV)</span>
@@ -717,7 +720,7 @@ export function TabPengaturan({
       </div>
 
       {/* 5 Sub-Tabs */}
-      <div className="flex flex-wrap gap-1.5 p-1 bg-slate-200/70 rounded-lg">
+      <div className="flex flex-wrap gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
         {(
           [
             ['perumahan', '1. Info Perumahan'],
@@ -734,8 +737,10 @@ export function TabPengaturan({
               setSubTab(key);
               setFeedback(null);
             }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-              subTab === key ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+              subTab === key
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {label}
@@ -744,7 +749,7 @@ export function TabPengaturan({
       </div>
 
       {feedback && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm text-emerald-900 dark:text-emerald-200">
           {feedback}
         </div>
       )}
@@ -773,47 +778,68 @@ export function TabPengaturan({
               }
             );
           }}
-          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
         >
           {!isPimpinan && (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
               Hanya Ketua RT / Sekretaris yang dapat mengubah identitas perumahan.
             </p>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Nama Perumahan</label>
-              <input type="text" disabled={!isPimpinan} value={namaPerumahan} onChange={(e) => setNamaPerumahan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Perumahan</label>
+              <input type="text" disabled={!isPimpinan} value={namaPerumahan} onChange={(e) => setNamaPerumahan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">RT / RW</label>
-              <input type="text" disabled={!isPimpinan} value={rtRw} onChange={(e) => setRtRw(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">RT / RW</label>
+              <input type="text" disabled={!isPimpinan} value={rtRw} onChange={(e) => setRtRw(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Kelurahan</label>
-              <input type="text" disabled={!isPimpinan} value={kelurahan} onChange={(e) => setKelurahan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kelurahan</label>
+              <input type="text" disabled={!isPimpinan} value={kelurahan} onChange={(e) => setKelurahan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Kecamatan</label>
-              <input type="text" disabled={!isPimpinan} value={kecamatan} onChange={(e) => setKecamatan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kecamatan</label>
+              <input type="text" disabled={!isPimpinan} value={kecamatan} onChange={(e) => setKecamatan(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Kota / Kabupaten</label>
-              <input type="text" disabled={!isPimpinan} value={kota} onChange={(e) => setKota(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kota / Kabupaten</label>
+              <input type="text" disabled={!isPimpinan} value={kota} onChange={(e) => setKota(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Kontak Sekretariat</label>
-              <input type="text" disabled={!isPimpinan} value={kontakPengurus} onChange={(e) => setKontakPengurus(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kontak Sekretariat</label>
+              <input type="text" disabled={!isPimpinan} value={kontakPengurus} onChange={(e) => setKontakPengurus(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Alamat Sekretariat</label>
-            <input type="text" disabled={!isPimpinan} value={alamatSekretariat} onChange={(e) => setAlamatSekretariat(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Alamat Sekretariat</label>
+            <input type="text" disabled={!isPimpinan} value={alamatSekretariat} onChange={(e) => setAlamatSekretariat(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
           </div>
           {isPimpinan && (
             <div className="flex justify-end">
               <button type="submit" disabled={isSaving} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer">
                 Simpan Info Perumahan
+              </button>
+            </div>
+          )}
+
+          {onGoToHapusAkun && (
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  Privasi &amp; Penghapusan Akun / Data
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Kelola permohonan hapus akun warga atau ajukan penghapusan akun pribadi Anda.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onGoToHapusAkun}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 rounded-lg shrink-0 cursor-pointer"
+              >
+                <UserX className="w-3.5 h-3.5" />
+                <span>Buka Menu Hapus Akun</span>
               </button>
             </div>
           )}
@@ -848,10 +874,10 @@ export function TabPengaturan({
               }
             );
           }}
-          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
         >
           {!isPimpinan && (
-            <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+            <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-900 dark:text-amber-200">
               <Lock className="w-4 h-4 shrink-0" />
               <span>
                 Keamanan Keuangan: Hanya <strong>Ketua RT</strong> dan <strong>Sekretaris</strong> yang berwenang mengubah QRIS Statis, Nomor Rekening Tujuan, atau Payment Link warga.
@@ -861,8 +887,8 @@ export function TabPengaturan({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Metode Aktif</label>
-              <select disabled={!isPimpinan} value={metodeAktif} onChange={(e) => setMetodeAktif(e.target.value as typeof metodeAktif)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white disabled:bg-slate-50">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Metode Aktif</label>
+              <select disabled={!isPimpinan} value={metodeAktif} onChange={(e) => setMetodeAktif(e.target.value as typeof metodeAktif)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400">
                 <option value="keduanya">QRIS + Rekening / Link</option>
                 <option value="qris_statis">QRIS Statis Saja</option>
                 <option value="transfer_bank">Transfer Bank Saja</option>
@@ -870,29 +896,29 @@ export function TabPengaturan({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Nama Merchant QRIS</label>
-              <input type="text" disabled={!isPimpinan} value={qrisMerchant} onChange={(e) => setQrisMerchant(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Merchant QRIS</label>
+              <input type="text" disabled={!isPimpinan} value={qrisMerchant} onChange={(e) => setQrisMerchant(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Nama Bank</label>
-              <input type="text" disabled={!isPimpinan} value={bankNama} onChange={(e) => setBankNama(e.target.value)} placeholder="BCA / Mandiri / BSI" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Bank</label>
+              <input type="text" disabled={!isPimpinan} value={bankNama} onChange={(e) => setBankNama(e.target.value)} placeholder="BCA / Mandiri / BSI" className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Nomor Rekening</label>
-              <input type="text" disabled={!isPimpinan} value={bankNorek} onChange={(e) => setBankNorek(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nomor Rekening</label>
+              <input type="text" disabled={!isPimpinan} value={bankNorek} onChange={(e) => setBankNorek(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Atas Nama Rekening</label>
-              <input type="text" disabled={!isPimpinan} value={bankAtasNama} onChange={(e) => setBankAtasNama(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Atas Nama Rekening</label>
+              <input type="text" disabled={!isPimpinan} value={bankAtasNama} onChange={(e) => setBankAtasNama(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Payment Link URL (Opsional)</label>
-              <input type="url" disabled={!isPimpinan} value={payLinkUrl} onChange={(e) => setPayLinkUrl(e.target.value)} placeholder="https://..." className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-50" />
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Link URL (Opsional)</label>
+              <input type="url" disabled={!isPimpinan} value={payLinkUrl} onChange={(e) => setPayLinkUrl(e.target.value)} placeholder="https://..." className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 disabled:bg-slate-50 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400" />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Gambar QRIS Statis Perumahan (Cloudinary · guyubyuk/qris)
             </label>
             {qrisUrl && (
@@ -901,12 +927,12 @@ export function TabPengaturan({
                   src={qrisUrl}
                   alt="Preview QRIS"
                   referrerPolicy="no-referrer"
-                  className="h-40 rounded-lg border border-slate-200 p-1 bg-white object-contain"
+                  className="h-40 rounded-lg border border-slate-200 dark:border-slate-700 p-1 bg-white object-contain"
                 />
               </div>
             )}
             {isSaving && (
-              <div className="flex items-center gap-2 text-xs text-blue-700">
+              <div className="flex items-center gap-2 text-xs text-blue-700 dark:text-blue-400">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Mengunggah ke Cloudinary & menyimpan...</span>
               </div>
@@ -919,7 +945,7 @@ export function TabPengaturan({
                   const f = e.target.files?.[0];
                   if (f) void handleUploadQris(f);
                 }}
-                className="text-sm text-slate-600"
+                className="text-sm text-slate-600 dark:text-slate-300"
               />
             )}
           </div>
@@ -937,15 +963,15 @@ export function TabPengaturan({
       {/* Sub-Tab 3: Pos Iuran & Sekali Bayar */}
       {subTab === 'iuran' && (
         <div className="space-y-6">
-          <form onSubmit={handleSavePosIuran} className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <form onSubmit={handleSavePosIuran} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">Pos Iuran Bulanan Rutin</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Pos Iuran Bulanan Rutin</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Snapshot rincian pos terkunci otomatis saat tagihan diterbitkan agar status lunas & laporan matriks tetap akurat.
                 </p>
               </div>
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
                 <span>Jatuh Tempo Tgl:</span>
                 <input
                   type="number"
@@ -953,7 +979,7 @@ export function TabPengaturan({
                   max={28}
                   value={jatuhTempo}
                   onChange={(e) => setJatuhTempo(Number(e.target.value))}
-                  className="w-16 px-2 py-1 border border-slate-300 rounded-md font-mono"
+                  className="w-16 px-2 py-1 border border-slate-300 dark:border-slate-700 rounded-md font-mono bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -966,13 +992,13 @@ export function TabPengaturan({
                   p.created_periode === currentPeriodeStr ||
                   p.berlaku_mulai === nextPeriodeStr
               )) && (
-              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                <div className="space-y-1 text-xs text-amber-950">
+              <div className="p-3.5 bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 rounded-xl flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-xs text-amber-950 dark:text-amber-200">
                   <p className="font-semibold">
                     Pos iuran rutin baru otomatis berlaku pada tagihan massal bulan berikutnya. Tagihan bulan berjalan yang sudah terbit tidak akan berubah.
                   </p>
-                  <p className="text-amber-800">
+                  <p className="text-amber-800 dark:text-amber-300">
                     Apabila Anda ingin menagih pos rutin baru tersebut di bulan berjalan ({currentPeriodeStr}) sebagai tagihan terpisah tanpa merusak status lunas warga, klik tombol{' '}
                     <strong>&ldquo;Terbitkan Tagihan Susulan Bulan Ini&rdquo;</strong> di sebelah pos baru terkait.
                   </p>
@@ -980,7 +1006,7 @@ export function TabPengaturan({
               </div>
             )}
 
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {posList.map((pos) => {
                 const isNewThisMonth =
                   newlyAddedPosIds.includes(pos.id) ||
@@ -993,15 +1019,15 @@ export function TabPengaturan({
                   <div key={pos.id} className="py-3 flex flex-col gap-2">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-slate-900">{pos.nama}</span>
+                        <span className="font-medium text-slate-900 dark:text-slate-100">{pos.nama}</span>
                         {isNewThisMonth && (
-                          <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 rounded-md">
+                          <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 rounded-md">
                             Pos Baru · Berlaku Massal {pos.berlaku_mulai || nextPeriodeStr}
                           </span>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="font-mono font-semibold text-slate-900">
+                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                           {formatRupiah(pos.nominal)}
                         </span>
                         <button
@@ -1012,7 +1038,7 @@ export function TabPengaturan({
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition cursor-pointer disabled:opacity-50 ${
                             isNewThisMonth
                               ? 'bg-amber-600 text-white border-amber-700 hover:bg-amber-700 shadow-xs'
-                              : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                           }`}
                         >
                           {isIssuingThis ? (
@@ -1025,7 +1051,7 @@ export function TabPengaturan({
                         <button
                           type="button"
                           onClick={() => setPosList((prev) => prev.filter((p) => p.id !== pos.id))}
-                          className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-md cursor-pointer"
+                          className="p-1.5 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-md cursor-pointer"
                           title="Hapus Pos Iuran"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1033,8 +1059,8 @@ export function TabPengaturan({
                       </div>
                     </div>
                     {summaryMsg && (
-                      <div className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <div className="text-[11px] text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span>{summaryMsg}</span>
                       </div>
                     )}
@@ -1049,32 +1075,32 @@ export function TabPengaturan({
                 value={newPosNama}
                 onChange={(e) => setNewPosNama(e.target.value)}
                 placeholder="Nama pos baru (misal: Sampah / Kebersihan)"
-                className="flex-1 min-w-[160px] px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="flex-1 min-w-[160px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
               <input
                 type="number"
                 value={newPosNominal}
                 onChange={(e) => setNewPosNominal(e.target.value)}
                 placeholder="Nominal (Rp)"
-                className="w-36 px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                className="w-36 px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={() => void handleAddNewPosRutin()}
-                className="px-3.5 py-2 text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 rounded-lg cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 text-xs font-semibold bg-slate-900 dark:bg-slate-700 text-white hover:bg-slate-800 dark:hover:bg-slate-600 rounded-lg cursor-pointer disabled:opacity-50"
               >
                 + Tambah Pos
               </button>
             </div>
 
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Catatan: Pos iuran rutin baru otomatis berlaku pada tagihan massal bulan berikutnya. Tagihan bulan berjalan yang sudah terbit tidak akan berubah.
             </p>
 
             {/* Upload QRIS Perumahan langsung dari tab Setting Iuran */}
-            <div className="pt-3 border-t border-slate-200 space-y-2">
-              <label className="block text-xs font-semibold text-slate-700">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Foto QRIS Iuran Perumahan (Cloudinary · guyubyuk/qris)
               </label>
               {qrisUrl && (
@@ -1082,7 +1108,7 @@ export function TabPengaturan({
                   src={qrisUrl}
                   alt="QRIS Iuran Perumahan"
                   referrerPolicy="no-referrer"
-                  className="h-32 rounded-lg border border-slate-200 p-1 bg-white object-contain"
+                  className="h-32 rounded-lg border border-slate-200 dark:border-slate-700 p-1 bg-white object-contain"
                 />
               )}
               {isPimpinan ? (
@@ -1093,19 +1119,19 @@ export function TabPengaturan({
                     const f = e.target.files?.[0];
                     if (f) void handleUploadQris(f);
                   }}
-                  className="text-xs text-slate-600"
+                  className="text-xs text-slate-600 dark:text-slate-300"
                 />
               ) : (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Hanya Ketua RT / Sekretaris yang dapat mengubah foto QRIS perumahan.
                 </p>
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-              <p className="text-sm font-semibold">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Total Rutin:{' '}
-                <span className="font-mono text-emerald-700">
+                <span className="font-mono text-emerald-700 dark:text-emerald-400">
                   {formatRupiah(posList.reduce((s, p) => s + p.nominal, 0))}
                 </span>
               </p>
@@ -1115,34 +1141,34 @@ export function TabPengaturan({
             </div>
           </form>
 
-          <form onSubmit={handleCreateOnceOff} className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h3 className="text-base font-semibold text-slate-900">Tagihan Sekali Bayar (Insidental / THR / Renovasi)</h3>
+          <form onSubmit={handleCreateOnceOff} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Tagihan Sekali Bayar (Insidental / THR / Renovasi)</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input type="text" required value={onceJudul} onChange={(e) => setOnceJudul(e.target.value)} placeholder="Judul tagihan (misal: THR Satpam)" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-              <input type="number" required min={1000} value={onceNominal} onChange={(e) => setOnceNominal(e.target.value)} placeholder="Nominal (Rp)" className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg" />
-              <input type="text" value={onceKet} onChange={(e) => setOnceKet(e.target.value)} placeholder="Keterangan singkat" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+              <input type="text" required value={onceJudul} onChange={(e) => setOnceJudul(e.target.value)} placeholder="Judul tagihan (misal: THR Satpam)" className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+              <input type="number" required min={1000} value={onceNominal} onChange={(e) => setOnceNominal(e.target.value)} placeholder="Nominal (Rp)" className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+              <input type="text" value={onceKet} onChange={(e) => setOnceKet(e.target.value)} placeholder="Keterangan singkat" className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
             </div>
             <div className="flex justify-end">
-              <button type="submit" disabled={isSaving} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg cursor-pointer">
+              <button type="submit" disabled={isSaving} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 rounded-lg cursor-pointer">
                 <Plus className="w-4 h-4" />
                 <span>Buat Tagihan Sekali Bayar</span>
               </button>
             </div>
 
             {onceOffBills.length > 0 && (
-              <div className="divide-y divide-slate-200 pt-3 border-t border-slate-200">
+              <div className="divide-y divide-slate-200 dark:divide-slate-800 pt-3 border-t border-slate-200 dark:border-slate-800">
                 {onceOffBills.map((b) => (
                   <div key={b.id} className="py-2.5 flex items-center justify-between text-sm">
                     <div>
-                      <p className="font-medium text-slate-900">{b.judul}</p>
-                      <p className="text-xs text-slate-500">{b.keterangan || '-'}</p>
+                      <p className="font-medium text-slate-900 dark:text-slate-100">{b.judul}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{b.keterangan || '-'}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="font-mono font-semibold">{formatRupiah(b.nominal)}</span>
+                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{formatRupiah(b.nominal)}</span>
                       <button
                         type="button"
                         onClick={() => void removeOnceOffBill(perumahan.id, b.id, auditActor, b.judul)}
-                        className="text-red-600 hover:text-red-800 cursor-pointer"
+                        className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1186,48 +1212,48 @@ export function TabPengaturan({
                 }
               );
             }}
-            className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
           >
             <div>
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Kop Surat Resmi, Penomoran & Stempel Lingkungan
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Kop surat dan stempel ini akan otomatis digabungkan dengan redaksi template surat baku saat dicetak PDF A4.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Kop Surat Baris 1</label>
-                <input type="text" disabled={!isPimpinan} value={kop1} onChange={(e) => setKop1(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kop Surat Baris 1</label>
+                <input type="text" disabled={!isPimpinan} value={kop1} onChange={(e) => setKop1(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Kop Surat Baris 2</label>
-                <input type="text" disabled={!isPimpinan} value={kop2} onChange={(e) => setKop2(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kop Surat Baris 2</label>
+                <input type="text" disabled={!isPimpinan} value={kop2} onChange={(e) => setKop2(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Kop Surat Baris 3 (Alamat)</label>
-                <input type="text" disabled={!isPimpinan} value={kop3} onChange={(e) => setKop3(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kop Surat Baris 3 (Alamat)</label>
+                <input type="text" disabled={!isPimpinan} value={kop3} onChange={(e) => setKop3(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Format Nomor Default ({'{NO}'}, {'{BLN}'}, {'{THN}'})</label>
-                <input type="text" disabled={!isPimpinan} value={fmtNomor} onChange={(e) => setFmtNomor(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg" />
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Format Nomor Default ({'{NO}'}, {'{BLN}'}, {'{THN}'})</label>
+                <input type="text" disabled={!isPimpinan} value={fmtNomor} onChange={(e) => setFmtNomor(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Nama Penandatangan</label>
-                <input type="text" disabled={!isPimpinan} value={namaTtd} onChange={(e) => setNamaTtd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Penandatangan</label>
+                <input type="text" disabled={!isPimpinan} value={namaTtd} onChange={(e) => setNamaTtd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Jabatan Penandatangan</label>
-                <input type="text" disabled={!isPimpinan} value={jabatanTtd} onChange={(e) => setJabatanTtd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Jabatan Penandatangan</label>
+                <input type="text" disabled={!isPimpinan} value={jabatanTtd} onChange={(e) => setJabatanTtd(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60" />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-slate-700">Gambar Stempel & TTD Digital</label>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">Gambar Stempel & TTD Digital</label>
               {stempelUrl && (
-                <img src={stempelUrl} alt="Stempel Surat" referrerPolicy="no-referrer" className="h-24 rounded-lg border border-slate-200 p-1 bg-white" />
+                <img src={stempelUrl} alt="Stempel Surat" referrerPolicy="no-referrer" className="h-24 rounded-lg border border-slate-200 dark:border-slate-700 p-1 bg-white" />
               )}
               {isPimpinan && (
                 <input
@@ -1237,7 +1263,7 @@ export function TabPengaturan({
                     const f = e.target.files?.[0];
                     if (f) void handleUploadStempel(f);
                   }}
-                  className="text-sm text-slate-600"
+                  className="text-sm text-slate-600 dark:text-slate-300"
                 />
               )}
             </div>
@@ -1252,39 +1278,39 @@ export function TabPengaturan({
           </form>
 
           {/* Panel: Variabel Surat Tambahan (Custom) per perumahan_id */}
-          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Variabel Surat Tambahan (Custom)
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Tersimpan di Firestore khusus untuk perumahan{' '}
-                  <span className="font-mono font-semibold text-slate-700">{perumahan.id}</span>.
+                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">{perumahan.id}</span>.
                   Cukup ketik nama label, sistem otomatis membuat kode kapital{' '}
                   <span className="font-mono">{'{NAMA_VARIABEL}'}</span> dan menyinkronkannya ke
                   Editor Template serta Form Pengajuan Surat.
                 </p>
               </div>
-              <span className="text-[11px] font-medium text-slate-500 shrink-0">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
                 {SURAT_TEMPLATE_VARIABLES.length} standar · {customVars.length} custom
               </span>
             </div>
 
             {/* Ringkasan Variabel Standar Bawaan */}
             <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Variabel Standar Kelurahan (Otomatis Tersedia)
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {SURAT_TEMPLATE_VARIABLES.map((sv) => (
                   <span
                     key={sv.token}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono bg-slate-50 text-slate-700 border border-slate-200 rounded-md"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md"
                     title={`${sv.label} (contoh: ${sv.example})`}
                   >
-                    <span className="font-semibold text-emerald-800">{sv.token}</span>
-                    <span className="font-sans text-slate-500">· {sv.label}</span>
+                    <span className="font-semibold text-emerald-800 dark:text-emerald-400">{sv.token}</span>
+                    <span className="font-sans text-slate-500 dark:text-slate-400">· {sv.label}</span>
                   </span>
                 ))}
               </div>
@@ -1292,11 +1318,11 @@ export function TabPengaturan({
 
             {/* Daftar Variabel Custom Milik Perumahan Ini */}
             <div className="space-y-2 pt-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Variabel Custom Lingkungan ({customVars.length})
               </p>
               {customVars.length === 0 ? (
-                <p className="text-xs text-slate-500 italic bg-slate-50 border border-dashed border-slate-200 rounded-lg p-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400 italic bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg p-3">
                   Belum ada variabel custom tambahan. Tambahkan di bawah bila surat lingkungan membutuhkan kolom khusus (misal: Tinggal Sejak, Tujuan Kelurahan, Status Rumah).
                 </p>
               ) : (
@@ -1304,17 +1330,17 @@ export function TabPengaturan({
                   {customVars.map((cv) => (
                     <div
                       key={cv.id}
-                      className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-sky-50 border border-sky-200 rounded-lg text-xs"
+                      className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 rounded-lg text-xs"
                     >
-                      <span className="font-mono font-semibold text-sky-900">{cv.token}</span>
-                      <span className="text-slate-600">{cv.label}</span>
+                      <span className="font-mono font-semibold text-sky-900 dark:text-sky-300">{cv.token}</span>
+                      <span className="text-slate-600 dark:text-slate-300">{cv.label}</span>
                       {isPimpinan && (
                         <button
                           type="button"
                           disabled={isSaving}
                           onClick={() => void handleRemoveCustomVariable(cv)}
                           title={`Hapus variabel ${cv.token}`}
-                          className="p-0.5 text-slate-400 hover:text-red-600 cursor-pointer transition-colors"
+                          className="p-0.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1327,9 +1353,9 @@ export function TabPengaturan({
 
             {/* Form + Tambah Variabel Custom */}
             {isPimpinan ? (
-              <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-end gap-3">
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-end gap-3">
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Nama Label Variabel Baru
                   </label>
                   <input
@@ -1344,14 +1370,14 @@ export function TabPengaturan({
                       }
                     }}
                     placeholder="Contoh: Tinggal Sejak atau Tujuan Kelurahan"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                 </div>
                 <div className="sm:w-56">
-                  <label className="block text-xs font-medium text-slate-500 mb-1">
+                  <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                     Kode Variabel Otomatis
                   </label>
-                  <div className="px-3 py-2 text-sm font-mono font-semibold text-sky-900 bg-slate-50 border border-slate-200 rounded-lg truncate">
+                  <div className="px-3 py-2 text-sm font-mono font-semibold text-sky-900 dark:text-sky-300 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg truncate">
                     {previewCustomToken || '{KODE_VARIABEL}'}
                   </div>
                 </div>
@@ -1359,14 +1385,14 @@ export function TabPengaturan({
                   type="button"
                   disabled={isSaving || !previewCustomToken}
                   onClick={() => void handleAddCustomVariable()}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer shrink-0 h-[38px]"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 rounded-lg disabled:opacity-50 cursor-pointer shrink-0 h-[38px]"
                 >
                   <Plus className="w-4 h-4" />
                   <span>+ Tambah Variabel</span>
                 </button>
               </div>
             ) : (
-              <p className="text-xs text-slate-500 flex items-center gap-1.5 pt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 pt-1">
                 <Lock className="w-3.5 h-3.5 text-slate-400" />
                 <span>Hanya Ketua RT / Sekretaris yang dapat menambah atau menghapus variabel custom surat.</span>
               </p>
@@ -1374,17 +1400,17 @@ export function TabPengaturan({
           </div>
 
           {/* Section: Template surat perumahan (Koleksi Firestore: template_surat) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-emerald-700" />
-                  <h3 className="text-base font-semibold text-slate-900">
+                  <FileText className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     Template surat perumahan
                   </h3>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Jadikan contoh surat baku lingkungan (<span className="font-mono font-semibold text-slate-700">{perumahan.id}</span>) sebagai template otomatis. Template yang berstatus <strong>Aktif</strong> langsung muncul di dropdown <em>Jenis Surat</em> pada menu Surat-Menyurat.
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Jadikan contoh surat baku lingkungan (<span className="font-mono font-semibold text-slate-700 dark:text-slate-200">{perumahan.id}</span>) sebagai template otomatis. Template yang berstatus <strong>Aktif</strong> langsung muncul di dropdown <em>Jenis Surat</em> pada menu Surat-Menyurat.
                 </p>
               </div>
 
@@ -1401,12 +1427,12 @@ export function TabPengaturan({
             </div>
 
             {templates.length === 0 ? (
-              <div className="p-8 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50 space-y-2">
+              <div className="p-8 text-center border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/50 space-y-2">
                 <FileText className="w-8 h-8 text-slate-400 mx-auto" />
-                <p className="text-sm font-medium text-slate-700">
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
                   Belum ada template surat baku untuk perumahan ini.
                 </p>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                   Klik tombol <strong>+ Tambah template surat</strong> untuk mengunggah contoh surat Word (.docx) / PDF lingkungan Anda atau mengetik redaksi surat dengan variabel otomatis.
                 </p>
               </div>
@@ -1417,19 +1443,19 @@ export function TabPengaturan({
                     key={tpl.id}
                     className={`border rounded-xl p-4 flex flex-col justify-between gap-4 transition-colors ${
                       tpl.aktif
-                        ? 'bg-white border-slate-200 hover:border-emerald-300'
-                        : 'bg-slate-50/80 border-slate-200 opacity-80'
+                        ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700'
+                        : 'bg-slate-50/80 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 opacity-80'
                     }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h4 className="text-sm font-semibold text-slate-900">
+                          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                             {tpl.nama_jenis_surat}
                           </h4>
-                          <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                          <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                             Format Nomor:{' '}
-                            <span className="font-semibold text-slate-700">
+                            <span className="font-semibold text-slate-700 dark:text-slate-200">
                               {tpl.format_nomor_khusus || fmtNomor || '{NO}/SRT-RT/{BLN}/{THN}'}
                             </span>
                           </p>
@@ -1437,8 +1463,8 @@ export function TabPengaturan({
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ${
                             tpl.aktif
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : 'bg-slate-200 text-slate-700'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                              : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           {tpl.aktif ? 'Aktif' : 'Nonaktif'}
@@ -1446,8 +1472,8 @@ export function TabPengaturan({
                       </div>
 
                       {tpl.syarat_lampiran_wajib && (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-md text-[11px] text-amber-900">
-                          <Paperclip className="w-3 h-3 text-amber-700 shrink-0" />
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-md text-[11px] text-amber-900 dark:text-amber-300">
+                          <Paperclip className="w-3 h-3 text-amber-700 dark:text-amber-400 shrink-0" />
                           <span>
                             Syarat Lampiran Wajib: <strong>{tpl.syarat_lampiran_wajib}</strong>
                           </span>
@@ -1455,22 +1481,22 @@ export function TabPengaturan({
                       )}
 
                       {tpl.nama_file_asli && (
-                        <p className="text-[11px] text-slate-500">
-                          Sumber File Baku: <span className="font-mono text-slate-700">{tpl.nama_file_asli}</span>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Sumber File Baku: <span className="font-mono text-slate-700 dark:text-slate-200">{tpl.nama_file_asli}</span>
                         </p>
                       )}
 
-                      <div className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-lg text-xs text-slate-700 font-mono whitespace-pre-line line-clamp-4">
+                      <div className="p-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 rounded-lg text-xs text-slate-700 dark:text-slate-300 font-mono whitespace-pre-line line-clamp-4">
                         {tpl.redaksi_isi_surat}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditTemplateModal(tpl)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit</span>
@@ -1481,8 +1507,8 @@ export function TabPengaturan({
                           onClick={() => void handleToggleTemplateAktif(tpl)}
                           className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
                             tpl.aktif
-                              ? 'text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200'
-                              : 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200'
+                              ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-950 border border-amber-200 dark:border-amber-800'
+                              : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-950 border border-emerald-200 dark:border-emerald-800'
                           }`}
                         >
                           <Power className="w-3.5 h-3.5" />
@@ -1503,7 +1529,7 @@ export function TabPengaturan({
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(null)}
-                            className="px-2 py-1 text-xs text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                            className="px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                           >
                             Batal
                           </button>
@@ -1512,7 +1538,7 @@ export function TabPengaturan({
                         <button
                           type="button"
                           onClick={() => setDeleteConfirmId(tpl.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Hapus</span>
@@ -1530,27 +1556,27 @@ export function TabPengaturan({
       {/* Modal '+ Tambah template surat' / 'Edit template surat' */}
       {showTemplateModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSaveTemplateSurat}
-            className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8 max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8 max-h-[92vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   {editingTemplate ? 'Edit Template Surat Perumahan' : '+ Tambah Template Surat Perumahan'}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Tersimpan terisolasi di koleksi <span className="font-mono font-semibold">template_surat</span> untuk <span className="font-mono font-semibold">{perumahan.id}</span>.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTemplateModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1558,7 +1584,7 @@ export function TabPengaturan({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Jenis Surat *
                 </label>
                 <input
@@ -1568,12 +1594,12 @@ export function TabPengaturan({
                   value={tplNamaJenis}
                   onChange={(e) => setTplNamaJenis(e.target.value)}
                   placeholder="Misal: Surat Pengantar KTP/KK"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Format Nomor Khusus (Opsional)
                 </label>
                 <input
@@ -1582,12 +1608,12 @@ export function TabPengaturan({
                   value={tplFormatNomor}
                   onChange={(e) => setTplFormatNomor(e.target.value)}
                   placeholder={`Default: ${fmtNomor || '{NO}/SRT-RT/{BLN}/{THN}'}`}
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Syarat Lampiran Wajib
                 </label>
                 <input
@@ -1596,12 +1622,12 @@ export function TabPengaturan({
                   value={tplSyaratLampiran}
                   onChange={(e) => setTplSyaratLampiran(e.target.value)}
                   placeholder="Misal: Foto KTP & KK"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div className="flex items-end pb-1">
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={tplAktif}
@@ -1614,13 +1640,13 @@ export function TabPengaturan({
             </div>
 
             {/* Area Unggah Contoh Surat Baku (.docx atau .pdf) */}
-            <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl space-y-2.5">
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-800">
+                  <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Unggah Contoh Surat Baku (.docx atau .pdf) — Ekstrak Teks Otomatis
                   </label>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Menggunakan <strong>mammoth</strong> untuk mengekstrak teks otomatis dari file Word (<span className="font-mono">.docx</span>) atau pembaca teks PDF (<span className="font-mono">.pdf</span>) ke kotak editor di bawah.
                   </p>
                 </div>
@@ -1636,7 +1662,7 @@ export function TabPengaturan({
                   />
                   <label
                     htmlFor="upload-surat-baku-input"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 rounded-lg cursor-pointer whitespace-nowrap"
                   >
                     {isExtractingDoc ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1649,7 +1675,7 @@ export function TabPengaturan({
               </div>
 
               {tplFileName && (
-                <p className="text-xs text-emerald-800 font-medium flex items-center gap-1.5">
+                <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     File sumber: <strong className="font-mono">{tplFileName}</strong>
@@ -1658,7 +1684,7 @@ export function TabPengaturan({
               )}
 
               {extractInfo && (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900">
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs text-emerald-900 dark:text-emerald-200">
                   {extractInfo}
                 </div>
               )}
@@ -1667,34 +1693,34 @@ export function TabPengaturan({
             {/* Tombol Sisipkan Variabel Cepat & Editor Redaksi Isi Surat */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="block text-xs font-semibold text-slate-800">
+                <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
                   Sisipkan Variabel Otomatis (Klik badge untuk memasukkan ke Redaksi Isi Surat):
                 </label>
                 <button
                   type="button"
                   onClick={() => setTplRedaksi(DEFAULT_REDAKSI_SURAT)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3" />
                   <span>Reset ke Contoh Redaksi Baku</span>
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-100 border border-slate-200 rounded-lg">
+              <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg">
                 {buildAllSuratVariables(customVars).map((v) => (
                   <button
                     key={v.token}
                     type="button"
                     onClick={() => handleInsertVariableBadge(v.token)}
                     title={`Sisipkan ${v.label} (contoh: ${v.example})`}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono font-semibold bg-white rounded-md shadow-2xs cursor-pointer transition-colors border ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono font-semibold bg-white dark:bg-slate-900 rounded-md shadow-2xs cursor-pointer transition-colors border ${
                       v.isCustom
-                        ? 'text-sky-900 hover:bg-sky-50 border-sky-300'
-                        : 'text-emerald-900 hover:bg-emerald-50 border-emerald-300'
+                        ? 'text-sky-900 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950 border-sky-300 dark:border-sky-800'
+                        : 'text-emerald-900 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950 border-emerald-300 dark:border-emerald-800'
                     }`}
                   >
                     <span>{v.token}</span>
-                    <span className="text-[10px] font-sans font-normal text-slate-500">
+                    <span className="text-[10px] font-sans font-normal text-slate-500 dark:text-slate-400">
                       ({v.label})
                     </span>
                   </button>
@@ -1702,7 +1728,7 @@ export function TabPengaturan({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Redaksi Isi Surat *
                 </label>
                 <textarea
@@ -1713,19 +1739,19 @@ export function TabPengaturan({
                   value={tplRedaksi}
                   onChange={(e) => setTplRedaksi(e.target.value)}
                   placeholder="Ketik atau unggah file .docx/.pdf untuk mengisi redaksi surat..."
-                  className="w-full p-3 text-xs font-mono leading-relaxed border border-slate-300 rounded-lg bg-white"
+                  className="w-full p-3 text-xs font-mono leading-relaxed border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   Saat surat dicetak PDF A4 di menu Surat-Menyurat, seluruh variabel di atas akan otomatis diganti dengan biodata warga pemohon serta digabungkan dengan Kop Surat & Stempel perumahan.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setShowTemplateModal(false)}
-                className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -1748,22 +1774,22 @@ export function TabPengaturan({
       {/* Sub-Tab 5: Kontak Penting & CCTV */}
       {subTab === 'kontak_cctv' && (
         <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h3 className="text-base font-semibold text-slate-900">Daftar Nomor Penting Lingkungan</h3>
-            <div className="divide-y divide-slate-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Daftar Nomor Penting Lingkungan</h3>
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {nomorList.map((np) => (
                 <div key={np.id} className="py-2.5 flex items-center justify-between text-sm">
                   <div>
-                    <span className="font-medium text-slate-900">{np.nama}</span>
-                    <span className="mx-2 text-slate-300">·</span>
-                    <span className="font-mono text-slate-600">{np.nomor}</span>
-                    <span className="mx-2 text-slate-300">·</span>
-                    <span className="text-xs text-slate-500">{np.kategori}</span>
+                    <span className="font-medium text-slate-900 dark:text-slate-100">{np.nama}</span>
+                    <span className="mx-2 text-slate-300 dark:text-slate-600">·</span>
+                    <span className="font-mono text-slate-600 dark:text-slate-300">{np.nomor}</span>
+                    <span className="mx-2 text-slate-300 dark:text-slate-600">·</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{np.kategori}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setNomorList((prev) => prev.filter((item) => item.id !== np.id))}
-                    className="text-red-600 hover:text-red-800 cursor-pointer"
+                    className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1772,9 +1798,9 @@ export function TabPengaturan({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2">
-              <input type="text" value={npNama} onChange={(e) => setNpNama(e.target.value)} placeholder="Nama (misal: Pos Satpam)" className="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-              <input type="text" value={npNomor} onChange={(e) => setNpNomor(e.target.value)} placeholder="Nomor Telepon / WA" className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg" />
-              <select value={npKategori} onChange={(e) => setNpKategori(e.target.value as NomorPentingItem['kategori'])} className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <input type="text" value={npNama} onChange={(e) => setNpNama(e.target.value)} placeholder="Nama (misal: Pos Satpam)" className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+              <input type="text" value={npNomor} onChange={(e) => setNpNomor(e.target.value)} placeholder="Nomor Telepon / WA" className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+              <select value={npKategori} onChange={(e) => setNpKategori(e.target.value as NomorPentingItem['kategori'])} className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
                 <option value="Pengurus">Pengurus</option>
                 <option value="Keamanan">Keamanan</option>
                 <option value="Darurat">Darurat</option>
@@ -1792,18 +1818,18 @@ export function TabPengaturan({
                   setNpNama('');
                   setNpNomor('');
                 }}
-                className="px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                className="px-3 py-2 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
               >
                 + Tambah Nomor
               </button>
             </div>
-            <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
               <input type="checkbox" checked={npIsWa} onChange={(e) => setNpIsWa(e.target.checked)} className="w-4 h-4" />
               <span>Aktifkan tombol WhatsApp untuk nomor baru</span>
             </label>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-              <button type="button" onClick={onGoToCctv} className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" onClick={onGoToCctv} className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">
                 Kelola Kamera CCTV di Tab CCTV →
               </button>
               <button

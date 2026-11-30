@@ -88,6 +88,7 @@ export function applyRouteSeo({
       publisher: {
         '@type': 'Organization',
         name: 'Homyx',
+        logo: `${origin}/homyx-logo.jpg`,
         email: adminEmail,
       },
     });
@@ -115,6 +116,35 @@ export function applyRouteSeo({
       publisher: {
         '@type': 'Organization',
         name: 'Homyx',
+        logo: `${origin}/homyx-logo.jpg`,
+        email: adminEmail,
+      },
+    });
+    return;
+  }
+
+  if (normalizedPath === '/hapus-akun' || normalizedPath === '/delete-account') {
+    const title = 'Penghapusan Akun & Data Homyx — Kepatuhan Google Play & UU PDP';
+    const desc =
+      'Panduan dan formulir resmi penghapusan akun serta data pribadi pengguna aplikasi Homyx (Warga, Pengurus RT/RW, dan Satpam).';
+    document.title = title;
+    upsertMetaTag('name', 'description', desc);
+    upsertMetaTag('name', 'robots', 'index, follow');
+    upsertMetaTag('property', 'og:title', title);
+    upsertMetaTag('property', 'og:description', desc);
+    upsertMetaTag('name', 'twitter:title', title);
+    upsertMetaTag('name', 'twitter:description', desc);
+    upsertDynamicJsonLd({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: title,
+      description: desc,
+      url: canonicalUrl,
+      inLanguage: 'id',
+      publisher: {
+        '@type': 'Organization',
+        name: 'Homyx',
+        logo: `${origin}/homyx-logo.jpg`,
         email: adminEmail,
       },
     });
@@ -149,6 +179,7 @@ export function applyRouteSeo({
         '@type': 'Organization',
         name: 'Homyx',
         url: origin,
+        logo: `${origin}/homyx-logo.jpg`,
         email: adminEmail,
         areaServed: {
           '@type': 'Country',

@@ -1675,29 +1675,29 @@ export function TabIuran({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold text-slate-900">
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
               {isWarga ? 'Iuran & Riwayat Rumah Tangga Saya' : 'Laporan Iuran Bulanan & Tahunan'}
             </h2>
             {!isWarga && (
-              <span className="px-2 py-0.5 text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md">
+              <span className="px-2 py-0.5 text-[11px] font-mono font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-md">
                 Isolasi: {perumahan.id}
               </span>
             )}
           </div>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Tarif rutin saat ini:{' '}
-            <span className="font-mono tabular-nums font-semibold text-slate-900">
+            <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
               {formatRupiah(tarifBulanan)}
             </span>{' '}
             per bulan
             {isWarga && currentWargaTarget && (
               <>
                 <span aria-hidden="true" className="mx-2">·</span>
-                <span className="inline-flex items-center gap-1 text-slate-700 font-medium">
-                  <Home className="w-3.5 h-3.5 text-emerald-700" />
+                <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 font-medium">
+                  <Home className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   <span>Rumah {currentWargaTarget.no_rumah}</span>
                   {currentUserNoKk && (
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       (No. KK: {currentUserNoKk})
                     </span>
                   )}
@@ -1708,12 +1708,14 @@ export function TabIuran({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex p-1 bg-slate-200/70 rounded-lg">
+          <div className="inline-flex p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
             <button
               type="button"
               onClick={() => setViewMode('bulanan')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                viewMode === 'bulanan' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                viewMode === 'bulanan'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               {isWarga ? 'Status Bulanan' : 'Bulanan (+ Kasir)'}
@@ -1722,7 +1724,9 @@ export function TabIuran({
               type="button"
               onClick={() => setViewMode('matriks')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                viewMode === 'matriks' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                viewMode === 'matriks'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Laporan Matriks Tahunan
@@ -1734,13 +1738,11 @@ export function TabIuran({
               <button
                 type="button"
                 onClick={openGenerateMassalModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-600 cursor-pointer"
               >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-200" />
                 <span>Generate Tagihan Massal 1 Bulan</span>
               </button>
-
-
 
               <button
                 type="button"
@@ -1759,7 +1761,7 @@ export function TabIuran({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
@@ -1770,11 +1772,11 @@ export function TabIuran({
 
       {/* Info Notice when Monthly Tariff is Rp 0 */}
       {tarifBulanan <= 0 && (
-        <section className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 text-sm text-slate-700">
-          <p className="font-semibold text-slate-900">
+        <section className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 text-sm text-slate-700 dark:text-slate-300">
+          <p className="font-semibold text-slate-900 dark:text-slate-100">
             Tarif Iuran Rutin Belum Ditetapkan (Rp 0)
           </p>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
             {isPengurus
               ? 'Tarif iuran bulanan perumahan saat ini Rp 0. Riwayat dan tagihan warga dimulai dari 0 sampai Anda mengisi Pos & Nominal Iuran di menu Pengaturan > 3. Pos Iuran & Sekali Bayar.'
               : 'Pengurus lingkungan belum menetapkan nominal iuran bulanan (saat ini Rp 0). Riwayat kewajiban tagihan Anda saat ini kosong (Rp 0).'}
@@ -1784,10 +1786,10 @@ export function TabIuran({
 
       {/* Arrears Warning Banner & Obligation Summary for Role Warga */}
       {isWarga && tarifBulanan > 0 && wargaArrearsInfo && wargaArrearsInfo.tunggakanList.length > 0 && (
-        <section className="bg-amber-50 border border-amber-300 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <section className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-            <div className="space-y-1 text-sm text-amber-950">
+            <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-sm text-amber-950 dark:text-amber-200">
               <p className="font-semibold">
                 Perhatian: Rumah Anda memiliki tunggakan {wargaArrearsInfo.tunggakanList.length}{' '}
                 bulan (
@@ -1800,9 +1802,9 @@ export function TabIuran({
                 </span>
                 .
               </p>
-              <p className="text-xs sm:text-sm text-amber-900">
+              <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-300">
                 Total kewajiban termasuk bulan ini ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear}):{' '}
-                <span className="font-mono font-bold text-amber-950">
+                <span className="font-mono font-bold text-amber-950 dark:text-amber-100">
                   {formatRupiah(wargaArrearsInfo.totalKewajibanSaatIni)}
                 </span>
                 . Pembayaran dilakukan berurutan mulai dari bulan tertua (FIFO).
@@ -1822,26 +1824,26 @@ export function TabIuran({
 
       {/* Warga Quick Summary Card when no arrears */}
       {isWarga && wargaArrearsInfo && wargaArrearsInfo.tunggakanList.length === 0 && (
-        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Status Kewajiban Rumah Tangga (No. KK: <span className="font-mono">{currentUserNoKk}</span>)
             </p>
-            <p className="text-sm font-semibold text-slate-900">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Tidak ada tunggakan bulan sebelumnya.{' '}
               {tarifBulanan <= 0 ? (
-                <span className="text-slate-600">
+                <span className="text-slate-600 dark:text-slate-400">
                   Belum ada tagihan iuran rutin (tarif lingkungan saat ini Rp 0).
                 </span>
               ) : wargaArrearsInfo.isCurrentUnpaid ? (
-                <span className="text-amber-700">
+                <span className="text-amber-700 dark:text-amber-400">
                   Tagihan bulan berjalan ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear}):{' '}
                   <span className="font-mono">
                     {formatRupiah(wargaArrearsInfo.tagihanBulanBerjalan)}
                   </span>
                 </span>
               ) : (
-                <span className="text-emerald-700">
+                <span className="text-emerald-700 dark:text-emerald-400">
                   Iuran bulan {NAMA_BULAN_ID[currentMonth - 1]} {currentYear} sudah dibayar.
                 </span>
               )}
@@ -1886,42 +1888,42 @@ export function TabIuran({
             tarifBulanan;
 
           return (
-            <section className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <section className="bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-2 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 bg-emerald-100 border border-emerald-300 rounded-md">
-                    <Receipt className="w-3.5 h-3.5 text-emerald-800" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700 rounded-md">
+                    <Receipt className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-300" />
                     <span>
                       Struk / Kuitansi Lunas —{' '}
                       {NAMA_BULAN_ID[currentWargaPaidMonthReceipt.periode_bulan - 1]}{' '}
                       {currentWargaPaidMonthReceipt.periode_tahun}
                     </span>
                   </span>
-                  <span className="text-xs text-slate-600 font-mono">
+                  <span className="text-xs text-slate-600 dark:text-slate-300 font-mono">
                     Rumah {currentWargaPaidMonthReceipt.no_rumah} · No. KK:{' '}
                     {currentWargaPaidMonthReceipt.no_kk || currentUserNoKk}
                   </span>
                 </div>
 
                 {snapshotPosItems.length > 0 && (
-                  <div className="bg-white/90 border border-emerald-200/90 rounded-lg p-3 max-w-md space-y-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="bg-white/90 dark:bg-slate-900/90 border border-emerald-200/90 dark:border-emerald-800 rounded-lg p-3 max-w-md space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Rincian Pos Iuran Rutin Bulanan (Snapshot Tagihan):
                     </p>
                     {snapshotPosItems.map((pos, idx) => (
                       <div
                         key={pos.id || `${pos.nama}_${idx}`}
-                        className="flex items-center justify-between text-xs text-slate-700"
+                        className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300"
                       >
                         <span>{pos.nama}:</span>
-                        <span className="font-mono tabular-nums font-medium text-slate-900">
+                        <span className="font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
                           {formatRupiah(pos.nominal)}
                         </span>
                       </div>
                     ))}
-                    <div className="pt-1.5 mt-1 border-t border-emerald-200 flex items-center justify-between text-xs font-semibold text-emerald-950">
+                    <div className="pt-1.5 mt-1 border-t border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs font-semibold text-emerald-950 dark:text-emerald-200">
                       <span>Total Nominal Dibayarkan</span>
-                      <span className="font-mono tabular-nums text-sm font-bold text-emerald-800">
+                      <span className="font-mono tabular-nums text-sm font-bold text-emerald-800 dark:text-emerald-300">
                         {formatRupiah(totalReceiptNominal)}
                       </span>
                     </div>
@@ -1933,9 +1935,9 @@ export function TabIuran({
                 <button
                   type="button"
                   onClick={() => setReceiptTarget(currentWargaPaidMonthReceipt)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-900 bg-white border border-emerald-300 rounded-lg hover:bg-emerald-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-950 cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5 text-emerald-700" />
+                  <Printer className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   <span>Lihat / Cetak Kuitansi Lunas</span>
                 </button>
               </div>
@@ -1944,27 +1946,27 @@ export function TabIuran({
         })()}
 
       {feedback && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm text-emerald-900 dark:text-emerald-200">
           {feedback}
         </div>
       )}
 
       {/* Pending Verification Queue for Pengurus (Grouped by Batch / Multi-Month Bundle) */}
       {isPengurus && pendingBundles.length > 0 && (
-        <section className="bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-3">
-          <h3 className="text-sm font-semibold text-amber-950">
+        <section className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-5 space-y-3">
+          <h3 className="text-sm font-semibold text-amber-950 dark:text-amber-200">
             Menunggu Verifikasi Pembayaran ({pendingBundles.length} Transaksi)
           </h3>
-          <div className="divide-y divide-amber-200/80">
+          <div className="divide-y divide-amber-200/80 dark:divide-amber-800/70">
             {pendingBundles.map((bundle) => (
               <div
                 key={bundle.bundleId}
                 className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="text-sm space-y-0.5">
-                  <p className="font-semibold text-slate-900">
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
                     {bundle.no_rumah} ({bundle.nama_warga}) -{' '}
-                    <span className="text-emerald-800">
+                    <span className="text-emerald-800 dark:text-emerald-300">
                       {bundle.tipe === 'rutin'
                         ? formatBundlePeriodSummary(bundle.payments)
                         : 'Tagihan Sekali Bayar'}
@@ -1974,7 +1976,7 @@ export function TabIuran({
                       {formatRupiah(bundle.totalNominal)}
                     </span>
                   </p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     No. KK: <span className="font-mono">{bundle.no_kk}</span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
                     <span>Dikirim {formatDateTimeId(bundle.created_at)}</span>
@@ -1986,7 +1988,7 @@ export function TabIuran({
                       href={bundle.bukti_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       <span>Lihat Bukti</span>
                       <ExternalLink className="w-3 h-3" />
@@ -2009,7 +2011,7 @@ export function TabIuran({
                     type="button"
                     disabled={busyId === bundle.bundleId}
                     onClick={() => void handleVerifyBundle(bundle, 'ditolak')}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                     <span>Tolak</span>
@@ -2022,14 +2024,14 @@ export function TabIuran({
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 flex-1">
             {viewMode === 'bulanan' && (
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 {NAMA_BULAN_ID.map((name, idx) => (
                   <option key={name} value={idx + 1}>
@@ -2040,11 +2042,11 @@ export function TabIuran({
             )}
 
             <div className="flex items-center gap-1.5">
-              <label className="text-xs font-semibold text-slate-600">Tahun:</label>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Tahun:</label>
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
-                className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg bg-white"
+                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                   <option key={yr} value={yr}>
@@ -2056,11 +2058,11 @@ export function TabIuran({
 
             {viewMode === 'matriks' && (
               <div className="flex items-center gap-1.5">
-                <label className="text-xs font-semibold text-slate-600">Pos Iuran:</label>
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Pos Iuran:</label>
                 <select
                   value={selectedPosKey}
                   onChange={(e) => setSelectedPosKey(e.target.value)}
-                  className="px-3 py-2 text-sm font-medium border border-slate-300 rounded-lg bg-white min-w-[230px]"
+                  className="px-3 py-2 text-sm font-medium border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-w-[230px]"
                 >
                   <option value="ALL">
                     Semua Pos Iuran ({allPosIuranList.length} Pos)
@@ -2095,7 +2097,7 @@ export function TabIuran({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-                className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="semua">Semua Status</option>
                 <option value="lunas">Lunas</option>
@@ -2106,13 +2108,13 @@ export function TabIuran({
 
             {!isWarga && (
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari nama kepala keluarga, blok/no. rumah, atau No. KK..."
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
             )}
@@ -2125,18 +2127,18 @@ export function TabIuran({
                 type="button"
                 onClick={handleExportMatrixExcel}
                 disabled={displayedMatrixSections.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-300 rounded-lg hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-50 cursor-pointer"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 <span>Export Matriks Excel (.xlsx)</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowPrintLpjModal(true)}
                 disabled={displayedMatrixSections.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-600 disabled:opacity-50 cursor-pointer"
               >
-                <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                <FileText className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-200" />
                 <span>Cetak / Simpan PDF LPJ</span>
               </button>
             </div>
@@ -2145,15 +2147,15 @@ export function TabIuran({
 
         {/* Quick Pos Tabs and Status Legend when in Laporan Matriks Tahunan */}
         {viewMode === 'matriks' && (
-          <div className="pt-2 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setSelectedPosKey('ALL')}
                 className={`px-2.5 py-1 rounded-md font-medium border cursor-pointer ${
                   selectedPosKey === 'ALL'
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-slate-900 dark:bg-emerald-700 text-white border-slate-900 dark:border-emerald-700'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
                 Semua Pos Iuran ({allPosIuranList.length})
@@ -2166,7 +2168,7 @@ export function TabIuran({
                   className={`px-2.5 py-1 rounded-md font-medium border cursor-pointer ${
                     selectedPosKey === pos.key
                       ? 'bg-emerald-700 text-white border-emerald-700'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>{pos.nama}</span>{' '}
@@ -2177,27 +2179,27 @@ export function TabIuran({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
               <span className="inline-flex items-center gap-1">
-                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-emerald-100 text-emerald-800 font-bold">
+                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 font-bold">
                   ✓
                 </span>
                 <span>Lunas (+ Nominal Pos)</span>
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-red-100 text-red-700 font-bold">
+                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 font-bold">
                   ✗
                 </span>
                 <span>Tunggak</span>
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-100 text-amber-800 font-bold">
+                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-bold">
                   ⏳
                 </span>
                 <span>Menunggu Verifikasi</span>
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-slate-100 text-slate-500 font-bold">
+                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold">
                   -
                 </span>
                 <span>Belum Bergabung / Belum Berlaku</span>
@@ -2209,10 +2211,10 @@ export function TabIuran({
 
       {/* Table View */}
       {viewMode === 'bulanan' ? (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400">
                 <th className="py-3 px-4 font-semibold">Rumah</th>
                 <th className="py-3 px-4 font-semibold">Nama Warga</th>
                 <th className="py-3 px-4 font-semibold">Info Tunggakan</th>
@@ -2226,7 +2228,7 @@ export function TabIuran({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {filteredResidents.map((w) => {
                 const pay = getPaymentForResidentMonth(w, selectedMonth, selectedYear);
                 const tagihan = getTagihanForResidentMonth(w, selectedMonth, selectedYear);
@@ -2249,18 +2251,18 @@ export function TabIuran({
                   : tarifBulanan;
 
                 return (
-                  <tr key={w.uid} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                  <tr key={w.uid} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+                    <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {w.no_rumah}
                     </td>
-                    <td className="py-3 px-4 text-slate-900">
+                    <td className="py-3 px-4 text-slate-900 dark:text-slate-100">
                       <p className="font-medium">{w.nama}</p>
-                      <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                         No. KK: {getResidentNoKk(w)}
                       </p>
                       {tagihan && (
                         <p
-                          className="text-[11px] font-mono text-slate-400 mt-0.5 truncate max-w-[240px]"
+                          className="text-[11px] font-mono text-slate-400 dark:text-slate-500 mt-0.5 truncate max-w-[240px]"
                           title={`ID Dokumen Deterministik: ${tagihan.id}`}
                         >
                           ID: {tagihan.id}
@@ -2270,45 +2272,45 @@ export function TabIuran({
                     <td className="py-3 px-4 whitespace-nowrap">
                       {tunggakanCount > 0 ? (
                         <div>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold text-red-800 bg-red-50 border border-red-200 rounded-md">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-md">
                             <span>{tunggakanCount} Bln Menunggak</span>
                             <span className="font-mono">
                               ({formatRupiah(arrears?.totalTunggakan || 0)})
                             </span>
                           </span>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                             {tunggakanMonthsText} {currentYear}
                           </p>
                         </div>
                       ) : (
-                        <span className="text-xs font-medium text-emerald-700">
+                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
                           Tidak Ada Tunggakan
                         </span>
                       )}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       {pay?.status === 'lunas' ? (
-                        <span className="text-emerald-700 font-semibold">Lunas</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Lunas</span>
                       ) : pay?.status === 'menunggu_verifikasi' ? (
-                        <span className="text-amber-700 font-semibold">Menunggu Verifikasi</span>
+                        <span className="text-amber-700 dark:text-amber-400 font-semibold">Menunggu Verifikasi</span>
                       ) : tagihan?.status === 'belum_bayar' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded">
+                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded">
                           Tagihan Terbit · Belum Bayar
                         </span>
                       ) : tarifBulanan <= 0 ? (
-                        <span className="text-slate-500 font-medium">Belum Ada Tagihan</span>
+                        <span className="text-slate-500 dark:text-slate-400 font-medium">Belum Ada Tagihan</span>
                       ) : isBeforeJoin ? (
-                        <span className="text-slate-400">Belum Bergabung (-)</span>
+                        <span className="text-slate-400 dark:text-slate-500">Belum Bergabung (-)</span>
                       ) : selectedYear < currentYear ||
                         (selectedYear === currentYear && selectedMonth < currentMonth) ? (
-                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded">
+                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded">
                           Menunggak
                         </span>
                       ) : (
-                        <span className="text-red-700 font-medium">Belum Bayar</span>
+                        <span className="text-red-700 dark:text-red-400 font-medium">Belum Bayar</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right text-slate-900">
+                    <td className="py-3 px-4 text-right text-slate-900 dark:text-slate-100">
                       {/* Rincian Otomatis Item Pos Penyusun dari Snapshot rincian_pos pada dokumen tagihan / pembayaran */}
                       {(() => {
                         const rowPosSnapshot =
@@ -2316,28 +2318,28 @@ export function TabIuran({
                         return (
                           <>
                             {(pay?.status === 'lunas' || tagihan) && rowPosSnapshot.length > 0 && (
-                              <div className="mb-1 pb-1 border-b border-slate-200/80 space-y-0.5 text-[11px] text-slate-500">
+                              <div className="mb-1 pb-1 border-b border-slate-200/80 dark:border-slate-700 space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                                 {rowPosSnapshot.map((pos, idx) => (
                                   <div
                                     key={pos.id || `${pos.nama}_${idx}`}
                                     className="flex items-center justify-end gap-2 whitespace-nowrap"
                                   >
                                     <span>{pos.nama}:</span>
-                                    <span className="font-mono tabular-nums text-slate-700">
+                                    <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">
                                       {formatRupiah(pos.nominal)}
                                     </span>
                                   </div>
                                 ))}
                               </div>
                             )}
-                            <div className="font-mono tabular-nums font-semibold text-slate-900">
+                            <div className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                               {formatRupiah(effectiveNominal)}
                             </div>
                           </>
                         );
                       })()}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
+                    <td className="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       {pay
                         ? pay.metode === 'tunai'
                           ? 'Tunai'
@@ -2368,7 +2370,7 @@ export function TabIuran({
                               <button
                                 type="button"
                                 onClick={() => setReceiptTarget(pay)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
                               >
                                 <Receipt className="w-3.5 h-3.5" />
                                 <span>Struk</span>
@@ -2379,7 +2381,7 @@ export function TabIuran({
                                   setVoidTarget(pay);
                                   setVoidReason('');
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
                               >
                                 <Ban className="w-3.5 h-3.5" />
                                 <span>Batalkan (Void)</span>
@@ -2401,25 +2403,25 @@ export function TabIuran({
                               <span>Bayar / Konfirmasi</span>
                             </button>
                           ) : (
-                            <span className="text-xs text-slate-400">-</span>
+                            <span className="text-xs text-slate-400 dark:text-slate-500">-</span>
                           )
                         ) : pay.status === 'lunas' ? (
                           <div className="inline-flex items-center justify-end gap-2">
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Lunas</span>
                             </span>
                             <button
                               type="button"
                               onClick={() => setReceiptTarget(pay)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-300 rounded-lg hover:bg-emerald-100 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
                             >
-                              <Receipt className="w-3.5 h-3.5 text-emerald-700" />
+                              <Receipt className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                               <span>Kuitansi</span>
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-amber-700 font-medium">
+                          <span className="text-xs text-amber-700 dark:text-amber-400 font-medium">
                             Diproses Bendahara
                           </span>
                         )
@@ -2434,11 +2436,11 @@ export function TabIuran({
       ) : (
         <div className="space-y-6">
           {displayedMatrixSections.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-2">
-              <p className="text-sm font-semibold text-slate-900">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center space-y-2">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Belum Ada Pos Iuran Rutin maupun Sekali Bayar
               </p>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                 Tambahkan Pos Iuran Rutin (misal: Iuran Warga, Iuran Keamanan) atau Tagihan Sekali Bayar pada menu Pengaturan &gt; 3. Pos Iuran &amp; Sekali Bayar untuk melihat Laporan Matriks Tahunan per Pos.
               </p>
             </div>
@@ -2446,17 +2448,17 @@ export function TabIuran({
             displayedMatrixSections.map((sec) => (
               <section
                 key={sec.pos.key}
-                className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-2xs"
               >
                 {/* Section Header per Pos Iuran */}
-                <div className="px-4 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="px-4 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`px-2 py-0.5 text-[11px] font-semibold rounded border ${
                           sec.pos.tipe === 'rutin'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            : 'bg-amber-50 text-amber-900 border-amber-200'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                            : 'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800'
                         }`}
                       >
                         {sec.pos.tipe === 'rutin'
@@ -2467,15 +2469,15 @@ export function TabIuran({
                                 : 'Insidental'
                             })`}
                       </span>
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                         {sec.pos.nama}
                       </h3>
-                      <span className="text-xs font-mono font-semibold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded">
+                      <span className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded">
                         Tarif Pos: {formatRupiah(sec.pos.nominal)}
                         {sec.pos.tipe === 'rutin' ? '/bulan' : ''}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                       {sec.pos.tipe === 'rutin'
                         ? `Pemecahan otomatis dari tagihan rutin gabungan (${formatRupiah(
                             tarifBulanan
@@ -2487,15 +2489,15 @@ export function TabIuran({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 text-xs shrink-0">
-                    <div className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg">
-                      <span className="text-emerald-800">Total Pemasukan Lunas: </span>
-                      <span className="font-mono font-bold text-emerald-950">
+                    <div className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg">
+                      <span className="text-emerald-800 dark:text-emerald-300">Total Pemasukan Lunas: </span>
+                      <span className="font-mono font-bold text-emerald-950 dark:text-emerald-200">
                         {formatRupiah(sec.grandTotalTerbayar)}
                       </span>
                     </div>
-                    <div className="px-3 py-1.5 bg-red-50 border border-red-200 rounded-lg">
-                      <span className="text-red-800">Total Tunggakan Pos: </span>
-                      <span className="font-mono font-bold text-red-900">
+                    <div className="px-3 py-1.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg">
+                      <span className="text-red-800 dark:text-red-300">Total Tunggakan Pos: </span>
+                      <span className="font-mono font-bold text-red-900 dark:text-red-200">
                         {formatRupiah(sec.grandTotalTunggakan)}
                       </span>
                     </div>
@@ -2506,38 +2508,38 @@ export function TabIuran({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-100/80 text-slate-600">
-                        <th className="py-2.5 px-3 font-semibold sticky left-0 z-20 bg-slate-100 border-r border-slate-200 min-w-[110px]">
+                      <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <th className="py-2.5 px-3 font-semibold sticky left-0 z-20 bg-slate-100 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 min-w-[110px]">
                           Blok / No. Rumah
                         </th>
-                        <th className="py-2.5 px-3 font-semibold sticky left-[110px] z-20 bg-slate-100 border-r border-slate-200 min-w-[180px]">
+                        <th className="py-2.5 px-3 font-semibold sticky left-[110px] z-20 bg-slate-100 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 min-w-[180px]">
                           Nama Kepala Keluarga
                         </th>
                         {NAMA_BULAN_ID.map((m) => (
                           <th
                             key={m}
-                            className="py-2.5 px-2 font-semibold text-center border-r border-slate-200/70 min-w-[82px]"
+                            className="py-2.5 px-2 font-semibold text-center border-r border-slate-200/70 dark:border-slate-700/70 min-w-[82px]"
                           >
                             {m.slice(0, 3)}
                           </th>
                         ))}
-                        <th className="py-2.5 px-3 font-semibold text-right bg-emerald-50/70 text-emerald-950 border-l border-slate-200 min-w-[125px]">
+                        <th className="py-2.5 px-3 font-semibold text-right bg-emerald-50/70 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200 border-l border-slate-200 dark:border-slate-700 min-w-[125px]">
                           Total Terbayar
                         </th>
-                        <th className="py-2.5 px-3 font-semibold text-right bg-red-50/70 text-red-950 border-l border-slate-200 min-w-[125px]">
+                        <th className="py-2.5 px-3 font-semibold text-right bg-red-50/70 dark:bg-red-950/60 text-red-950 dark:text-red-200 border-l border-slate-200 dark:border-slate-700 min-w-[125px]">
                           Total Tunggakan
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                       {sec.rows.map((row) => (
-                        <tr key={row.warga.uid} className="hover:bg-slate-50/80 group">
-                          <td className="py-2.5 px-3 font-mono font-bold text-slate-900 sticky left-0 z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 whitespace-nowrap">
+                        <tr key={row.warga.uid} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/80 group">
+                          <td className="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-slate-100 sticky left-0 z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">
                             {row.warga.no_rumah}
                           </td>
-                          <td className="py-2.5 px-3 sticky left-[110px] z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 whitespace-nowrap">
-                            <p className="font-semibold text-slate-900">{row.warga.nama}</p>
-                            <p className="text-[10px] text-slate-500 font-mono">
+                          <td className="py-2.5 px-3 sticky left-[110px] z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800 border-r border-slate-200 dark:border-slate-800 whitespace-nowrap">
+                            <p className="font-semibold text-slate-900 dark:text-slate-100">{row.warga.nama}</p>
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                               KK: {row.noKk} · Masuk: {row.joinedLabel}
                             </p>
                           </td>
@@ -2546,16 +2548,16 @@ export function TabIuran({
                             return (
                               <td
                                 key={cell.month}
-                                className="py-2 px-1.5 text-center border-r border-slate-100 whitespace-nowrap align-middle"
+                                className="py-2 px-1.5 text-center border-r border-slate-100 dark:border-slate-800 whitespace-nowrap align-middle"
                               >
                                 {cell.status === 'lunas' ? (
                                   <div
-                                    className="inline-flex flex-col items-center justify-center px-1.5 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 min-w-[68px]"
+                                    className="inline-flex flex-col items-center justify-center px-1.5 py-1 rounded bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 min-w-[68px]"
                                     title={`Lunas · ${sec.pos.nama} (${monthName} ${selectedYear}): ${formatRupiah(
                                       cell.nominal
                                     )}`}
                                   >
-                                    <span className="text-[11px] font-bold leading-none text-emerald-700">
+                                    <span className="text-[11px] font-bold leading-none text-emerald-700 dark:text-emerald-300">
                                       ✓ Lunas
                                     </span>
                                     <span className="font-mono text-[10px] font-semibold mt-0.5">
@@ -2572,7 +2574,7 @@ export function TabIuran({
                                       title={`Tunggak ${monthName} ${selectedYear} (${formatRupiah(
                                         cell.nominal
                                       )}) — Klik untuk bayar`}
-                                      className="inline-flex flex-col items-center justify-center px-1.5 py-1 rounded bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 min-w-[68px] cursor-pointer"
+                                      className="inline-flex flex-col items-center justify-center px-1.5 py-1 rounded bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 min-w-[68px] cursor-pointer"
                                     >
                                       <span className="text-xs font-bold leading-none">✗</span>
                                       <span className="font-mono text-[10px] mt-0.5">
@@ -2581,7 +2583,7 @@ export function TabIuran({
                                     </button>
                                   ) : (
                                     <div
-                                      className="inline-flex flex-col items-center justify-center px-1.5 py-1 rounded bg-red-50 border border-red-200 text-red-700 min-w-[68px]"
+                                      className="inline-flex flex-col items-center justify-center px-1.5 py-1 rounded bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 min-w-[68px]"
                                       title={`Tunggak / Belum Bayar · ${sec.pos.nama} (${monthName} ${selectedYear}): ${formatRupiah(
                                         cell.nominal
                                       )}`}
@@ -2594,7 +2596,7 @@ export function TabIuran({
                                   )
                                 ) : cell.status === 'menunggu_verifikasi' ? (
                                   <div
-                                    className="inline-flex flex-col items-center justify-center px-1.5 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 min-w-[68px]"
+                                    className="inline-flex flex-col items-center justify-center px-1.5 py-1 rounded bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 min-w-[68px]"
                                     title={`Menunggu Verifikasi · ${sec.pos.nama} (${monthName} ${selectedYear}): ${formatRupiah(
                                       cell.nominal
                                     )}`}
@@ -2606,14 +2608,14 @@ export function TabIuran({
                                   </div>
                                 ) : cell.status === 'belum_berlaku' ? (
                                   <span
-                                    className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-400 bg-slate-50 font-mono text-xs"
+                                    className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
                                     title={`Belum Berlaku (-): Pos "${sec.pos.nama}" belum ada di rincian_pos tagihan ${monthName} ${selectedYear}`}
                                   >
                                     -
                                   </span>
                                 ) : (
                                   <span
-                                    className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-400 bg-slate-50 font-mono text-xs"
+                                    className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
                                     title="Belum Bergabung / Tidak Ada Tagihan (-)"
                                   >
                                     -
@@ -2622,35 +2624,35 @@ export function TabIuran({
                               </td>
                             );
                           })}
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-800 bg-emerald-50/30 border-l border-slate-200 whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50/30 dark:bg-emerald-950/30 border-l border-slate-200 dark:border-slate-800 whitespace-nowrap">
                             {formatRupiah(row.totalTerbayar)}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-red-700 bg-red-50/30 border-l border-slate-200 whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-red-700 dark:text-red-300 bg-red-50/30 dark:bg-red-950/30 border-l border-slate-200 dark:border-slate-800 whitespace-nowrap">
                             {formatRupiah(row.totalTunggakan)}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className="border-t-2 border-slate-300 bg-slate-100 font-semibold text-slate-900">
+                      <tr className="border-t-2 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-semibold text-slate-900 dark:text-slate-100">
                         <td
                           colSpan={2}
-                          className="py-3 px-3 sticky left-0 z-10 bg-slate-100 border-r border-slate-200 whitespace-nowrap"
+                          className="py-3 px-3 sticky left-0 z-10 bg-slate-100 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap"
                         >
                           Total Pemasukan Lunas ({sec.pos.nama})
                         </td>
                         {sec.monthlyPaidTotals.map((mTotal, idx) => (
                           <td
                             key={idx}
-                            className="py-3 px-1.5 text-center font-mono tabular-nums text-[11px] text-emerald-900 border-r border-slate-200/80 whitespace-nowrap"
+                            className="py-3 px-1.5 text-center font-mono tabular-nums text-[11px] text-emerald-900 dark:text-emerald-300 border-r border-slate-200/80 dark:border-slate-700 whitespace-nowrap"
                           >
                             {formatRupiah(mTotal)}
                           </td>
                         ))}
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-xs font-bold text-emerald-900 bg-emerald-100/80 border-l border-slate-300 whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-xs font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-100/80 dark:bg-emerald-950/70 border-l border-slate-300 dark:border-slate-700 whitespace-nowrap">
                           {formatRupiah(sec.grandTotalTerbayar)}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-xs font-bold text-red-800 bg-red-100/70 border-l border-slate-300 whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-xs font-bold text-red-800 dark:text-red-200 bg-red-100/70 dark:bg-red-950/70 border-l border-slate-300 dark:border-slate-700 whitespace-nowrap">
                           {formatRupiah(sec.grandTotalTunggakan)}
                         </td>
                       </tr>
@@ -2665,11 +2667,11 @@ export function TabIuran({
 
       {/* Void Log (Audit Transparency - Pengurus Only, Hidden for Warga Biasa) */}
       {!isWarga && scopedIuranList.some((p) => p.status === 'dibatalkan') && (
-        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Log Pembatalan Iuran (Audit Transparan)
           </h3>
-          <div className="divide-y divide-slate-200 text-xs">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800 text-xs">
             {scopedIuranList
               .filter((p) => p.status === 'dibatalkan')
               .map((p) => (
@@ -2677,11 +2679,11 @@ export function TabIuran({
                   key={p.id}
                   className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
-                  <div className="line-through text-slate-500">
+                  <div className="line-through text-slate-500 dark:text-slate-400">
                     {p.nama_warga} ({p.no_rumah}) · {NAMA_BULAN_ID[p.periode_bulan - 1]}{' '}
                     {p.periode_tahun} · <span className="font-mono">{formatRupiah(p.nominal)}</span>
                   </div>
-                  <div className="text-red-700">
+                  <div className="text-red-700 dark:text-red-400">
                     Dibatalkan oleh <span className="font-semibold">{p.dibatalkan_oleh}</span> — Alasan:{' '}
                     {p.alasan_batal}
                   </div>
@@ -2694,17 +2696,17 @@ export function TabIuran({
       {/* Warga Multi-Month FIFO Payment Modal */}
       {showWargaPayModal && wargaArrearsInfo && currentWargaTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Bayar Iuran Rumah Tangga (Multi-Bulan FIFO)
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Rumah {currentWargaTarget.no_rumah} · No. KK:{' '}
                   <span className="font-mono">{currentUserNoKk}</span> · Tarif{' '}
                   <span className="font-mono font-semibold">{formatRupiah(tarifBulanan)}</span>/bln
@@ -2713,7 +2715,7 @@ export function TabIuran({
               <button
                 type="button"
                 onClick={() => setShowWargaPayModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg cursor-pointer"
                 aria-label="Tutup"
               >
                 <X className="w-5 h-5" />
@@ -2723,14 +2725,14 @@ export function TabIuran({
             {/* FIFO Month Selection List */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-800">
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                   Pilih Bulan Pembayaran (Wajib Urut dari Bulan Tertua / FIFO)
                 </label>
-                <span className="text-xs font-mono text-emerald-700 font-semibold">
+                <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
                   {wargaSelectedCount} Bulan dipilih
                 </span>
               </div>
-              <div className="border border-slate-200 rounded-lg divide-y divide-slate-200 max-h-56 overflow-y-auto">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-200 dark:divide-slate-800 max-h-56 overflow-y-auto">
                 {wargaArrearsInfo.fifoOptions.map((opt, idx) => {
                   const checked = idx < wargaSelectedCount;
                   // Locked if previous month is not checked
@@ -2740,10 +2742,10 @@ export function TabIuran({
                       key={opt.key}
                       className={`flex items-center justify-between px-3.5 py-2.5 text-xs sm:text-sm transition-colors ${
                         isLocked
-                          ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                          ? 'bg-slate-50 dark:bg-slate-950/60 text-slate-400 dark:text-slate-600 cursor-not-allowed'
                           : checked
-                          ? 'bg-emerald-50/60 text-slate-900 cursor-pointer'
-                          : 'bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
+                          ? 'bg-emerald-50/60 dark:bg-emerald-950/50 text-slate-900 dark:text-slate-100 cursor-pointer'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -2754,27 +2756,27 @@ export function TabIuran({
                           onChange={() =>
                             handleFifoToggle(idx, wargaSelectedCount, setWargaSelectedCount)
                           }
-                          className="w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                          className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-emerald-700 focus:ring-emerald-600"
                         />
                         <span className="font-medium">{opt.label}</span>
                         {opt.category === 'tunggakan' && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 rounded">
+                          <span className="px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded">
                             Menunggak
                           </span>
                         )}
                         {opt.category === 'berjalan' && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded">
+                          <span className="px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded">
                             Bulan Ini
                           </span>
                         )}
                         {opt.category === 'dimuka' && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-medium text-slate-600 bg-slate-100 rounded">
+                          <span className="px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded">
                             Bayar di Muka
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        {isLocked && <Lock className="w-3.5 h-3.5 text-slate-400" />}
+                        {isLocked && <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-600" />}
                         <span className="font-mono tabular-nums font-semibold">
                           {formatRupiah(opt.nominal)}
                         </span>
@@ -2783,18 +2785,18 @@ export function TabIuran({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 * Sistem mengunci urutan bulan secara otomatis (FIFO) dan menjaga nominal tagihan yang sudah terbit sesuai snapshot rincian pos.
               </p>
             </div>
 
             {/* Real-time Total Calculation Banner */}
-            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+            <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg flex items-center justify-between">
               <div>
-                <p className="text-xs text-emerald-900 font-medium">
+                <p className="text-xs text-emerald-900 dark:text-emerald-200 font-medium">
                   Total Pembayaran ({wargaSelectedCount} Bulan Terpilih)
                 </p>
-                <p className="text-[11px] text-emerald-800">
+                <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
                   Periode:{' '}
                   {wargaArrearsInfo.fifoOptions
                     .slice(0, wargaSelectedCount)
@@ -2802,7 +2804,7 @@ export function TabIuran({
                     .join(', ')}
                 </p>
               </div>
-              <p className="text-lg font-mono tabular-nums font-bold text-emerald-900">
+              <p className="text-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200">
                 {formatRupiah(
                   wargaArrearsInfo.fifoOptions
                     .slice(0, wargaSelectedCount)
@@ -2812,10 +2814,10 @@ export function TabIuran({
             </div>
 
             {/* QRIS / Bank / Payment Link Info */}
-            <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm">
+            <div className="space-y-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg p-4 text-sm">
               {perumahan.pengaturan_pembayaran?.qris_image_url && (
                 <div className="text-center space-y-1.5">
-                  <p className="text-xs font-semibold text-slate-700">
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Scan QRIS:{' '}
                     {perumahan.pengaturan_pembayaran.qris_nama_merchant || perumahan.nama_perumahan}
                   </p>
@@ -2830,12 +2832,12 @@ export function TabIuran({
 
               {perumahan.pengaturan_pembayaran?.bank_norek && (
                 <div>
-                  <p className="text-xs text-slate-500">Transfer Rekening RT/RW</p>
-                  <p className="font-semibold text-slate-900">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Transfer Rekening RT/RW</p>
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
                     {perumahan.pengaturan_pembayaran.bank_nama} ·{' '}
                     <span className="font-mono">{perumahan.pengaturan_pembayaran.bank_norek}</span>
                   </p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     a.n. {perumahan.pengaturan_pembayaran.bank_atas_nama}
                   </p>
                 </div>
@@ -2846,7 +2848,7 @@ export function TabIuran({
                   href={perumahan.pengaturan_pembayaran.payment_link_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-600"
                 >
                   <span>
                     {perumahan.pengaturan_pembayaran.payment_link_label || 'Bayar via Payment Link'}
@@ -2858,7 +2860,7 @@ export function TabIuran({
               {!perumahan.pengaturan_pembayaran?.qris_image_url &&
                 !perumahan.pengaturan_pembayaran?.bank_norek &&
                 !perumahan.pengaturan_pembayaran?.payment_link_url && (
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     Pengurus belum mengunggah QRIS atau rekening tujuan. Anda dapat menyerahkan uang tunai ke Bendahara atau unggah foto bukti pembayaran di bawah.
                   </p>
                 )}
@@ -2866,7 +2868,7 @@ export function TabIuran({
 
             <form onSubmit={handleUploadWargaMultiMonthProof} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                   Unggah 1 Bukti Transfer / QRIS untuk {wargaSelectedCount} Bulan Terpilih (Cloudinary · Otomatis dikompres maks 1080px)
                 </label>
                 <input
@@ -2874,21 +2876,21 @@ export function TabIuran({
                   accept="image/*"
                   required={!proofFile}
                   onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                  className="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-900 hover:file:bg-slate-200"
+                  className="w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100 hover:file:bg-slate-200 dark:hover:file:bg-slate-700"
                 />
               </div>
 
               {proofPreviewUrl && (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                       Pratinjau Bukti Transfer ({proofFile?.name})
                     </span>
                     <button
                       type="button"
                       onClick={() => setProofFile(null)}
                       disabled={isUploadingPay}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Hapus Foto</span>
@@ -2903,19 +2905,19 @@ export function TabIuran({
               )}
 
               {isUploadingPay && (
-                <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
+                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-lg text-xs text-blue-800 dark:text-blue-200 flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400 shrink-0" />
                   <span>Mengompresi & mengunggah bukti transfer ke Cloudinary...</span>
                 </div>
               )}
 
-              {payMsg && <p className="text-xs text-slate-700 font-medium">{payMsg}</p>}
+              {payMsg && <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">{payMsg}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowWargaPayModal(false)}
-                  className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                 >
                   Tutup
                 </button>
@@ -2940,22 +2942,22 @@ export function TabIuran({
       {/* Pengurus + Kasir Multi-Month FIFO Cash Payment Modal */}
       {showKasirModal && isPengurus && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleSaveKasirMultiMonth}
-            className="w-full max-w-lg bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8"
+            className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Wallet className="w-5 h-5 text-emerald-700" />
+                <Wallet className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     + Kasir Pembayaran Tunai (Multi-Bulan FIFO)
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Pilih rumah tangga (No. KK), cek tunggakan, dan catat pelunasan tunai sekaligus.
                   </p>
                 </div>
@@ -2963,20 +2965,20 @@ export function TabIuran({
               <button
                 type="button"
                 onClick={() => setShowKasirModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Pilih Rumah / Warga (No. KK)
               </label>
               <select
                 value={kasirResident?.uid || ''}
                 onChange={(e) => setKasirTargetUid(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 {activeResidents.map((w) => {
                   const arr = residentArrearsMap.get(w.uid);
@@ -2994,7 +2996,7 @@ export function TabIuran({
             {kasirArrearsInfo && (
               <>
                 {kasirArrearsInfo.tunggakanList.length > 0 && (
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-950">
+                  <div className="p-3 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-950 dark:text-amber-200">
                     <span className="font-semibold">
                       Tunggakan Terdeteksi ({kasirArrearsInfo.tunggakanList.length} Bulan):
                     </span>{' '}
@@ -3007,20 +3009,20 @@ export function TabIuran({
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-slate-800">
+                    <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                       Centang Bulan yang Dibayar Tunai (Urut FIFO dari Bulan Tertua)
                     </label>
-                    <span className="text-xs font-mono text-emerald-700 font-semibold">
+                    <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
                       {kasirSelectedCount} Bulan dipilih
                     </span>
                   </div>
 
                   {kasirArrearsInfo.fifoOptions.length === 0 ? (
-                    <p className="text-xs text-slate-500 p-3 bg-slate-50 rounded-lg">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg">
                       Seluruh bulan berjalan dan 3 bulan ke depan untuk rumah ini sudah tercatat lunas.
                     </p>
                   ) : (
-                    <div className="border border-slate-200 rounded-lg divide-y divide-slate-200 max-h-56 overflow-y-auto">
+                    <div className="border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-200 dark:divide-slate-800 max-h-56 overflow-y-auto">
                       {kasirArrearsInfo.fifoOptions.map((opt, idx) => {
                         const checked = idx < kasirSelectedCount;
                         const isLocked = idx > kasirSelectedCount;
@@ -3029,10 +3031,10 @@ export function TabIuran({
                             key={opt.key}
                             className={`flex items-center justify-between px-3.5 py-2.5 text-xs sm:text-sm ${
                               isLocked
-                                ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                                ? 'bg-slate-50 dark:bg-slate-950/60 text-slate-400 dark:text-slate-600 cursor-not-allowed'
                                 : checked
-                                ? 'bg-emerald-50/60 text-slate-900 cursor-pointer'
-                                : 'bg-white text-slate-700 hover:bg-slate-50 cursor-pointer'
+                                ? 'bg-emerald-50/60 dark:bg-emerald-950/50 text-slate-900 dark:text-slate-100 cursor-pointer'
+                                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer'
                             }`}
                           >
                             <div className="flex items-center gap-2.5">
@@ -3043,27 +3045,27 @@ export function TabIuran({
                                 onChange={() =>
                                   handleFifoToggle(idx, kasirSelectedCount, setKasirSelectedCount)
                                 }
-                                className="w-4 h-4 rounded border-slate-300 text-emerald-700"
+                                className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-emerald-700"
                               />
                               <span className="font-medium">{opt.label}</span>
                               {opt.category === 'tunggakan' && (
-                                <span className="px-1.5 py-0.5 text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 rounded">
+                                <span className="px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded">
                                   Menunggak
                                 </span>
                               )}
                               {opt.category === 'berjalan' && (
-                                <span className="px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded">
+                                <span className="px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded">
                                   Bulan Ini
                                 </span>
                               )}
                               {opt.category === 'dimuka' && (
-                                <span className="px-1.5 py-0.5 text-[10px] font-medium text-slate-600 bg-slate-100 rounded">
+                                <span className="px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded">
                                   Bayar di Muka
                                 </span>
                               )}
                             </div>
                             <div className="flex items-center gap-2">
-                              {isLocked && <Lock className="w-3.5 h-3.5 text-slate-400" />}
+                              {isLocked && <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-600" />}
                               <span className="font-mono tabular-nums font-semibold">
                                 {formatRupiah(opt.nominal)}
                               </span>
@@ -3075,12 +3077,12 @@ export function TabIuran({
                   )}
                 </div>
 
-                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+                <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-emerald-900 font-medium">
+                    <p className="text-xs text-emerald-900 dark:text-emerald-200 font-medium">
                       Total Diterima Kasir ({kasirSelectedCount} Bulan)
                     </p>
-                    <p className="text-[11px] text-emerald-800">
+                    <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
                       Periode:{' '}
                       {kasirArrearsInfo.fifoOptions
                         .slice(0, kasirSelectedCount)
@@ -3088,7 +3090,7 @@ export function TabIuran({
                         .join(', ')}
                     </p>
                   </div>
-                  <p className="text-lg font-mono tabular-nums font-bold text-emerald-900">
+                  <p className="text-lg font-mono tabular-nums font-bold text-emerald-900 dark:text-emerald-200">
                     {formatRupiah(
                       kasirArrearsInfo.fifoOptions
                         .slice(0, kasirSelectedCount)
@@ -3099,13 +3101,13 @@ export function TabIuran({
               </>
             )}
 
-            {kasirMsg && <p className="text-xs text-red-700 font-medium">{kasirMsg}</p>}
+            {kasirMsg && <p className="text-xs text-red-700 dark:text-red-400 font-medium">{kasirMsg}</p>}
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowKasirModal(false)}
-                className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -3131,24 +3133,24 @@ export function TabIuran({
       {/* Void Reason Modal */}
       {voidTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h3 className="text-base font-semibold text-slate-900">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Batalkan (Void) Pembayaran Iuran
             </h3>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               Transaksi{' '}
-              <span className="font-semibold">
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
                 {voidTarget.nama_warga} ({voidTarget.no_rumah})
               </span>{' '}
-              senilai <span className="font-mono font-semibold">{formatRupiah(voidTarget.nominal)}</span>{' '}
+              senilai <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{formatRupiah(voidTarget.nominal)}</span>{' '}
               akan dicoret (tidak dihapus) dan saldo kas otomatis terkoreksi.
             </p>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Alasan Pembatalan (Wajib Diisi)
               </label>
               <input
@@ -3157,14 +3159,14 @@ export function TabIuran({
                 value={voidReason}
                 onChange={(e) => setVoidReason(e.target.value)}
                 placeholder="Contoh: Salah input rumah / nominal ganda"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setVoidTarget(null)}
-                className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -3184,22 +3186,22 @@ export function TabIuran({
       {/* Generate Tagihan Massal 1 Bulan Modal (Pengurus - Locked to perumahan.id) */}
       {showGenerateMassalModal && isPengurus && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleGenerateMassalSubmit}
-            className="w-full max-w-lg bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8"
+            className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-emerald-700" />
+                <Sparkles className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     Generate Tagihan Massal 1 Bulan
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Sistem ID deterministik anti-dobel & isolasi otomatis perumahan_id.
                   </p>
                 </div>
@@ -3208,32 +3210,32 @@ export function TabIuran({
                 type="button"
                 disabled={isGeneratingMassal}
                 onClick={() => setShowGenerateMassalModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Locked perumahan_id badge */}
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg text-xs space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Target Perumahan (Terkunci Otomatis):</span>
-                <span className="font-mono font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                <span className="text-slate-500 dark:text-slate-400">Target Perumahan (Terkunci Otomatis):</span>
+                <span className="font-mono font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded">
                   {perumahan.id}
                 </span>
               </div>
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-slate-900 dark:text-slate-100">
                 {perumahan.nama_perumahan} ({perumahan.rt_rw})
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Format ID Dokumen (1 Tagihan per No. KK):{' '}
-                <code className="font-mono text-slate-800">{`${perumahan.id}_\${no_kk}_${massalPreviewStats.periodeKey}`}</code>
+                <code className="font-mono text-slate-800 dark:text-slate-200">{`${perumahan.id}_\${no_kk}_${massalPreviewStats.periodeKey}`}</code>
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Bulan Tagihan
                 </label>
                 <select
@@ -3247,7 +3249,7 @@ export function TabIuran({
                     );
                     setMassalResultMsg(null);
                   }}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 >
                   {NAMA_BULAN_ID.map((name, idx) => (
                     <option key={name} value={idx + 1}>
@@ -3258,7 +3260,7 @@ export function TabIuran({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Tahun Tagihan
                 </label>
                 <select
@@ -3272,7 +3274,7 @@ export function TabIuran({
                     );
                     setMassalResultMsg(null);
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg bg-white"
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 >
                   {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                     <option key={yr} value={yr}>
@@ -3284,7 +3286,7 @@ export function TabIuran({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Nominal Tagihan per KK (Rp)
               </label>
               <input
@@ -3294,15 +3296,15 @@ export function TabIuran({
                 disabled={isGeneratingMassal}
                 value={massalNominal}
                 onChange={(e) => setMassalNominal(Math.max(0, Number(e.target.value)))}
-                className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
               />
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                 Default mengikuti tarif iuran rutin lingkungan saat ini ({formatRupiah(tarifBulanan)}).
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Keterangan Tagihan
               </label>
               <input
@@ -3311,45 +3313,45 @@ export function TabIuran({
                 value={massalKeterangan}
                 onChange={(e) => setMassalKeterangan(e.target.value)}
                 placeholder={`Iuran Rutin ${NAMA_BULAN_ID[massalBulan - 1]} ${massalTahun}`}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
 
             {/* Live Pre-check Summary + Rincian Pos Snapshot Preview */}
-            <div className="p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-lg text-xs space-y-2">
-              <p className="font-semibold text-emerald-950">
+            <div className="p-3.5 bg-emerald-50/80 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs space-y-2">
+              <p className="font-semibold text-emerald-950 dark:text-emerald-200">
                 Pengecekan Otomatis Periode {massalPreviewStats.periodeKey} ({NAMA_BULAN_ID[massalBulan - 1]} {massalTahun}):
               </p>
-              <ul className="space-y-1 text-emerald-900">
+              <ul className="space-y-1 text-emerald-900 dark:text-emerald-200">
                 <li>
                   • Total Kepala Keluarga (No. KK) aktif di <span className="font-mono font-semibold">{perumahan.id}</span>:{' '}
                   <strong>{massalPreviewStats.totalActive} KK</strong>
                 </li>
                 <li>
                   • Akan dibuatkan tagihan baru (<code className="font-mono">belum_bayar</code>):{' '}
-                  <strong className="text-emerald-800">{massalPreviewStats.toCreateCount} KK</strong>
+                  <strong className="text-emerald-800 dark:text-emerald-300">{massalPreviewStats.toCreateCount} KK</strong>
                 </li>
                 <li>
                   • Dilewati &amp; dilindungi otomatis (tagihan sudah terbit / lunas / menunggu verifikasi):{' '}
-                  <strong className="text-amber-800">{massalPreviewStats.existingCount} KK</strong>
+                  <strong className="text-amber-800 dark:text-amber-300">{massalPreviewStats.existingCount} KK</strong>
                 </li>
               </ul>
 
               {routinePosBreakdown.length > 0 && (
-                <div className="pt-2 border-t border-emerald-200/80 space-y-1">
-                  <p className="text-[11px] font-semibold text-emerald-950">
+                <div className="pt-2 border-t border-emerald-200/80 dark:border-emerald-800 space-y-1">
+                  <p className="text-[11px] font-semibold text-emerald-950 dark:text-emerald-200">
                     Snapshot <code className="font-mono">rincian_pos</code> yang disimpan ke setiap dokumen tagihan baru:
                   </p>
-                  <div className="bg-white/90 border border-emerald-200 rounded-md p-2 space-y-0.5">
+                  <div className="bg-white/90 dark:bg-slate-900/90 border border-emerald-200 dark:border-emerald-800 rounded-md p-2 space-y-0.5">
                     {routinePosBreakdown.map((pos) => (
-                      <div key={pos.id} className="flex items-center justify-between text-[11px] text-slate-700">
+                      <div key={pos.id} className="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300">
                         <span>{pos.nama}</span>
-                        <span className="font-mono font-semibold text-slate-900">
+                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                           {formatRupiah(pos.nominal)}
                         </span>
                       </div>
                     ))}
-                    <div className="pt-1 mt-1 border-t border-slate-200 flex items-center justify-between text-[11px] font-bold text-emerald-900">
+                    <div className="pt-1 mt-1 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px] font-bold text-emerald-900 dark:text-emerald-300">
                       <span>total_nominal</span>
                       <span className="font-mono">{formatRupiah(massalNominal)}</span>
                     </div>
@@ -3359,13 +3361,13 @@ export function TabIuran({
             </div>
 
             {massalError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 font-medium">
+              <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-800 dark:text-red-200 font-medium">
                 {massalError}
               </div>
             )}
 
             {massalResultMsg && (
-              <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-lg text-xs text-emerald-950 font-semibold">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 rounded-lg text-xs text-emerald-950 dark:text-emerald-200 font-semibold">
                 {massalResultMsg}
               </div>
             )}
@@ -3375,14 +3377,14 @@ export function TabIuran({
                 type="button"
                 disabled={isGeneratingMassal}
                 onClick={() => setShowGenerateMassalModal(false)}
-                className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Tutup
               </button>
               <button
                 type="submit"
                 disabled={isGeneratingMassal || activeResidents.length === 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-700 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isGeneratingMassal && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>
@@ -3399,11 +3401,11 @@ export function TabIuran({
       {/* Struk / Kuitansi Pembayaran Warga Modal (dengan Rincian Otomatis Item Pos Penyusun) */}
       {receiptTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8 print-only-sheet">
+          <div className="w-full max-w-md bg-white text-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-6 space-y-4 my-8 print-only-sheet">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 no-print">
               <div className="flex items-center gap-2">
                 <Receipt className="w-5 h-5 text-emerald-700" />
@@ -3548,11 +3550,11 @@ export function TabIuran({
       {/* Cetak / Simpan PDF LPJ Laporan Matriks Tahunan Modal */}
       {showPrintLpjModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-6xl bg-white border border-slate-200 rounded-xl p-6 space-y-5 my-8 print-only-sheet">
+          <div className="w-full max-w-6xl bg-white text-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-6 space-y-5 my-8 print-only-sheet">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 no-print">
               <div>
                 <h3 className="text-base font-bold text-slate-900">

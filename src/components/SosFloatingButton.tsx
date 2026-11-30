@@ -163,20 +163,20 @@ export function SosFloatingButton({
       {/* SOS Confirmation Modal */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4 no-print"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2 text-red-700">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2 text-red-700 dark:text-red-400">
                 <AlertTriangle className="w-5 h-5" />
                 <h2 className="text-base font-bold">Kirim Sinyal Darurat (SOS)</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
                 aria-label="Tutup"
               >
                 <X className="w-5 h-5" />
@@ -184,7 +184,7 @@ export function SosFloatingButton({
             </div>
 
             {remainingCooldownMs > 0 ? (
-              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-950 space-y-1">
+              <div className="p-4 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 rounded-lg text-sm text-amber-950 dark:text-amber-100 space-y-1">
                 <p className="font-semibold">Jeda Anti-Spam Aktif</p>
                 <p>
                   Rumah <span className="font-semibold">{houseNumber}</span> baru saja mengirim sinyal darurat. Anda dapat mengirim lagi dalam{' '}
@@ -193,18 +193,18 @@ export function SosFloatingButton({
               </div>
             ) : (
               <form onSubmit={handleSendSos} className="space-y-4">
-                <p className="text-sm text-slate-600">
-                  Sinyal akan langsung tampil sebagai banner merah di layar seluruh warga, satpam gerbang, dan pengurus RT untuk rumah <span className="font-semibold text-slate-900">{houseNumber}</span>.
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  Sinyal akan langsung tampil sebagai banner merah di layar seluruh warga, satpam gerbang, dan pengurus RT untuk rumah <span className="font-semibold text-slate-900 dark:text-slate-100">{houseNumber}</span>.
                 </p>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
                     Jenis Keadaan Darurat
                   </label>
                   <select
                     value={jenisDarurat}
                     onChange={(e) => setJenisDarurat(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                   >
                     <option value="Keamanan / Pencurian">Keamanan / Pencurian</option>
                     <option value="Kebakaran">Kebakaran</option>
@@ -214,7 +214,7 @@ export function SosFloatingButton({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
                     Catatan Singkat (Opsional)
                   </label>
                   <input
@@ -223,19 +223,19 @@ export function SosFloatingButton({
                     value={catatan}
                     onChange={(e) => setCatatan(e.target.value)}
                     placeholder="Contoh: Ada orang mencurigakan di pagar depan"
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                 </div>
 
                 {errorMsg && (
-                  <p className="text-sm text-red-700">{errorMsg}</p>
+                  <p className="text-sm text-red-700 dark:text-red-400">{errorMsg}</p>
                 )}
 
                 <div className="flex items-center justify-end gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                    className="px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                   >
                     Batal
                   </button>

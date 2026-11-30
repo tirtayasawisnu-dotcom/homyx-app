@@ -134,22 +134,22 @@ export function TabLangganan({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-slate-900">Langganan & Tagihan Perumahan Homyx</h2>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Khusus Pengurus RT/RW. Biaya dihitung otomatis dari jumlah <span className="font-semibold text-slate-700">No. KK unik</span> yang memiliki minimal 1 warga aktif di perumahan ini (bukan total akun individu).
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Langganan & Tagihan Perumahan Homyx</h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          Khusus Pengurus RT/RW. Biaya dihitung otomatis dari jumlah <span className="font-semibold text-slate-700 dark:text-slate-200">No. KK unik</span> yang memiliki minimal 1 warga aktif di perumahan ini (bukan total akun individu).
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <form onSubmit={handleSubmit} className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+        <form onSubmit={handleSubmit} className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
             <div>
-              <p className="text-xs text-slate-500">Status Paket Saat Ini</p>
-              <p className="text-base font-bold text-slate-900 uppercase">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Status Paket Saat Ini</p>
+              <p className="text-base font-bold text-slate-900 dark:text-slate-100 uppercase">
                 {perumahan.paket_langganan} · s.d. {formatDateId(perumahan.masa_aktif_hingga)}
               </p>
             </div>
-            <CreditCard className="w-5 h-5 text-emerald-700" />
+            <CreditCard className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -158,12 +158,12 @@ export function TabLangganan({
               onClick={() => setPaket('bulanan')}
               className={`p-4 rounded-xl border text-left cursor-pointer ${
                 paket === 'bulanan'
-                  ? 'border-emerald-700 bg-emerald-50/50'
-                  : 'border-slate-200 hover:bg-slate-50'
+                  ? 'border-emerald-700 dark:border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40'
+                  : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60'
               }`}
             >
-              <p className="text-xs text-slate-500">Paket Bulanan (30 Hari)</p>
-              <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Paket Bulanan (30 Hari)</p>
+              <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 {formatRupiah(billingConfig.harga_per_kk_bulanan)} / KK
               </p>
             </button>
@@ -172,58 +172,58 @@ export function TabLangganan({
               onClick={() => setPaket('tahunan')}
               className={`p-4 rounded-xl border text-left cursor-pointer ${
                 paket === 'tahunan'
-                  ? 'border-emerald-700 bg-emerald-50/50'
-                  : 'border-slate-200 hover:bg-slate-50'
+                  ? 'border-emerald-700 dark:border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40'
+                  : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60'
               }`}
             >
-              <p className="text-xs text-emerald-700 font-medium">Paket Tahunan (365 Hari)</p>
-              <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900">
+              <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Paket Tahunan (365 Hari)</p>
+              <p className="mt-1 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 {formatRupiah(billingConfig.harga_per_kk_tahunan)} / KK
               </p>
             </button>
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between">
-            <div className="text-sm text-slate-600 space-y-0.5">
+          <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 flex items-center justify-between gap-4">
+            <div className="text-sm text-slate-600 dark:text-slate-300 space-y-0.5">
               <div>
-                <span className="font-mono tabular-nums font-semibold text-slate-900">{calc.jumlahKk}</span> KK Aktif (No. KK Unik) ×{' '}
+                <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">{calc.jumlahKk}</span> KK Aktif (No. KK Unik) ×{' '}
                 <span className="font-mono tabular-nums">{formatRupiah(calc.tarifPerKk)}</span>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 1 No. KK dihitung 1 rumah tangga meskipun memiliki beberapa akun anggota keluarga aktif.
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-slate-500">Total Tagihan</p>
-              <p className="text-xl font-bold font-mono tabular-nums text-emerald-700">
+            <div className="text-right shrink-0">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Total Tagihan</p>
+              <p className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                 {formatRupiah(calc.totalTagihan)}
               </p>
             </div>
           </div>
 
           {/* Super Admin Payment Channels */}
-          <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm">
+          <div className="space-y-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-sm">
             {billingConfig.qris_image_url && (
               <div className="text-center space-y-1.5">
-                <p className="text-xs font-semibold text-slate-700">
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                   QRIS Resmi: {billingConfig.qris_nama_merchant || 'Homyx Perumahan'}
                 </p>
                 <img
                   src={billingConfig.qris_image_url}
                   alt="QRIS Admin Homyx"
                   referrerPolicy="no-referrer"
-                  className="mx-auto max-h-48 rounded-lg border border-slate-200 bg-white p-1"
+                  className="mx-auto max-h-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-white p-1"
                 />
               </div>
             )}
 
             {billingConfig.bank_norek && (
               <div>
-                <p className="text-xs text-slate-500">Transfer Bank Admin Homyx</p>
-                <p className="font-semibold text-slate-900">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Transfer Bank Admin Homyx</p>
+                <p className="font-semibold text-slate-900 dark:text-slate-100">
                   {billingConfig.bank_nama} · <span className="font-mono">{billingConfig.bank_norek}</span>
                 </p>
-                <p className="text-xs text-slate-600">a.n. {billingConfig.bank_atas_nama}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">a.n. {billingConfig.bank_atas_nama}</p>
               </div>
             )}
 
@@ -238,7 +238,7 @@ export function TabLangganan({
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg"
               >
                 <span>Bayar via Payment Link</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -247,7 +247,7 @@ export function TabLangganan({
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
               Unggah Bukti Transfer / QRIS (Cloudinary · guyubyuk/bukti_transfer)
             </label>
             <input
@@ -255,18 +255,18 @@ export function TabLangganan({
               accept="image/*"
               required={!proofFile}
               onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-              className="w-full text-sm text-slate-600"
+              className="w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100 hover:file:bg-slate-200 dark:hover:file:bg-slate-700"
             />
             {proofPreviewUrl && (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                     Pratinjau Bukti Transfer ({proofFile?.name})
                   </span>
                   <button
                     type="button"
                     onClick={() => setProofFile(null)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Hapus Foto</span>
@@ -275,13 +275,13 @@ export function TabLangganan({
                 <img
                   src={proofPreviewUrl}
                   alt="Pratinjau Bukti Langganan"
-                  className="max-h-44 mx-auto rounded-lg border border-slate-200 object-contain bg-white p-1"
+                  className="max-h-44 mx-auto rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white p-1"
                 />
               </div>
             )}
           </div>
 
-          {feedback && <p className="text-xs text-emerald-800 font-medium">{feedback}</p>}
+          {feedback && <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium">{feedback}</p>}
 
           <button
             type="submit"
@@ -294,29 +294,29 @@ export function TabLangganan({
         </form>
 
         {/* Payment History */}
-        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <h3 className="text-base font-semibold text-slate-900">Riwayat Pembayaran Langganan</h3>
+        <section className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Riwayat Pembayaran Langganan</h3>
           {history.length === 0 ? (
-            <p className="text-sm text-slate-500">Belum ada riwayat pembayaran langganan.</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Belum ada riwayat pembayaran langganan.</p>
           ) : (
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {history.map((h) => (
                 <div key={h.id} className="py-3 first:pt-0 text-sm space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold capitalize">Paket {h.paket_dipilih}</span>
-                    <span className="font-mono font-bold text-slate-900">
+                    <span className="font-semibold capitalize text-slate-900 dark:text-slate-100">Paket {h.paket_dipilih}</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
                       {formatRupiah(h.total_tagihan)}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {h.jumlah_kk_aktif} KK · {formatDateTimeId(h.created_at)} ·{' '}
                     <span
                       className={`font-semibold ${
                         h.status === 'lunas'
-                          ? 'text-emerald-700'
+                          ? 'text-emerald-700 dark:text-emerald-400'
                           : h.status === 'ditolak'
-                          ? 'text-red-700'
-                          : 'text-amber-700'
+                          ? 'text-red-700 dark:text-red-400'
+                          : 'text-amber-700 dark:text-amber-400'
                       }`}
                     >
                       {h.status === 'lunas'

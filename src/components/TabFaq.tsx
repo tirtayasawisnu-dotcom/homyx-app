@@ -216,24 +216,26 @@ export function TabFaq({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-emerald-700" />
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <HelpCircle className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
           <span>Pusat Bantuan & Panduan Penggunaan</span>
         </h2>
-        <p className="text-sm text-slate-500 mt-0.5">
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           Pilih panduan sesuai peran Anda di lingkungan (diperbarui sesuai fitur terbaru aplikasi).
         </p>
       </div>
 
-      <div className="inline-flex flex-wrap gap-1 p-1 bg-slate-200/70 rounded-lg">
+      <div className="inline-flex flex-wrap gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
         <button
           type="button"
           onClick={() => {
             setRoleTab('warga');
             setOpenId(null);
           }}
-          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-            roleTab === 'warga' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+            roleTab === 'warga'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           Panduan Warga
@@ -244,8 +246,10 @@ export function TabFaq({
             setRoleTab('satpam');
             setOpenId(null);
           }}
-          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-            roleTab === 'satpam' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+            roleTab === 'satpam'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           Panduan Satpam / Keamanan
@@ -256,8 +260,10 @@ export function TabFaq({
             setRoleTab('pengurus');
             setOpenId(null);
           }}
-          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-            roleTab === 'pengurus' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+            roleTab === 'pengurus'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           Panduan Pengurus RT/RW
@@ -268,17 +274,19 @@ export function TabFaq({
             setRoleTab('admin_guyub');
             setOpenId(null);
           }}
-          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-            roleTab === 'admin_guyub' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+            roleTab === 'admin_guyub'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           Panduan Admin Homyx
         </button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
         {filtered.length === 0 ? (
-          <p className="p-6 text-sm text-slate-500">Belum ada FAQ untuk peran ini.</p>
+          <p className="p-6 text-sm text-slate-500 dark:text-slate-400">Belum ada FAQ untuk peran ini.</p>
         ) : (
           filtered.map((item) => {
             const isOpen = openId === item.id;
@@ -287,11 +295,11 @@ export function TabFaq({
                 <button
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : item.id)}
-                  className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-slate-50 cursor-pointer"
+                  className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
                 >
                   <div>
-                    <p className="text-xs font-medium text-emerald-700">{item.kategori}</p>
-                    <p className="text-sm font-semibold text-slate-900 mt-0.5">{item.pertanyaan}</p>
+                    <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{item.kategori}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5">{item.pertanyaan}</p>
                   </div>
                   <ChevronDown
                     className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
@@ -300,7 +308,7 @@ export function TabFaq({
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-4 text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                  <div className="px-5 pb-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                     {item.jawaban}
                   </div>
                 )}
@@ -323,14 +331,14 @@ export function TabFaq({
       )}
 
       {/* Kartu Bantuan WhatsApp Dinamis */}
-      <section className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5 sm:p-6 space-y-4">
+      <section className="bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <MessageCircle className="w-5 h-5 text-emerald-700" />
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <MessageCircle className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
               <span>Masih Butuh Bantuan?</span>
             </h3>
-            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
               {isPengurus
                 ? 'Jika Anda mengalami kendala operasional lingkungan, import data warga, atau verifikasi langganan perumahan, hubungi langsung tim Customer Support Admin Pusat Homyx via WhatsApp.'
                 : 'Butuh bantuan terkait iuran, surat pengantar, atau akses akun? Hubungi Pengurus Lingkungan Anda atau Admin Pusat Aplikasi Homyx via WhatsApp.'}
@@ -356,7 +364,7 @@ export function TabFaq({
                 )}
               </a>
             ) : (
-              <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg">
+              <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
                 <Users className="w-4 h-4 text-slate-400 shrink-0" />
                 <span>
                   Nomor WhatsApp Pengurus Lingkungan belum diatur di menu Pengaturan / Data Warga.
@@ -382,7 +390,7 @@ export function TabFaq({
               </span>
             </a>
           ) : (
-            <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg">
+            <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
               <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
               <span>
                 Nomor WhatsApp Admin Pusat belum diatur oleh Super Admin di Konsol Super Admin.
@@ -393,7 +401,7 @@ export function TabFaq({
       </section>
 
       {/* Tautan Dokumen Legal Resmi */}
-      <footer className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+      <footer className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
         <span>Dokumen Legal Resmi Homyx · Berlaku untuk Warga, Pengurus &amp; Satpam</span>
         <div className="flex items-center gap-3">
           <a
@@ -407,11 +415,11 @@ export function TabFaq({
                 window.dispatchEvent(new PopStateEvent('popstate'));
               }
             }}
-            className="font-medium text-slate-700 hover:text-emerald-700 hover:underline whitespace-nowrap"
+            className="font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
           >
             Kebijakan Privasi
           </a>
-          <span aria-hidden="true" className="text-slate-300">·</span>
+          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
           <a
             href="/terms-of-service"
             onClick={(e) => {
@@ -423,9 +431,25 @@ export function TabFaq({
                 window.dispatchEvent(new PopStateEvent('popstate'));
               }
             }}
-            className="font-medium text-slate-700 hover:text-emerald-700 hover:underline whitespace-nowrap"
+            className="font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
           >
             Syarat &amp; Ketentuan
+          </a>
+          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+          <a
+            href="/hapus-akun"
+            onClick={(e) => {
+              e.preventDefault();
+              if (onNavigate) {
+                onNavigate('/hapus-akun');
+              } else {
+                window.history.pushState({}, '', '/hapus-akun');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }
+            }}
+            className="font-medium text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-400 hover:underline whitespace-nowrap"
+          >
+            Hapus Akun
           </a>
         </div>
       </footer>

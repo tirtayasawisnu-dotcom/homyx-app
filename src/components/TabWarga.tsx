@@ -1,11 +1,14 @@
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
+  ArrowUpDown,
   ArchiveRestore,
   CheckCircle2,
+  ChevronDown,
   Download,
   FileSpreadsheet,
+  Filter,
   Home,
   PhoneForwarded,
   Plus,
@@ -34,7 +37,7 @@ import type {
   WargaDirectoryUser,
   WargaPrivatePii,
 } from '../types/guyub';
-import { maskIdentifier, parseCsvLines } from '../utils/imageCompressor';
+import { exportToCsv, maskIdentifier, parseCsvLines } from '../utils/imageCompressor';
 
 interface TabWargaProps {
   perumahanId: string;
@@ -76,6 +79,34 @@ const ROLE_DISPLAY_LABELS: Record<Exclude<UserRole, 'super_admin'>, string> = {
   security: 'Satpam / Security (security)',
   warga: 'Warga Biasa (warga)',
 };
+
+export type WargaSortOption =
+  | 'rumah_asc'
+  | 'nama_asc'
+  | 'nama_desc'
+  | 'status_aktif_dulu'
+  | 'status_nonaktif_dulu';
+
+/**
+ * Mengekstrak nama/kode blok dari string nomor rumah (misal "A2/03" -> "A2", "Blok B-05" -> "B", "C12" -> "C")
+ */
+function extractBlokRumah(rawNoRumah: string): string {
+  const trimmed = rawNoRumah.trim();
+  if (!trimmed || trimmed === '-') return 'Tanpa Blok';
+  const withoutPrefix = trimmed.replace(/^blok\s+/i, '').trim();
+  if (/[/-]/.test(withoutPrefix)) {
+    const firstPart = withoutPrefix.split(/[/-]/)[0]?.trim() || '';
+    if (!firstPart) return 'Tanpa Blok';
+    return firstPart.length <= 4 ? firstPart.toUpperCase() : firstPart;
+  }
+  const spaceToken = withoutPrefix.split(/\s+/)[0]?.trim() || '';
+  const letterPrefix = spaceToken.match(/^[A-Za-z]+/)?.[0];
+  if (letterPrefix && /\d/.test(spaceToken)) {
+    return letterPrefix.toUpperCase();
+  }
+  const result = spaceToken || withoutPrefix;
+  return result.length <= 4 ? result.toUpperCase() : result;
+}
 
 /**
  * Normalisasi Otomatis Kolom Peran / Jabatan (Case-Insensitive & Trim Spasi)
@@ -364,10 +395,32 @@ export function TabWarga({
 
   const [subTab, setSubTab] = useState<'aktif' | 'alumni' | 'terhapus'>('aktif');
   const [search, setSearch] = useState('');
+  const [selectedBlok, setSelectedBlok] = useState<string>('ALL');
+  const [sortOption, setSortOption] = useState<WargaSortOption>('rumah_asc');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [addFormError, setAddFormError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!showExportMenu) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target as Node)) {
+        setShowExportMenu(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowExportMenu(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [showExportMenu]);
 
   // Add Warga Modal
   const [showAdd, setShowAdd] = useState(false);
@@ -529,18 +582,67 @@ export function TabWarga({
     [allMergedRows]
   );
 
+  const subTabRows = useMemo(() => {
+    return allMergedRows.filter((r) => {
+      if (subTab === 'terhapus') return r.is_deleted;
+      if (r.is_deleted) return false;
+      if (subTab === 'alumni') return r.status_hunian === 'alumni';
+      return r.status_hunian === 'aktif';
+    });
+  }, [allMergedRows, subTab]);
+
+  const availableBloks = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of subTabRows) {
+      const blok = extractBlokRumah(r.no_rumah);
+      counts.set(blok, (counts.get(blok) || 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .map(([blok, count]) => ({ blok, count }))
+      .sort((a, b) => {
+        if (a.blok === 'Tanpa Blok') return 1;
+        if (b.blok === 'Tanpa Blok') return -1;
+        return a.blok.localeCompare(b.blok, 'id', { numeric: true, sensitivity: 'base' });
+      });
+  }, [subTabRows]);
+
+  const activeBlokFilter = useMemo(() => {
+    if (selectedBlok === 'ALL') return 'ALL';
+    return availableBloks.some((b) => b.blok === selectedBlok) ? selectedBlok : 'ALL';
+  }, [selectedBlok, availableBloks]);
+
   const combinedRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return allMergedRows
-      .filter((r) => {
-        if (subTab === 'terhapus') return r.is_deleted;
-        if (r.is_deleted) return false;
-        if (subTab === 'alumni') return r.status_hunian === 'alumni';
-        return r.status_hunian === 'aktif';
-      })
+    return subTabRows
+      .filter((r) => activeBlokFilter === 'ALL' || extractBlokRumah(r.no_rumah) === activeBlokFilter)
       .filter((r) => !q || `${r.nama} ${r.no_rumah}`.toLowerCase().includes(q))
-      .sort((a, b) => a.no_rumah.localeCompare(b.no_rumah));
-  }, [allMergedRows, subTab, search]);
+      .sort((a, b) => {
+        const cmpRumah = () =>
+          a.no_rumah.localeCompare(b.no_rumah, 'id', { numeric: true, sensitivity: 'base' });
+        const cmpNama = () =>
+          a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' });
+
+        switch (sortOption) {
+          case 'nama_asc':
+            return cmpNama() || cmpRumah();
+          case 'nama_desc':
+            return -cmpNama() || cmpRumah();
+          case 'status_aktif_dulu': {
+            const rankA = a.status_akun === 'aktif' ? 0 : 1;
+            const rankB = b.status_akun === 'aktif' ? 0 : 1;
+            return rankA - rankB || cmpRumah() || cmpNama();
+          }
+          case 'status_nonaktif_dulu': {
+            const rankA = a.status_akun === 'menunggu_login' ? 0 : 1;
+            const rankB = b.status_akun === 'menunggu_login' ? 0 : 1;
+            return rankA - rankB || cmpRumah() || cmpNama();
+          }
+          case 'rumah_asc':
+          default:
+            return cmpRumah() || cmpNama();
+        }
+      });
+  }, [subTabRows, activeBlokFilter, search, sortOption]);
 
   const activeCandidates = useMemo(
     () =>
@@ -668,6 +770,132 @@ export function TabWarga({
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Template Data Warga');
     XLSX.writeFile(wb, 'Template_Import_Warga_Homyx.xlsx');
+  };
+
+  /**
+   * Ekspor daftar warga saat ini (mengikuti filter sub-tab & pencarian) ke Excel (.xlsx) atau CSV (.csv)
+   */
+  const handleExportWarga = (format: 'xlsx' | 'csv') => {
+    setShowExportMenu(false);
+    setErrorMsg(null);
+    setFeedback(null);
+
+    if (combinedRows.length === 0) {
+      setErrorMsg('Tidak ada data warga pada daftar saat ini untuk diekspor.');
+      return;
+    }
+
+    const roleLabelMap: Record<UserRole, string> = {
+      super_admin: 'Super Admin',
+      ketua_rt: 'Ketua RT',
+      sekretaris: 'Sekretaris',
+      bendahara: 'Bendahara',
+      pengurus: 'Pengurus',
+      satpam: 'Satpam',
+      security: 'Satpam',
+      warga: 'Warga',
+    };
+
+    const subTabMeta =
+      subTab === 'aktif'
+        ? { slug: 'Aktif', label: 'Penghuni Aktif' }
+        : subTab === 'alumni'
+        ? { slug: 'Alumni', label: 'Alumni (Pindah)' }
+        : { slug: 'Arsip_Terhapus', label: 'Arsip Terhapus' };
+
+    const headers = [
+      'No',
+      'Blok / No. Rumah',
+      'Nama Lengkap',
+      'Peran / Jabatan',
+      'No. KK',
+      'NIK',
+      'No. HP',
+      'Email',
+      'Status Hunian',
+      'Status Akun',
+    ];
+
+    const exportRows = combinedRows.map((row, idx) => {
+      const rawKk = (row.pii?.no_kk || row.inviteDoc?.no_kk || '').trim();
+      const rawNik = (row.pii?.nik || row.inviteDoc?.nik || '').trim();
+      const rawHp = (row.pii?.no_hp || row.inviteDoc?.no_hp || '').trim();
+      const rawEmail = (row.pii?.email || row.inviteDoc?.email || '').trim();
+
+      const kkValue = isPimpinan ? rawKk || '-' : maskIdentifier(rawKk);
+      const nikValue = isPimpinan ? rawNik || '-' : maskIdentifier(rawNik);
+      const statusHunianLabel = row.is_deleted
+        ? 'Arsip Terhapus'
+        : row.status_hunian === 'alumni'
+        ? 'Alumni (Pindah)'
+        : 'Aktif';
+      const statusAkunLabel = row.status_akun === 'aktif' ? 'Sudah Aktivasi' : 'Menunggu Login';
+
+      return [
+        idx + 1,
+        row.no_rumah || '-',
+        row.nama || '-',
+        roleLabelMap[row.role] || row.role,
+        kkValue,
+        nikValue,
+        rawHp || '-',
+        rawEmail || '-',
+        statusHunianLabel,
+        statusAkunLabel,
+      ];
+    });
+
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const safeTenant = perumahanId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const baseFilename = `Data_Warga_${safeTenant}_${subTabMeta.slug}_${dateTag}`;
+
+    if (format === 'xlsx') {
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...exportRows]);
+      // Paksa kolom No. KK (4), NIK (5), dan No. HP (6) bertipe Teks ('s' / '@') agar 16 digit & angka 0 depan aman
+      const textColIndices = [4, 5, 6];
+      for (let r = 1; r <= exportRows.length; r++) {
+        for (const c of textColIndices) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (ws[addr]) {
+            ws[addr].t = 's';
+            ws[addr].v = String(ws[addr].v ?? '');
+            ws[addr].z = '@';
+          }
+        }
+      }
+      ws['!cols'] = [
+        { wch: 6 },  // No
+        { wch: 18 }, // Blok / No. Rumah
+        { wch: 26 }, // Nama Lengkap
+        { wch: 16 }, // Peran / Jabatan
+        { wch: 20 }, // No. KK
+        { wch: 20 }, // NIK
+        { wch: 16 }, // No. HP
+        { wch: 26 }, // Email
+        { wch: 16 }, // Status Hunian
+        { wch: 16 }, // Status Akun
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data Warga');
+      XLSX.writeFile(wb, `${baseFilename}.xlsx`);
+    } else {
+      exportToCsv(`${baseFilename}.csv`, headers, exportRows);
+    }
+
+    setFeedback(
+      `Berhasil mengekspor ${exportRows.length} data warga (${subTabMeta.label}) ke file ${baseFilename}.${format}.`
+    );
+
+    if (auditActor) {
+      void recordAdminActivity(perumahanId, auditActor, {
+        kategori: 'Data Warga',
+        jenis_aktivitas: `Ekspor Data Warga (${format.toUpperCase()})`,
+        detail: `Mengunduh ${exportRows.length} data warga dari kategori ${subTabMeta.label}${
+          search.trim() ? ` dengan filter "${search.trim()}"` : ''
+        } ke file ${baseFilename}.${format}`,
+        target_info: `${exportRows.length} warga`,
+      }).catch(() => undefined);
+    }
   };
 
   /**
@@ -962,46 +1190,114 @@ export function TabWarga({
 
   // Security / Satpam Role: Directory Only (Nama & No. Rumah)
   if (isSecurity) {
-    const activeDirectory = wargaList
-      .filter((w) => !w.is_deleted && w.status_hunian === 'aktif')
+    const securityActiveBase = wargaList.filter(
+      (w) => !w.is_deleted && w.status_hunian === 'aktif'
+    );
+    const securityBlokCounts = new Map<string, number>();
+    for (const w of securityActiveBase) {
+      const blok = extractBlokRumah(w.no_rumah);
+      securityBlokCounts.set(blok, (securityBlokCounts.get(blok) || 0) + 1);
+    }
+    const securityBloks = Array.from(securityBlokCounts.entries())
+      .map(([blok, count]) => ({ blok, count }))
+      .sort((a, b) => {
+        if (a.blok === 'Tanpa Blok') return 1;
+        if (b.blok === 'Tanpa Blok') return -1;
+        return a.blok.localeCompare(b.blok, 'id', { numeric: true, sensitivity: 'base' });
+      });
+    const effectiveSecurityBlok =
+      selectedBlok !== 'ALL' && securityBloks.some((b) => b.blok === selectedBlok)
+        ? selectedBlok
+        : 'ALL';
+
+    const activeDirectory = securityActiveBase
+      .filter((w) => effectiveSecurityBlok === 'ALL' || extractBlokRumah(w.no_rumah) === effectiveSecurityBlok)
       .filter((w) => !search.trim() || `${w.nama} ${w.no_rumah}`.toLowerCase().includes(search.toLowerCase()))
-      .sort((a, b) => a.no_rumah.localeCompare(b.no_rumah));
+      .sort((a, b) => {
+        const cmpRumah = a.no_rumah.localeCompare(b.no_rumah, 'id', {
+          numeric: true,
+          sensitivity: 'base',
+        });
+        const cmpNama = a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' });
+        if (sortOption === 'nama_asc') return cmpNama || cmpRumah;
+        if (sortOption === 'nama_desc') return -cmpNama || cmpRumah;
+        return cmpRumah || cmpNama;
+      });
 
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">Direktori Penghuni (Pos Keamanan)</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Direktori Penghuni (Pos Keamanan)</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Daftar nama penghuni & nomor rumah untuk verifikasi tamu/kurir. Data kependudukan pribadi (NIK/KK) disembunyikan.
           </p>
         </div>
-        <div className="relative max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nomor rumah atau nama..."
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-          />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari nomor rumah atau nama..."
+              className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+            />
+          </div>
+          <div className="relative">
+            <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              aria-label="Filter Blok Rumah"
+              value={effectiveSecurityBlok}
+              onChange={(e) => setSelectedBlok(e.target.value)}
+              className="pl-8 pr-7 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              <option value="ALL">Semua Blok ({securityActiveBase.length})</option>
+              {securityBloks.map((item) => (
+                <option key={item.blok} value={item.blok}>
+                  {item.blok === 'Tanpa Blok' ? 'Tanpa Blok' : `Blok ${item.blok}`} ({item.count})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="relative">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              aria-label="Urutkan Daftar Penghuni"
+              value={sortOption === 'nama_asc' || sortOption === 'nama_desc' ? sortOption : 'rumah_asc'}
+              onChange={(e) => setSortOption(e.target.value as WargaSortOption)}
+              className="pl-8 pr-7 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              <option value="rumah_asc">Urut: Blok / No. Rumah</option>
+              <option value="nama_asc">Urut: Nama (A–Z)</option>
+              <option value="nama_desc">Urut: Nama (Z–A)</option>
+            </select>
+          </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400">
                 <th className="py-3 px-4 font-semibold">Nomor Rumah</th>
                 <th className="py-3 px-4 font-semibold">Nama Penghuni</th>
                 <th className="py-3 px-4 font-semibold">Keterangan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
-              {activeDirectory.map((w) => (
-                <tr key={w.uid}>
-                  <td className="py-3 px-4 font-mono font-semibold text-slate-900">{w.no_rumah}</td>
-                  <td className="py-3 px-4 text-slate-900">{w.nama}</td>
-                  <td className="py-3 px-4 text-xs text-slate-500 capitalize">{w.role.replace('_', ' ')}</td>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              {activeDirectory.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="py-8 text-center text-slate-500 dark:text-slate-400">
+                    Tidak ada penghuni yang sesuai dengan filter atau pencarian.
+                  </td>
                 </tr>
-              ))}
+              ) : (
+                activeDirectory.map((w) => (
+                  <tr key={w.uid} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-slate-100">{w.no_rumah}</td>
+                    <td className="py-3 px-4 text-slate-900 dark:text-slate-100">{w.nama}</td>
+                    <td className="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 capitalize">{w.role.replace('_', ' ')}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -1015,101 +1311,231 @@ export function TabWarga({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
             Data Warga, Import Excel/CSV, Migrasi & Arsip
           </h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             {isBendahara
               ? 'Tampilan Bendahara: NIK & No. KK disensor untuk privasi. Hubungi Ketua RT/Sekretaris untuk perubahan struktur warga.'
               : 'Kelola whitelist warga, import Excel (.xlsx/.xls) atau CSV, serah terima jabatan, ganti penghuni rumah, dan pemulihan arsip.'}
           </p>
         </div>
 
-        {isPimpinan && (
+        {(isPimpinan || isBendahara) && (
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCsv(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-              <span>Import Excel / CSV</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowAdd(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Tambah Warga</span>
-            </button>
+            <div className="relative" ref={exportMenuRef}>
+              <button
+                type="button"
+                disabled={combinedRows.length === 0}
+                onClick={() => setShowExportMenu((prev) => !prev)}
+                aria-expanded={showExportMenu}
+                aria-haspopup="menu"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span>Ekspor ke Excel/CSV</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              </button>
+
+              {showExportMenu && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-1.5 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1.5 z-30"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleExportWarga('xlsx')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/60 transition-colors cursor-pointer"
+                  >
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                      <span>Unduh Excel (.xlsx)</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 pl-5">
+                      Format rapi &amp; aman 16 digit KK/NIK
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleExportWarga('csv')}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer border-t border-slate-100 dark:border-slate-800"
+                  >
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                      <Download className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+                      <span>Unduh CSV (.csv)</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 pl-5">
+                      Teks standar UTF-8 terpisah koma
+                    </p>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {isPimpinan && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowCsv(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                  <span>Import Excel / CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAdd(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tambah Warga</span>
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
 
       {feedback && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm text-emerald-900 dark:text-emerald-100">
           {feedback}
         </div>
       )}
       {errorMsg && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-900">
+        <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-900 dark:text-red-100">
           {errorMsg}
         </div>
       )}
 
-      {/* Sub-tabs & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex p-1 bg-slate-200/70 rounded-lg self-start">
-          <button
-            type="button"
-            onClick={() => setSubTab('aktif')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-              subTab === 'aktif' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            Penghuni Aktif
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('alumni')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-              subTab === 'alumni' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            Alumni (Pindah)
-          </button>
-          {isPimpinan && (
+      {/* Sub-tabs, Block Filter, Sort & Search */}
+      <div className="space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="inline-flex p-1 bg-slate-200/70 dark:bg-slate-800/90 rounded-lg self-start">
             <button
               type="button"
-              onClick={() => setSubTab('terhapus')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                subTab === 'terhapus' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+              onClick={() => {
+                setSubTab('aktif');
+                setSelectedBlok('ALL');
+              }}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
+                subTab === 'aktif'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
-              Arsip Terhapus
+              Penghuni Aktif
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => {
+                setSubTab('alumni');
+                setSelectedBlok('ALL');
+              }}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
+                subTab === 'alumni'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              Alumni (Pindah)
+            </button>
+            {isPimpinan && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSubTab('terhapus');
+                  setSelectedBlok('ALL');
+                }}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
+                  subTab === 'terhapus'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                Arsip Terhapus
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[200px] sm:w-64 sm:flex-none">
+              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama atau nomor rumah..."
+                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              />
+            </div>
+
+            <div className="relative">
+              <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                aria-label="Filter Blok Rumah"
+                value={activeBlokFilter}
+                onChange={(e) => setSelectedBlok(e.target.value)}
+                className="pl-8 pr-7 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <option value="ALL">Semua Blok ({subTabRows.length})</option>
+                {availableBloks.map((item) => (
+                  <option key={item.blok} value={item.blok}>
+                    {item.blok === 'Tanpa Blok' ? 'Tanpa Blok' : `Blok ${item.blok}`} ({item.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="relative">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                aria-label="Urutkan Data Warga"
+                value={sortOption}
+                onChange={(e) => setSortOption(e.target.value as WargaSortOption)}
+                className="pl-8 pr-7 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <option value="rumah_asc">Urut: Blok / No. Rumah</option>
+                <option value="nama_asc">Urut: Nama (A–Z)</option>
+                <option value="nama_desc">Urut: Nama (Z–A)</option>
+                <option value="status_aktif_dulu">Urut: Status Aktif Dulu</option>
+                <option value="status_nonaktif_dulu">Urut: Status Tidak Aktif Dulu</option>
+              </select>
+            </div>
+          </div>
         </div>
 
-        <div className="relative sm:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama atau nomor rumah..."
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-          />
-        </div>
+        {(activeBlokFilter !== 'ALL' || search.trim() || sortOption !== 'rumah_asc') && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 px-1">
+            <span>
+              Menampilkan <strong className="text-slate-900 dark:text-slate-100 tabular-nums">{combinedRows.length}</strong> dari{' '}
+              <strong className="text-slate-900 dark:text-slate-100 tabular-nums">{subTabRows.length}</strong> warga
+              {activeBlokFilter !== 'ALL'
+                ? ` · ${activeBlokFilter === 'Tanpa Blok' ? 'Tanpa Blok' : `Blok ${activeBlokFilter}`}`
+                : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setSelectedBlok('ALL');
+                setSortOption('rumah_asc');
+              }}
+              className="font-medium text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline cursor-pointer"
+            >
+              Reset filter &amp; urutan
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Bulk Empty Archive Bar (Visible only on Arsip Terhapus tab) */}
       {isPimpinan && subTab === 'terhapus' && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-red-50/70 border border-red-200 rounded-xl px-4 py-3">
-          <div className="text-xs text-red-900">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-red-50/70 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3">
+          <div className="text-xs text-red-900 dark:text-red-100">
             <span className="font-semibold">Arsip Terhapus ({archivedRowsAll.length} warga)</span>
-            <span className="text-red-700 ml-1.5">
+            <span className="text-red-700 dark:text-red-300 ml-1.5">
               — Data terisolasi untuk perumahan ini dan masih bisa dipulihkan sebelum dihapus permanen.
             </span>
           </div>
@@ -1131,10 +1557,10 @@ export function TabWarga({
       )}
 
       {/* Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400">
               <th className="py-3 px-4 font-semibold">Rumah</th>
               <th className="py-3 px-4 font-semibold">Nama & Peran</th>
               <th className="py-3 px-4 font-semibold">No. KK / NIK</th>
@@ -1143,10 +1569,10 @@ export function TabWarga({
               {isPimpinan && <th className="py-3 px-4 font-semibold text-right">Kelola</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
             {combinedRows.length === 0 ? (
               <tr>
-                <td colSpan={isPimpinan ? 6 : 5} className="py-8 text-center text-slate-500">
+                <td colSpan={isPimpinan ? 6 : 5} className="py-8 text-center text-slate-500 dark:text-slate-400">
                   Tidak ada data warga di kategori ini.
                 </td>
               </tr>
@@ -1164,17 +1590,17 @@ export function TabWarga({
                     row.role === 'pengurus');
 
                 return (
-                  <tr key={row.key} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                  <tr key={row.key} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {row.no_rumah}
                     </td>
                     <td className="py-3 px-4">
-                      <p className="font-medium text-slate-900">{row.nama}</p>
-                      <p className="text-xs text-slate-500 capitalize">
+                      <p className="font-medium text-slate-900 dark:text-slate-100">{row.nama}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">
                         {row.role.replace('_', ' ')}
                       </p>
                     </td>
-                    <td className="py-3 px-4 font-mono text-xs text-slate-600">
+                    <td className="py-3 px-4 font-mono text-xs text-slate-600 dark:text-slate-300">
                       {isPimpinan ? (
                         <div>
                           <p>KK: {rawKk || '-'}</p>
@@ -1187,7 +1613,7 @@ export function TabWarga({
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-xs text-slate-600">
+                    <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">
                       <p className="font-mono">{rawHp || '-'}</p>
                       <p>{rawEmail || '-'}</p>
                     </td>
@@ -1195,8 +1621,8 @@ export function TabWarga({
                       <span
                         className={
                           row.status_akun === 'aktif'
-                            ? 'text-emerald-700 font-semibold'
-                            : 'text-amber-700'
+                            ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                            : 'text-amber-700 dark:text-amber-400'
                         }
                       >
                         {row.status_akun === 'aktif' ? 'Sudah Aktivasi' : 'Menunggu Login'}
@@ -1210,7 +1636,7 @@ export function TabWarga({
                               type="button"
                               disabled={isBusy}
                               onClick={() => void handleRestore(row.userDoc, row.inviteDoc)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-50 cursor-pointer"
                             >
                               <ArchiveRestore className="w-3.5 h-3.5" />
                               <span>Pulihkan 1-Klik</span>
@@ -1227,7 +1653,7 @@ export function TabWarga({
                                   inviteDoc: row.inviteDoc,
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/60 disabled:opacity-50 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Hapus Permanen</span>
@@ -1244,7 +1670,7 @@ export function TabWarga({
                                   setMigEmail(row.inviteDoc!.email || '');
                                 }}
                                 title="Migrasi No. HP / Email"
-                                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg cursor-pointer"
+                                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
                               >
                                 <PhoneForwarded className="w-4 h-4" />
                               </button>
@@ -1260,7 +1686,7 @@ export function TabWarga({
                                   })
                                 }
                                 title="Ganti Penghuni Rumah (Pindah)"
-                                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg cursor-pointer"
+                                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
                               >
                                 <Home className="w-4 h-4" />
                               </button>
@@ -1270,7 +1696,7 @@ export function TabWarga({
                                 type="button"
                                 onClick={() => setHandoverSource(row.userDoc!)}
                                 title="Serah Terima Jabatan"
-                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer"
+                                className="p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg cursor-pointer"
                               >
                                 <ArrowLeftRight className="w-4 h-4" />
                               </button>
@@ -1280,7 +1706,7 @@ export function TabWarga({
                               disabled={isBusy}
                               onClick={() => void handleSoftDelete(row.userDoc, row.inviteDoc)}
                               title="Arsipkan (Soft Delete)"
-                              className="p-1.5 text-slate-400 hover:text-red-700 rounded-lg cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-red-700 dark:hover:text-red-400 rounded-lg cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -1298,15 +1724,15 @@ export function TabWarga({
 
       {/* Add Resident Modal */}
       {showAdd && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
           <form
             onSubmit={handleAddWarga}
-            className="w-full max-w-lg bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8"
+            className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">Daftarkan Warga ke Whitelist</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Daftarkan Warga ke Whitelist</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Anggota keluarga satu rumah boleh menggunakan No. KK yang sama (No. HP & NIK wajib unik).
                 </p>
               </div>
@@ -1316,13 +1742,13 @@ export function TabWarga({
                   setShowAdd(false);
                   setAddFormError(null);
                 }}
-                className="p-1 text-slate-400 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             {addFormError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs font-medium text-red-700">
+              <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs font-medium text-red-700 dark:text-red-200">
                 {addFormError}
               </div>
             )}
@@ -1333,7 +1759,7 @@ export function TabWarga({
                 value={addNama}
                 onChange={(e) => setAddNama(e.target.value)}
                 placeholder="Nama Lengkap"
-                className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
@@ -1341,14 +1767,14 @@ export function TabWarga({
                 value={addRumah}
                 onChange={(e) => setAddRumah(e.target.value)}
                 placeholder="Blok / No. Rumah (misal: B1/04)"
-                className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
                 value={addKk}
                 onChange={(e) => setAddKk(e.target.value)}
                 placeholder="No. KK (16 digit)"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
@@ -1358,7 +1784,7 @@ export function TabWarga({
                   setAddFormError(null);
                 }}
                 placeholder="NIK (16 digit)"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="tel"
@@ -1368,26 +1794,26 @@ export function TabWarga({
                   setAddFormError(null);
                 }}
                 placeholder="No. HP (08xxx)"
-                className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="email"
                 value={addEmail}
                 onChange={(e) => setAddEmail(e.target.value)}
                 placeholder="Email Google (opsional)"
-                className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
                 value={addPin}
                 onChange={(e) => setAddPin(e.target.value)}
                 placeholder="PIN Awal (default 123456)"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <select
                 value={addRole}
                 onChange={(e) => setAddRole(e.target.value as Exclude<UserRole, 'super_admin'>)}
-                className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="warga">Warga Biasa</option>
                 <option value="satpam">Satpam</option>
@@ -1404,14 +1830,14 @@ export function TabWarga({
                   setShowAdd(false);
                   setAddFormError(null);
                 }}
-                className="px-4 py-2 text-sm text-slate-700 cursor-pointer"
+                className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isBusy}
-                className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
               >
                 {isBusy ? 'Menyimpan...' : 'Simpan Whitelist'}
               </button>
@@ -1423,28 +1849,28 @@ export function TabWarga({
       {/* Excel / CSV Import Modal */}
       {showCsv && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleImportExcelOrCsv}
-            className="w-full max-w-5xl bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8 max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-5xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8 max-h-[92vh] overflow-y-auto"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Import Massal Warga via Excel (.xlsx / .xls) atau CSV
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Otomatis terhubung ke <span className="font-mono font-semibold text-slate-700">perumahan_id: {perumahanId}</span> dengan konversi aman 16 digit KK/NIK & normalisasi jabatan otomatis.
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Otomatis terhubung ke <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">perumahan_id: {perumahanId}</span> dengan konversi aman 16 digit KK/NIK & normalisasi jabatan otomatis.
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleDownloadTemplateExcel}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Template Excel (.xlsx)</span>
@@ -1452,7 +1878,7 @@ export function TabWarga({
                 <button
                   type="button"
                   onClick={() => setShowCsv(false)}
-                  className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1461,13 +1887,13 @@ export function TabWarga({
 
             {/* File Upload Area */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div className="lg:col-span-5 flex flex-col justify-between p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl space-y-3">
+              <div className="lg:col-span-5 flex flex-col justify-between p-4 bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl space-y-3">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-800">
+                  <label className="block text-xs font-semibold text-slate-800 dark:text-slate-100">
                     1. Unggah File Microsoft Excel (.xlsx, .xls) atau .csv
                   </label>
-                  <p className="text-xs text-slate-500">
-                    Urutan 8 Kolom: <span className="font-mono text-slate-700">Nama Lengkap, Blok / No. Rumah, No. KK, NIK, No. HP, Email, PIN, Peran</span>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Urutan 8 Kolom: <span className="font-mono text-slate-700 dark:text-slate-300">Nama Lengkap, Blok / No. Rumah, No. KK, NIK, No. HP, Email, PIN, Peran</span>
                   </p>
                 </div>
 
@@ -1482,28 +1908,28 @@ export function TabWarga({
                   />
                   <label
                     htmlFor="excel-csv-upload-input"
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
                   >
                     <Upload className="w-4 h-4" />
                     <span>Pilih File Excel (.xlsx / .xls) atau CSV</span>
                   </label>
                   {importFileName && (
-                    <p className="mt-2 text-xs text-emerald-800 font-medium flex items-center gap-1.5">
+                    <p className="mt-2 text-xs text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                       <span>File dimuat: <strong>{importFileName}</strong></span>
                     </p>
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-slate-200/80 text-[11px] text-slate-600 space-y-1">
-                  <p className="font-semibold text-slate-700">Deteksi Otomatis Kolom Peran / Jabatan:</p>
-                  <ul className="grid grid-cols-1 gap-0.5 text-slate-500">
-                    <li>• <span className="font-mono">rt / ketua rt / pak rt</span> ➔ <strong className="text-slate-700">ketua_rt</strong></li>
-                    <li>• <span className="font-mono">sekretaris / sekretaris rt</span> ➔ <strong className="text-slate-700">sekretaris</strong></li>
-                    <li>• <span className="font-mono">bendahara / bendahara rt</span> ➔ <strong className="text-slate-700">bendahara</strong></li>
-                    <li>• <span className="font-mono">satpam / security / keamanan / hansip</span> ➔ <strong className="text-slate-700">satpam</strong></li>
-                    <li>• <span className="font-mono">pengurus / admin</span> ➔ <strong className="text-slate-700">pengurus</strong></li>
-                    <li>• <span className="font-mono">kosong / warga / lainnya</span> ➔ <strong className="text-slate-700">warga</strong></li>
+                <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+                  <p className="font-semibold text-slate-700 dark:text-slate-200">Deteksi Otomatis Kolom Peran / Jabatan:</p>
+                  <ul className="grid grid-cols-1 gap-0.5 text-slate-500 dark:text-slate-400">
+                    <li>• <span className="font-mono">rt / ketua rt / pak rt</span> ➔ <strong className="text-slate-700 dark:text-slate-200">ketua_rt</strong></li>
+                    <li>• <span className="font-mono">sekretaris / sekretaris rt</span> ➔ <strong className="text-slate-700 dark:text-slate-200">sekretaris</strong></li>
+                    <li>• <span className="font-mono">bendahara / bendahara rt</span> ➔ <strong className="text-slate-700 dark:text-slate-200">bendahara</strong></li>
+                    <li>• <span className="font-mono">satpam / security / keamanan / hansip</span> ➔ <strong className="text-slate-700 dark:text-slate-200">satpam</strong></li>
+                    <li>• <span className="font-mono">pengurus / admin</span> ➔ <strong className="text-slate-700 dark:text-slate-200">pengurus</strong></li>
+                    <li>• <span className="font-mono">kosong / warga / lainnya</span> ➔ <strong className="text-slate-700 dark:text-slate-200">warga</strong></li>
                   </ul>
                 </div>
               </div>
@@ -1511,10 +1937,10 @@ export function TabWarga({
               {/* Optional Manual CSV Text Editor */}
               <div className="lg:col-span-7 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-slate-800">
+                  <label className="block text-xs font-semibold text-slate-800 dark:text-slate-100">
                     2. Atau Tempel / Edit Teks CSV Secara Langsung
                   </label>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     PIN kosong otomatis diisi <span className="font-mono font-semibold">123456</span>
                   </span>
                 </div>
@@ -1523,7 +1949,7 @@ export function TabWarga({
                   value={csvText}
                   onChange={(e) => handleCsvTextChange(e.target.value)}
                   placeholder="Nama Lengkap,Blok / No. Rumah,No. KK,NIK,No. HP,Email,PIN,Peran"
-                  className="w-full p-3 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+                  className="w-full p-3 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
             </div>
@@ -1531,17 +1957,17 @@ export function TabWarga({
             {/* Tabel Pratinjau (Preview Table) */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-xs font-semibold text-slate-900">
+                <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                   Tabel Pratinjau Import & Hasil Normalisasi Peran ({validPreviewCount} baris siap disimpan)
                 </h4>
-                <span className="text-xs text-slate-500">
-                  Target Perumahan: <strong className="font-mono text-slate-800">{perumahanId}</strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Target Perumahan: <strong className="font-mono text-slate-800 dark:text-slate-200">{perumahanId}</strong>
                 </span>
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-64 overflow-y-auto">
+              <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-x-auto max-h-64 overflow-y-auto">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-600">
+                  <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
                     <tr>
                       <th className="py-2.5 px-3 font-semibold">#</th>
                       <th className="py-2.5 px-3 font-semibold">Nama Lengkap</th>
@@ -1554,10 +1980,10 @@ export function TabWarga({
                       <th className="py-2.5 px-3 font-semibold">Normalisasi Peran / Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 bg-white">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
                     {previewRows.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-6 text-center text-slate-400">
+                        <td colSpan={9} className="py-6 text-center text-slate-400 dark:text-slate-500">
                           Belum ada baris data untuk ditampilkan. Unggah file Excel (.xlsx/.xls) atau tempel data CSV di atas.
                         </td>
                       </tr>
@@ -1567,18 +1993,18 @@ export function TabWarga({
                           key={r.rowIndex}
                           className={
                             r.isDuplicate
-                              ? 'bg-amber-50/80 text-amber-950'
+                              ? 'bg-amber-50/80 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100'
                               : r.isValid
-                              ? 'hover:bg-slate-50'
-                              : 'bg-red-50/70 text-red-900'
+                              ? 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                              : 'bg-red-50/70 dark:bg-red-950/40 text-red-900 dark:text-red-100'
                           }
                         >
-                          <td className="py-2 px-3 font-mono text-slate-400">{r.rowIndex}</td>
-                          <td className="py-2 px-3 font-medium text-slate-900">
+                          <td className="py-2 px-3 font-mono text-slate-400 dark:text-slate-500">{r.rowIndex}</td>
+                          <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span>{r.nama || <span className="text-red-600 italic">Kosong</span>}</span>
+                              <span>{r.nama || <span className="text-red-600 dark:text-red-400 italic">Kosong</span>}</span>
                               {r.isDuplicate && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800">
                                   Duplikat (Dilewati)
                                 </span>
                               )}
@@ -1586,33 +2012,33 @@ export function TabWarga({
                             {!r.isValid && r.validationNote && (
                               <span
                                 className={`block text-[10px] font-normal ${
-                                  r.isDuplicate ? 'text-amber-800' : 'text-red-600'
+                                  r.isDuplicate ? 'text-amber-800 dark:text-amber-300' : 'text-red-600 dark:text-red-400'
                                 }`}
                               >
                                 {r.validationNote}
                               </span>
                             )}
                           </td>
-                          <td className="py-2 px-3 font-mono font-semibold text-slate-800">
+                          <td className="py-2 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">
                             {r.no_rumah}
                           </td>
-                          <td className="py-2 px-3 font-mono text-slate-700">{r.no_kk || '-'}</td>
-                          <td className="py-2 px-3 font-mono text-slate-700">{r.nik || '-'}</td>
-                          <td className="py-2 px-3 font-mono text-slate-800">{r.no_hp || '-'}</td>
-                          <td className="py-2 px-3 text-slate-600">{r.email || '-'}</td>
-                          <td className="py-2 px-3 font-mono text-slate-700">{r.pin_awal}</td>
+                          <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{r.no_kk || '-'}</td>
+                          <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{r.nik || '-'}</td>
+                          <td className="py-2 px-3 font-mono text-slate-800 dark:text-slate-200">{r.no_hp || '-'}</td>
+                          <td className="py-2 px-3 text-slate-600 dark:text-slate-300">{r.email || '-'}</td>
+                          <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{r.pin_awal}</td>
                           <td className="py-2 px-3 whitespace-nowrap">
                             {r.isDuplicate ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800">
                                 Duplikat (Dilewati)
                               </span>
                             ) : (
                               <>
-                                <span className="text-slate-400 font-mono">
+                                <span className="text-slate-400 dark:text-slate-500 font-mono">
                                   {r.raw_role ? `"${r.raw_role}"` : '(kosong)'}
                                 </span>{' '}
-                                <span className="text-slate-400">➔</span>{' '}
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                <span className="text-slate-400 dark:text-slate-500">➔</span>{' '}
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
                                   {ROLE_DISPLAY_LABELS[r.role] || r.role}
                                 </span>
                               </>
@@ -1626,9 +2052,9 @@ export function TabWarga({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-200">
-              <p className="text-xs text-slate-500">
-                Total baris terbaca: <strong>{previewRows.length}</strong> ({validPreviewCount} siap disimpan
+            <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Total baris terbaca: <strong className="text-slate-900 dark:text-slate-100">{previewRows.length}</strong> ({validPreviewCount} siap disimpan
                 {previewRows.some((r) => r.isDuplicate)
                   ? `, ${previewRows.filter((r) => r.isDuplicate).length} duplikat dilewati`
                   : ''}
@@ -1638,14 +2064,14 @@ export function TabWarga({
                 <button
                   type="button"
                   onClick={() => setShowCsv(false)}
-                  className="px-4 py-2 text-sm text-slate-700 cursor-pointer"
+                  className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isBusy || validPreviewCount === 0}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
                 >
                   {isBusy
                     ? 'Menyimpan ke Firestore...'
@@ -1659,43 +2085,43 @@ export function TabWarga({
 
       {/* Migrate Contact Modal */}
       {migrateTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <form
             onSubmit={handleMigrate}
-            className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
           >
-            <h3 className="text-base font-semibold text-slate-900">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Migrasi No. HP / Email — {migrateTarget.nama}
             </h3>
-            <p className="text-xs text-slate-600">
-              Riwayat pembayaran rumah <span className="font-semibold">{migrateTarget.no_rumah}</span> tetap tersimpan utuh.
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Riwayat pembayaran rumah <span className="font-semibold text-slate-900 dark:text-slate-100">{migrateTarget.no_rumah}</span> tetap tersimpan utuh.
             </p>
             <input
               type="tel"
               value={migHp}
               onChange={(e) => setMigHp(e.target.value)}
               placeholder="Nomor HP Baru (08xxx)"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="email"
               value={migEmail}
               onChange={(e) => setMigEmail(e.target.value)}
               placeholder="Email Google Baru (opsional)"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="text"
               value={migPin}
               onChange={(e) => setMigPin(e.target.value)}
               placeholder="PIN Baru (6 digit)"
-              className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+              className="w-full px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setMigrateTarget(null)} className="px-4 py-2 text-sm text-slate-700 cursor-pointer">
+              <button type="button" onClick={() => setMigrateTarget(null)} className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
                 Batal
               </button>
-              <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg cursor-pointer">
+              <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer">
                 Simpan Migrasi
               </button>
             </div>
@@ -1705,25 +2131,25 @@ export function TabWarga({
 
       {/* Serah Terima Jabatan Modal */}
       {handoverSource && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <form
             onSubmit={handleHandover}
-            className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
           >
             <div className="flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-emerald-700" />
-              <h3 className="text-base font-semibold text-slate-900">
+              <UserCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Serah Terima Jabatan ({handoverSource.role.replace('_', ' ')})
               </h3>
             </div>
-            <p className="text-sm text-slate-600">
-              Jabatan dari <span className="font-semibold">{handoverSource.nama}</span> akan dipindahkan ke warga terpilih, dan pengurus lama kembali menjadi Warga biasa.
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Jabatan dari <span className="font-semibold text-slate-900 dark:text-slate-100">{handoverSource.nama}</span> akan dipindahkan ke warga terpilih, dan pengurus lama kembali menjadi Warga biasa.
             </p>
             <select
               required
               value={handoverTargetUid}
               onChange={(e) => setHandoverTargetUid(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               <option value="">-- Pilih Warga Penerima Jabatan --</option>
               {activeCandidates.map((c) => (
@@ -1733,10 +2159,10 @@ export function TabWarga({
               ))}
             </select>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setHandoverSource(null)} className="px-4 py-2 text-sm text-slate-700 cursor-pointer">
+              <button type="button" onClick={() => setHandoverSource(null)} className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
                 Batal
               </button>
-              <button type="submit" disabled={isBusy || !handoverTargetUid} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg disabled:opacity-50 cursor-pointer">
+              <button type="submit" disabled={isBusy || !handoverTargetUid} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer">
                 Serah Terima Sekarang
               </button>
             </div>
@@ -1746,16 +2172,16 @@ export function TabWarga({
 
       {/* Ganti Penghuni Rumah Modal */}
       {swapTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
           <form
             onSubmit={handleSwapResident}
-            className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8"
+            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8"
           >
-            <h3 className="text-base font-semibold text-slate-900">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Ganti Penghuni Rumah {swapTarget.noRumah}
             </h3>
-            <p className="text-xs text-slate-600">
-              Penghuni lama akan diarsipkan sebagai <strong>Alumni</strong> (tetap dapat login melihat riwayat lamanya), dan penghuni baru aktif mulai bulan masuk.
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Penghuni lama akan diarsipkan sebagai <strong className="text-slate-900 dark:text-slate-100">Alumni</strong> (tetap dapat login melihat riwayat lamanya), dan penghuni baru aktif mulai bulan masuk.
             </p>
             <input
               type="text"
@@ -1763,7 +2189,7 @@ export function TabWarga({
               value={swapNama}
               onChange={(e) => setSwapNama(e.target.value)}
               placeholder="Nama Penghuni Baru"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <div className="grid grid-cols-2 gap-3">
               <input
@@ -1771,14 +2197,14 @@ export function TabWarga({
                 value={swapKk}
                 onChange={(e) => setSwapKk(e.target.value)}
                 placeholder="No. KK Baru"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
                 value={swapNik}
                 onChange={(e) => setSwapNik(e.target.value)}
                 placeholder="NIK Baru"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
             <input
@@ -1786,30 +2212,30 @@ export function TabWarga({
               value={swapHp}
               onChange={(e) => setSwapHp(e.target.value)}
               placeholder="No. HP Penghuni Baru"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="email"
               value={swapEmail}
               onChange={(e) => setSwapEmail(e.target.value)}
               placeholder="Email Google Penghuni Baru (opsional)"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Bulan Masuk</label>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Bulan Masuk</label>
               <input
                 type="month"
                 required
                 value={swapBulanMasuk}
                 onChange={(e) => setSwapBulanMasuk(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setSwapTarget(null)} className="px-4 py-2 text-sm text-slate-700 cursor-pointer">
+              <button type="button" onClick={() => setSwapTarget(null)} className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
                 Batal
               </button>
-              <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg cursor-pointer">
+              <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 cursor-pointer">
                 Arsipkan Lama & Daftarkan Baru
               </button>
             </div>
@@ -1820,23 +2246,23 @@ export function TabWarga({
       {/* Red Warning Permanent Delete Confirmation Modal */}
       {permDeleteModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white border-2 border-red-200 rounded-xl p-6 space-y-4 shadow-xl">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 rounded-xl p-6 space-y-4 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-red-900">
+                  <h3 className="text-base font-bold text-red-900 dark:text-red-200">
                     {permDeleteModal.mode === 'single'
                       ? 'Konfirmasi Hapus Permanen'
                       : 'Konfirmasi Kosongkan Semua Arsip'}
                   </h3>
-                  <p className="text-xs text-red-700 mt-0.5">
+                  <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
                     {permDeleteModal.mode === 'single'
                       ? `${permDeleteModal.targetName} (Rumah ${permDeleteModal.targetHouse})`
                       : `Seluruh ${permDeleteModal.count} data warga di Arsip Terhapus`}
@@ -1847,13 +2273,13 @@ export function TabWarga({
                 type="button"
                 disabled={isBusy}
                 onClick={() => setPermDeleteModal(null)}
-                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-3.5 bg-red-50 border border-red-300 rounded-lg text-sm font-medium text-red-900 leading-relaxed">
+            <div className="p-3.5 bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-800 rounded-lg text-sm font-medium text-red-900 dark:text-red-100 leading-relaxed">
               Tindakan ini tidak dapat dibatalkan. Data warga akan dihapus permanen dari database.
             </div>
 
@@ -1862,7 +2288,7 @@ export function TabWarga({
                 type="button"
                 disabled={isBusy}
                 onClick={() => setPermDeleteModal(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
               >
                 Batal
               </button>

@@ -992,33 +992,33 @@ export function TabSuperAdminCmsIuran({
   return (
     <div className="space-y-6">
       {/* Header & Pemilih Perumahan */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-2xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
               <Layers className="w-3.5 h-3.5" />
               <span>CMS / Manajemen Iuran Khusus Super Admin</span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
               Pusat Kendali Pos Tarif & Tagihan Iuran Seluruh Perumahan
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Kelola pengaturan pos iuran (rutin & sekali bayar), tambah/edit/hapus tagihan warga, verifikasi pembayaran, serta terbitkan tagihan massal anti-dobel lintas <code className="font-mono text-slate-800">perumahan_id</code>.
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              Kelola pengaturan pos iuran (rutin & sekali bayar), tambah/edit/hapus tagihan warga, verifikasi pembayaran, serta terbitkan tagihan massal anti-dobel lintas <code className="font-mono text-slate-800 dark:text-slate-200">perumahan_id</code>.
             </p>
           </div>
 
           {/* Dropdown Pemilih Perumahan & Filter Periode Utama */}
-          <div className="flex flex-wrap items-center gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div className="flex flex-wrap items-center gap-2.5 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
             <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <Building2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
               <div className="flex flex-col">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Pilih Perumahan (Tenant)
                 </span>
                 <select
                   value={selectedPerumahanId}
                   onChange={(e) => setSelectedPerumahanId(e.target.value)}
-                  className="text-xs sm:text-sm font-semibold text-slate-900 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 min-w-[220px]"
+                  className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 min-w-[220px]"
                 >
                   <option value="ALL">Semua Perumahan ({perumahanList.length} Terdaftar)</option>
                   {perumahanList.map((p) => (
@@ -1032,13 +1032,13 @@ export function TabSuperAdminCmsIuran({
 
             <div className="flex items-center gap-2">
               <div className="flex flex-col">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Periode Bulan
                 </span>
                 <select
                   value={filterBulan}
                   onChange={(e) => setFilterBulan(Number(e.target.value))}
-                  className="text-xs sm:text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"
+                  className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5"
                 >
                   <option value={0}>Semua Bulan</option>
                   {NAMA_BULAN_ID.map((m, idx) => (
@@ -1050,13 +1050,13 @@ export function TabSuperAdminCmsIuran({
               </div>
 
               <div className="flex flex-col">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Tahun
                 </span>
                 <select
                   value={filterTahun}
                   onChange={(e) => setFilterTahun(Number(e.target.value))}
-                  className="text-xs sm:text-sm font-mono font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"
+                  className="text-xs sm:text-sm font-mono font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5"
                 >
                   {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                     <option key={yr} value={yr}>
@@ -1071,15 +1071,15 @@ export function TabSuperAdminCmsIuran({
 
         {/* Feedback & Error Banner */}
         {feedback && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-900 flex items-center justify-between gap-3">
+          <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{feedback}</span>
             </div>
             <button
               type="button"
               onClick={() => setFeedback(null)}
-              className="text-xs font-semibold text-emerald-800 hover:underline cursor-pointer shrink-0"
+              className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer shrink-0"
             >
               Tutup
             </button>
@@ -1087,15 +1087,15 @@ export function TabSuperAdminCmsIuran({
         )}
 
         {errorMsg && (
-          <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs sm:text-sm text-red-900 flex items-center justify-between gap-3">
+          <div className="p-3.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-xl text-xs sm:text-sm text-red-900 dark:text-red-200 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
             <button
               type="button"
               onClick={() => setErrorMsg(null)}
-              className="text-xs font-semibold text-red-800 hover:underline cursor-pointer shrink-0"
+              className="text-xs font-semibold text-red-800 dark:text-red-300 hover:underline cursor-pointer shrink-0"
             >
               Tutup
             </button>
@@ -1104,28 +1104,28 @@ export function TabSuperAdminCmsIuran({
 
         {/* 1. Ringkasan 4 Kartu Statistik di Bagian Atas */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-start justify-between">
+          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4 flex items-start justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-medium text-slate-500">Total Tagihan Terbit</p>
-              <p className="text-xl font-bold font-mono text-slate-900">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Tagihan Terbit</p>
+              <p className="text-xl font-bold font-mono text-slate-900 dark:text-slate-100">
                 {summaryStats.totalTerbitCount} Tagihan
               </p>
-              <p className="text-xs font-mono text-slate-600">
+              <p className="text-xs font-mono text-slate-600 dark:text-slate-300">
                 Senilai {formatRupiah(summaryStats.totalTerbitRp)}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-700 text-white flex items-center justify-center shrink-0">
               <Wallet className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 flex items-start justify-between">
+          <div className="bg-emerald-50/60 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 flex items-start justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-medium text-emerald-800">Total Lunas (Rp)</p>
-              <p className="text-xl font-bold font-mono text-emerald-700">
+              <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">Total Lunas (Rp)</p>
+              <p className="text-xl font-bold font-mono text-emerald-700 dark:text-emerald-300">
                 {formatRupiah(summaryStats.totalLunasRp)}
               </p>
-              <p className="text-xs text-emerald-700">
+              <p className="text-xs text-emerald-700 dark:text-emerald-400">
                 {summaryStats.totalLunasCount} tagihan berstatus Lunas
               </p>
             </div>
@@ -1134,13 +1134,13 @@ export function TabSuperAdminCmsIuran({
             </div>
           </div>
 
-          <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 flex items-start justify-between">
+          <div className="bg-amber-50/60 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-start justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-medium text-amber-800">Menunggu Verifikasi</p>
-              <p className="text-xl font-bold font-mono text-amber-700">
+              <p className="text-xs font-medium text-amber-800 dark:text-amber-300">Menunggu Verifikasi</p>
+              <p className="text-xl font-bold font-mono text-amber-700 dark:text-amber-300">
                 {summaryStats.menungguCount} Tagihan
               </p>
-              <p className="text-xs font-mono text-amber-800">
+              <p className="text-xs font-mono text-amber-800 dark:text-amber-400">
                 Senilai {formatRupiah(summaryStats.menungguRp)}
               </p>
             </div>
@@ -1149,13 +1149,13 @@ export function TabSuperAdminCmsIuran({
             </div>
           </div>
 
-          <div className="bg-red-50/60 border border-red-200 rounded-xl p-4 flex items-start justify-between">
+          <div className="bg-red-50/60 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl p-4 flex items-start justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-medium text-red-800">Total Tunggakan (Rp)</p>
-              <p className="text-xl font-bold font-mono text-red-700">
+              <p className="text-xs font-medium text-red-800 dark:text-red-300">Total Tunggakan (Rp)</p>
+              <p className="text-xl font-bold font-mono text-red-700 dark:text-red-300">
                 {formatRupiah(summaryStats.tunggakanRp)}
               </p>
-              <p className="text-xs text-red-700">
+              <p className="text-xs text-red-700 dark:text-red-400">
                 {summaryStats.tunggakanCount} tagihan Belum Bayar
               </p>
             </div>
@@ -1168,8 +1168,8 @@ export function TabSuperAdminCmsIuran({
 
       {/* 2. Pengelola Master Pos & Tarif Iuran Perumahan (CRUD Setting Iuran) */}
       {selectedPerumahan ? (
-        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-          <div className="px-5 py-4 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
+          <div className="px-5 py-4 bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <CreditCard className="w-4 h-4 text-emerald-400" />
@@ -1194,18 +1194,18 @@ export function TabSuperAdminCmsIuran({
           <div className="p-5 grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Kolom Kiri: CRUD Pos Iuran Rutin Bulanan */}
             <form onSubmit={handleSaveAllPosRutinChanges} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     A. Pos Iuran Rutin Bulanan
                   </h4>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Tersimpan pada dokumen <code className="font-mono">perumahan/{selectedPerumahan.id}</code>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                  <label className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     <span>Jatuh Tempo Tgl:</span>
                     <input
                       type="number"
@@ -1213,7 +1213,7 @@ export function TabSuperAdminCmsIuran({
                       max={28}
                       value={jatuhTempoDraft}
                       onChange={(e) => setJatuhTempoDraft(Number(e.target.value))}
-                      className="w-14 px-2 py-1 text-xs font-mono font-bold border border-slate-300 rounded-lg text-center"
+                      className="w-14 px-2 py-1 text-xs font-mono font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg text-center"
                     />
                   </label>
                 </div>
@@ -1222,7 +1222,7 @@ export function TabSuperAdminCmsIuran({
               {/* Daftar Pos Iuran Rutin yang dapat diedit/dihapus */}
               <div className="space-y-2.5">
                 {posRutinDraft.length === 0 ? (
-                  <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center text-xs text-slate-500">
+                  <div className="p-4 bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl text-center text-xs text-slate-500 dark:text-slate-400">
                     Belum ada pos iuran rutin pada perumahan ini. Tambahkan pos baru di bawah.
                   </div>
                 ) : (
@@ -1231,11 +1231,11 @@ export function TabSuperAdminCmsIuran({
                     return (
                       <div
                         key={pos.id}
-                        className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2"
+                        className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                           <div className="flex-1">
-                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
+                            <label className="block text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-0.5">
                               Nama Pos Rutin #{idx + 1}
                             </label>
                             <input
@@ -1249,13 +1249,13 @@ export function TabSuperAdminCmsIuran({
                                   )
                                 );
                               }}
-                              className="w-full px-2.5 py-1.5 text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-lg"
+                              className="w-full px-2.5 py-1.5 text-xs sm:text-sm font-semibold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                               placeholder="Contoh: Iuran Warga / Keamanan"
                             />
                           </div>
 
                           <div className="sm:w-40">
-                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-0.5">
+                            <label className="block text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-0.5">
                               Nominal (Rp)
                             </label>
                             <input
@@ -1270,7 +1270,7 @@ export function TabSuperAdminCmsIuran({
                                   )
                                 );
                               }}
-                              className="w-full px-2.5 py-1.5 text-xs sm:text-sm font-mono font-bold bg-white border border-slate-300 rounded-lg"
+                              className="w-full px-2.5 py-1.5 text-xs sm:text-sm font-mono font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
                             />
                           </div>
 
@@ -1285,7 +1285,7 @@ export function TabSuperAdminCmsIuran({
                                 );
                               }}
                               title="Reset nominal pos ini ke Rp 0"
-                              className="px-2 py-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg cursor-pointer"
+                              className="px-2 py-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 rounded-lg cursor-pointer"
                             >
                               Set 0
                             </button>
@@ -1294,7 +1294,7 @@ export function TabSuperAdminCmsIuran({
                               disabled={isSavingPosRutin}
                               onClick={() => void handleDeletePosRutin(pos.id)}
                               title="Hapus Pos Iuran Rutin"
-                              className="p-1.5 text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+                              className="p-1.5 text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-800 rounded-lg cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -1302,7 +1302,7 @@ export function TabSuperAdminCmsIuran({
                         </div>
 
                         {isNewlyAdded && pos.nominal > 0 && (
-                          <div className="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 text-[11px] text-emerald-900">
+                          <div className="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 dark:border-slate-700 text-[11px] text-emerald-900 dark:text-emerald-300">
                             <span>
                               Pos baru berlaku otomatis bulan depan. Ingin menagih di bulan ini juga?
                             </span>
@@ -1328,8 +1328,8 @@ export function TabSuperAdminCmsIuran({
               </div>
 
               {/* Form Tambah Pos Rutin Baru */}
-              <div className="p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2.5">
-                <p className="text-xs font-bold text-emerald-950">
+              <div className="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-2.5">
+                <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                   + Tambah Pos Iuran Rutin Baru
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -1338,7 +1338,7 @@ export function TabSuperAdminCmsIuran({
                     value={newPosRutinNama}
                     onChange={(e) => setNewPosRutinNama(e.target.value)}
                     placeholder="Nama pos (mis: Iuran Kebersihan)"
-                    className="sm:col-span-6 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                    className="sm:col-span-6 px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                   />
                   <input
                     type="number"
@@ -1346,7 +1346,7 @@ export function TabSuperAdminCmsIuran({
                     value={newPosRutinNominal}
                     onChange={(e) => setNewPosRutinNominal(e.target.value)}
                     placeholder="Nominal (Rp)"
-                    className="sm:col-span-4 px-3 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                    className="sm:col-span-4 px-3 py-1.5 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                   />
                   <button
                     type="button"
@@ -1366,7 +1366,7 @@ export function TabSuperAdminCmsIuran({
                   type="button"
                   disabled={isSavingPosRutin || posRutinDraft.length === 0}
                   onClick={() => void handleResetAllPosRutinToZero()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 rounded-xl cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset Semua Tarif ke Rp 0</span>
@@ -1375,7 +1375,7 @@ export function TabSuperAdminCmsIuran({
                 <button
                   type="submit"
                   disabled={isSavingPosRutin}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-xl cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 disabled:opacity-50 rounded-xl cursor-pointer"
                 >
                   {isSavingPosRutin ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1389,46 +1389,46 @@ export function TabSuperAdminCmsIuran({
 
             {/* Kolom Kanan: CRUD Pos Tagihan Sekali Bayar (Insidental / THR / Renovasi) */}
             <div className="space-y-4">
-              <div className="border-b border-slate-200 pb-2.5">
-                <h4 className="text-sm font-bold text-slate-900">
+              <div className="border-b border-slate-200 dark:border-slate-800 pb-2.5">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   B. Pos Tagihan Sekali Bayar (Insidental / THR / Renovasi)
                 </h4>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Tersimpan pada subkoleksi <code className="font-mono">perumahan/{selectedPerumahan.id}/iuran_sekali_bayar</code>
                 </p>
               </div>
 
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                 {onceOffList.length === 0 ? (
-                  <div className="p-4 bg-slate-50 border border-dashed border-slate-300 rounded-xl text-center text-xs text-slate-500">
+                  <div className="p-4 bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl text-center text-xs text-slate-500 dark:text-slate-400">
                     Belum ada pos tagihan sekali bayar untuk perumahan ini.
                   </div>
                 ) : (
                   onceOffList.map((item) => (
                     <div
                       key={item.id}
-                      className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3"
+                      className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between gap-3"
                     >
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs sm:text-sm font-bold text-slate-900">
+                          <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
                             {item.judul}
                           </span>
                           <span
                             className={`px-2 py-0.5 text-[10px] font-semibold rounded ${
                               item.aktif
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-slate-200 text-slate-600'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             {item.aktif ? 'Aktif' : 'Nonaktif'}
                           </span>
                         </div>
-                        <p className="text-xs font-mono font-bold text-emerald-700">
+                        <p className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
                           {formatRupiah(item.nominal)}
                         </p>
                         {item.keterangan && (
-                          <p className="text-[11px] text-slate-500">{item.keterangan}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.keterangan}</p>
                         )}
                       </div>
 
@@ -1436,7 +1436,7 @@ export function TabSuperAdminCmsIuran({
                         <button
                           type="button"
                           onClick={() => openEditOnceOffModal(item)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit</span>
@@ -1445,7 +1445,7 @@ export function TabSuperAdminCmsIuran({
                           type="button"
                           disabled={isSavingOnceOff}
                           onClick={() => void handleDeleteOnceOff(item)}
-                          className="p-1.5 text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+                          className="p-1.5 text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-800 rounded-lg cursor-pointer"
                           title="Hapus Pos Sekali Bayar"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1459,9 +1459,9 @@ export function TabSuperAdminCmsIuran({
               {/* Form Tambah Pos Sekali Bayar Baru */}
               <form
                 onSubmit={handleAddOnceOffPos}
-                className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-xl space-y-2.5"
+                className="p-3.5 bg-blue-50/50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl space-y-2.5"
               >
-                <p className="text-xs font-bold text-blue-950">
+                <p className="text-xs font-bold text-blue-950 dark:text-blue-200">
                   + Tambah Pos Iuran Sekali Bayar Baru
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1470,7 +1470,7 @@ export function TabSuperAdminCmsIuran({
                     value={newOnceJudul}
                     onChange={(e) => setNewOnceJudul(e.target.value)}
                     placeholder="Judul pos (mis: Iuran THR Satpam)"
-                    className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                    className="px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                   />
                   <input
                     type="number"
@@ -1478,7 +1478,7 @@ export function TabSuperAdminCmsIuran({
                     value={newOnceNominal}
                     onChange={(e) => setNewOnceNominal(e.target.value)}
                     placeholder="Nominal (Rp)"
-                    className="px-3 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                    className="px-3 py-1.5 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                   />
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -1487,7 +1487,7 @@ export function TabSuperAdminCmsIuran({
                     value={newOnceKeterangan}
                     onChange={(e) => setNewOnceKeterangan(e.target.value)}
                     placeholder="Keterangan opsional..."
-                    className="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                    className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                   />
                   <button
                     type="submit"
@@ -1503,12 +1503,12 @@ export function TabSuperAdminCmsIuran({
           </div>
         </section>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Pengaturan Pos & Tarif Iuran Lingkungan (CRUD Setting Iuran)
             </h3>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Pilih salah satu perumahan di bawah atau melalui dropdown di atas untuk menambah, mengedit nominal/nama pos, mereset ke Rp 0, atau menghapus pos iuran:
             </p>
           </div>
@@ -1518,11 +1518,11 @@ export function TabSuperAdminCmsIuran({
                 key={p.id}
                 type="button"
                 onClick={() => setSelectedPerumahanId(p.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300 text-slate-800 border border-slate-300 rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-800 dark:hover:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer"
               >
-                <Building2 className="w-3.5 h-3.5 text-emerald-700" />
+                <Building2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 <span>{p.nama_perumahan}</span>
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                   ({formatRupiah(p.total_iuran_rutin || 0)})
                 </span>
               </button>
@@ -1532,14 +1532,14 @@ export function TabSuperAdminCmsIuran({
       )}
 
       {/* 3. Manajemen Tagihan Iuran Warga (Tabel Lengkap + Tambah, Edit, Hapus, Verifikasi & Generate Massal) */}
-      <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-        <div className="p-5 border-b border-slate-200 space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
+        <div className="p-5 border-b border-slate-200 dark:border-slate-800 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Daftar & Manajemen Tagihan Iuran Warga ({filteredTagihanRows.length} Tagihan)
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Format ID Anti-Dobel Level Rumah Tangga: <code className="font-mono">{`\${perumahan_id}_\${no_kk}_\${periode_bulan}`}</code>
               </p>
             </div>
@@ -1549,18 +1549,18 @@ export function TabSuperAdminCmsIuran({
               <button
                 type="button"
                 onClick={openCreateSingleModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800 rounded-xl cursor-pointer"
               >
-                <FilePlus2 className="w-4 h-4 text-emerald-700" />
+                <FilePlus2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>+ Buat Tagihan</span>
               </button>
 
               <button
                 type="button"
                 onClick={openMassalModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-xl cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <Sparkles className="w-4 h-4 text-emerald-400 dark:text-emerald-200" />
                 <span>Generate Tagihan Massal 1 Bulan</span>
               </button>
             </div>
@@ -1569,7 +1569,7 @@ export function TabSuperAdminCmsIuran({
           {/* Baris Filter Status Pembayaran & Pencarian Warga / Blok / No. KK */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 text-slate-400 mr-1" />
+              <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 mr-1" />
               {(
                 [
                   ['semua', 'Semua Status'],
@@ -1584,8 +1584,8 @@ export function TabSuperAdminCmsIuran({
                   onClick={() => setFilterStatus(st)}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
                     filterStatus === st
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-slate-900 dark:bg-emerald-700 text-white border-slate-900 dark:border-emerald-700'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   {label}
@@ -1594,13 +1594,13 @@ export function TabSuperAdminCmsIuran({
             </div>
 
             <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari Nama Warga / Blok Rumah / No. KK..."
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl"
+                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl"
               />
             </div>
           </div>
@@ -1610,7 +1610,7 @@ export function TabSuperAdminCmsIuran({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+              <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
                 <th className="py-3 px-4 font-semibold">Perumahan & ID Dokumen</th>
                 <th className="py-3 px-4 font-semibold">Warga / Blok Rumah / No. KK</th>
                 <th className="py-3 px-4 font-semibold">Periode & Catatan</th>
@@ -1620,16 +1620,16 @@ export function TabSuperAdminCmsIuran({
                 <th className="py-3 px-4 font-semibold text-right">Kelola Tagihan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {isLoadingTagihan ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-xs text-slate-500">
+                  <td colSpan={7} className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
                     Memuat data tagihan iuran seluruh perumahan...
                   </td>
                 </tr>
               ) : filteredTagihanRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-xs text-slate-500">
+                  <td colSpan={7} className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
                     Tidak ada dokumen tagihan iuran yang sesuai dengan filter perumahan, periode, atau pencarian saat ini.
                   </td>
                 </tr>
@@ -1640,16 +1640,16 @@ export function TabSuperAdminCmsIuran({
                   const rincianList = Array.isArray(t.rincian_pos) ? t.rincian_pos : [];
 
                   return (
-                    <tr key={t.id} className="hover:bg-slate-50/80">
+                    <tr key={t.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
                       <td className="py-3 px-4 align-top">
                         <div className="space-y-0.5">
-                          <p className="font-bold text-slate-900 text-xs">
+                          <p className="font-bold text-slate-900 dark:text-slate-100 text-xs">
                             {perumahanInfo?.nama_perumahan || t.perumahan_id}
                           </p>
-                          <p className="font-mono text-[11px] text-emerald-700">
+                          <p className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
                             {t.perumahan_id}
                           </p>
-                          <p className="font-mono text-[10px] text-slate-400 break-all max-w-[200px]">
+                          <p className="font-mono text-[10px] text-slate-400 dark:text-slate-500 break-all max-w-[200px]">
                             ID: {t.id}
                           </p>
                         </div>
@@ -1657,14 +1657,14 @@ export function TabSuperAdminCmsIuran({
 
                       <td className="py-3 px-4 align-top">
                         <div className="space-y-0.5">
-                          <p className="font-bold text-slate-900">{t.nama_warga}</p>
-                          <p className="text-xs text-slate-600">
+                          <p className="font-bold text-slate-900 dark:text-slate-100">{t.nama_warga}</p>
+                          <p className="text-xs text-slate-600 dark:text-slate-300">
                             Blok/Rumah:{' '}
-                            <span className="font-mono font-semibold text-slate-900">
+                            <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                               {t.no_rumah}
                             </span>
                           </p>
-                          <p className="text-[11px] font-mono text-slate-500">
+                          <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                             No. KK: {t.no_kk || t.warga_id || '-'}
                           </p>
                         </div>
@@ -1672,16 +1672,16 @@ export function TabSuperAdminCmsIuran({
 
                       <td className="py-3 px-4 align-top">
                         <div className="space-y-1">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-xs font-semibold text-slate-800">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-slate-800 dark:text-slate-200">
                             {NAMA_BULAN_ID[(t.bulan || 1) - 1] || t.periode_bulan} {t.tahun}
                           </span>
                           {t.is_susulan && (
-                            <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-purple-50 border border-purple-200 text-[10px] font-semibold text-purple-800">
+                            <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 text-[10px] font-semibold text-purple-800 dark:text-purple-300">
                               Susulan
                             </span>
                           )}
                           {t.keterangan && (
-                            <p className="text-[11px] text-slate-500 max-w-[200px]">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-[200px]">
                               {t.keterangan}
                             </p>
                           )}
@@ -1694,40 +1694,40 @@ export function TabSuperAdminCmsIuran({
                             {rincianList.map((rp, i) => (
                               <div
                                 key={`${t.id}_pos_${i}`}
-                                className="flex items-center justify-between gap-2 text-[11px] bg-slate-50 border border-slate-200/80 rounded px-2 py-0.5"
+                                className="flex items-center justify-between gap-2 text-[11px] bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded px-2 py-0.5"
                               >
-                                <span className="text-slate-700">{rp.nama}</span>
-                                <span className="font-mono font-semibold text-slate-900">
+                                <span className="text-slate-700 dark:text-slate-300">{rp.nama}</span>
+                                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                                   {formatRupiah(rp.nominal)}
                                 </span>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <span className="text-[11px] text-slate-400 italic">
+                          <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">
                             Gabungan ({formatRupiah(effectiveNom)})
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 align-top text-right font-mono font-bold text-slate-900">
+                      <td className="py-3 px-4 align-top text-right font-mono font-bold text-slate-900 dark:text-slate-100">
                         {formatRupiah(effectiveNom)}
                       </td>
 
                       <td className="py-3 px-4 align-top">
                         <div className="space-y-1.5">
                           {t.status === 'lunas' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Lunas</span>
                             </span>
                           ) : t.status === 'menunggu_verifikasi' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                               <Clock className="w-3.5 h-3.5" />
                               <span>Menunggu Verifikasi</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
                               <span>Belum Bayar</span>
                             </span>
                           )}
@@ -1738,7 +1738,7 @@ export function TabSuperAdminCmsIuran({
                                 href={t.bukti_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 dark:text-blue-400 hover:underline"
                               >
                                 <span>Lihat Bukti Transfer</span>
                                 <ExternalLink className="w-3 h-3" />
@@ -1770,7 +1770,7 @@ export function TabSuperAdminCmsIuran({
                           <button
                             type="button"
                             onClick={() => openEditTagihanModal(t)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>Edit</span>
@@ -1779,7 +1779,7 @@ export function TabSuperAdminCmsIuran({
                           <button
                             type="button"
                             onClick={() => setDeletingTagihan(t)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-800 rounded-lg cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Hapus</span>
@@ -1799,9 +1799,9 @@ export function TabSuperAdminCmsIuran({
           MODAL 1: TAMBAH TAGIHAN MANUAL (+ BUAT TAGIHAN)
          ======================================================================== */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-4 bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FilePlus2 className="w-5 h-5 text-emerald-400" />
                 <h3 className="text-base font-bold">Tambah Tagihan Manual (+ Buat Tagihan)</h3>
@@ -1817,19 +1817,19 @@ export function TabSuperAdminCmsIuran({
 
             <form onSubmit={handleSubmitCreateSingle} className="p-5 space-y-4">
               {createModalError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800">
+                <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-800 dark:text-red-200">
                   {createModalError}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Pilih Perumahan (perumahan_id)
                 </label>
                 <select
                   value={createPerumahanId}
                   onChange={(e) => handleCreatePerumahanChange(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl font-semibold"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl font-semibold"
                 >
                   {perumahanList.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1840,18 +1840,18 @@ export function TabSuperAdminCmsIuran({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Pilih Kepala Keluarga (No. KK / Rumah)
                 </label>
                 {createModalHouseholds.length === 0 ? (
-                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                  <p className="text-xs text-amber-700 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
                     Belum ada warga aktif pada perumahan ini.
                   </p>
                 ) : (
                   <select
                     value={createTargetKkKey}
                     onChange={(e) => setCreateTargetKkKey(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     {createModalHouseholds.map((h) => (
                       <option key={h.key} value={h.key}>
@@ -1864,7 +1864,7 @@ export function TabSuperAdminCmsIuran({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Periode Bulan
                   </label>
                   <select
@@ -1874,7 +1874,7 @@ export function TabSuperAdminCmsIuran({
                       setCreateBulan(nextM);
                       setCreateKeterangan(`Iuran Rutin ${NAMA_BULAN_ID[nextM - 1]} ${createTahun}`);
                     }}
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     {NAMA_BULAN_ID.map((m, idx) => (
                       <option key={m} value={idx + 1}>
@@ -1885,7 +1885,7 @@ export function TabSuperAdminCmsIuran({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Periode Tahun
                   </label>
                   <select
@@ -1895,7 +1895,7 @@ export function TabSuperAdminCmsIuran({
                       setCreateTahun(nextY);
                       setCreateKeterangan(`Iuran Rutin ${NAMA_BULAN_ID[createBulan - 1]} ${nextY}`);
                     }}
-                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                       <option key={yr} value={yr}>
@@ -1908,7 +1908,7 @@ export function TabSuperAdminCmsIuran({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Nominal Tagihan (Rp)
                   </label>
                   <input
@@ -1916,12 +1916,12 @@ export function TabSuperAdminCmsIuran({
                     min={1}
                     value={createNominal}
                     onChange={(e) => setCreateNominal(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Status Awal
                   </label>
                   <select
@@ -1929,7 +1929,7 @@ export function TabSuperAdminCmsIuran({
                     onChange={(e) =>
                       setCreateStatus(e.target.value as 'belum_bayar' | 'lunas')
                     }
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     <option value="belum_bayar">Belum Bayar</option>
                     <option value="lunas">Lunas (Otomatis Masuk Kas)</option>
@@ -1938,7 +1938,7 @@ export function TabSuperAdminCmsIuran({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Catatan / Keterangan Tagihan
                 </label>
                 <input
@@ -1946,15 +1946,15 @@ export function TabSuperAdminCmsIuran({
                   value={createKeterangan}
                   onChange={(e) => setCreateKeterangan(e.target.value)}
                   placeholder="Contoh: Iuran Rutin Bulanan"
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1980,9 +1980,9 @@ export function TabSuperAdminCmsIuran({
           MODAL 2: GENERATE TAGIHAN MASSAL 1 BULAN (ANTI-DOBEL)
          ======================================================================== */}
       {showMassalModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-4 bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-400" />
                 <h3 className="text-base font-bold">Generate Tagihan Massal 1 Bulan (Anti-Dobel)</h3>
@@ -1998,19 +1998,19 @@ export function TabSuperAdminCmsIuran({
 
             <form onSubmit={handleSubmitMassal} className="p-5 space-y-4">
               {massalModalError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800">
+                <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-800 dark:text-red-200">
                   {massalModalError}
                 </div>
               )}
 
               {massalResultMsg && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900">
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-900 dark:text-emerald-200">
                   {massalResultMsg}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Pilih Perumahan Target
                 </label>
                 <select
@@ -2021,7 +2021,7 @@ export function TabSuperAdminCmsIuran({
                     const p = perumahanById.get(nextId);
                     setMassalNominal(Math.max(0, Number(p?.total_iuran_rutin ?? 0)));
                   }}
-                  className="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-xl"
+                  className="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                 >
                   {perumahanList.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -2033,7 +2033,7 @@ export function TabSuperAdminCmsIuran({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Bulan Tagihan
                   </label>
                   <select
@@ -2045,7 +2045,7 @@ export function TabSuperAdminCmsIuran({
                         `Tagihan Iuran Bulanan ${NAMA_BULAN_ID[nextM - 1]} ${massalTahun}`
                       );
                     }}
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     {NAMA_BULAN_ID.map((m, idx) => (
                       <option key={m} value={idx + 1}>
@@ -2056,7 +2056,7 @@ export function TabSuperAdminCmsIuran({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Tahun Tagihan
                   </label>
                   <select
@@ -2068,7 +2068,7 @@ export function TabSuperAdminCmsIuran({
                         `Tagihan Iuran Bulanan ${NAMA_BULAN_ID[massalBulan - 1]} ${nextY}`
                       );
                     }}
-                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                       <option key={yr} value={yr}>
@@ -2080,7 +2080,7 @@ export function TabSuperAdminCmsIuran({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nominal Tagihan per KK (Rp)
                 </label>
                 <input
@@ -2088,61 +2088,61 @@ export function TabSuperAdminCmsIuran({
                   min={1}
                   value={massalNominal}
                   onChange={(e) => setMassalNominal(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl"
+                  className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Catatan / Keterangan
                 </label>
                 <input
                   type="text"
                   value={massalKeterangan}
                   onChange={(e) => setMassalKeterangan(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                 />
               </div>
 
               {/* Pratinjau Anti-Dobel */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 text-xs">
-                <p className="font-bold text-slate-900">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1.5 text-xs">
+                <p className="font-bold text-slate-900 dark:text-slate-100">
                   Pratinjau Proteksi Anti-Dobel ({massalPreview.periodeKey}):
                 </p>
                 <div className="grid grid-cols-3 gap-2 pt-1">
-                  <div className="p-2 bg-white border border-slate-200 rounded-lg text-center">
-                    <p className="text-[11px] text-slate-500">Total KK Aktif</p>
-                    <p className="text-sm font-bold font-mono text-slate-900">
+                  <div className="p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-center">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Total KK Aktif</p>
+                    <p className="text-sm font-bold font-mono text-slate-900 dark:text-slate-100">
                       {massalPreview.totalActiveKk}
                     </p>
                   </div>
-                  <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-center">
-                    <p className="text-[11px] text-emerald-800">Akan Diterbitkan</p>
-                    <p className="text-sm font-bold font-mono text-emerald-700">
+                  <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-center">
+                    <p className="text-[11px] text-emerald-800 dark:text-emerald-300">Akan Diterbitkan</p>
+                    <p className="text-sm font-bold font-mono text-emerald-700 dark:text-emerald-300">
                       {massalPreview.toCreateCount}
                     </p>
                   </div>
-                  <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg text-center">
-                    <p className="text-[11px] text-amber-800">Sudah Ada (Skip)</p>
-                    <p className="text-sm font-bold font-mono text-amber-700">
+                  <div className="p-2 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg text-center">
+                    <p className="text-[11px] text-amber-800 dark:text-amber-300">Sudah Ada (Skip)</p>
+                    <p className="text-sm font-bold font-mono text-amber-700 dark:text-amber-300">
                       {massalPreview.existingCount}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowMassalModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
                 >
                   Tutup
                 </button>
                 <button
                   type="submit"
                   disabled={isGeneratingMassal}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-xl cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 disabled:opacity-50 rounded-xl cursor-pointer"
                 >
                   {isGeneratingMassal ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -2161,9 +2161,9 @@ export function TabSuperAdminCmsIuran({
           MODAL 3: EDIT TAGIHAN (PER BARIS)
          ======================================================================== */}
       {editingTagihan && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-4 bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-emerald-400" />
                 <div>
@@ -2182,15 +2182,15 @@ export function TabSuperAdminCmsIuran({
 
             <form onSubmit={handleSaveEditTagihan} className="p-5 space-y-4">
               {editTagihanError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800">
+                <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-800 dark:text-red-200">
                   {editTagihanError}
                 </div>
               )}
 
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-700 dark:text-slate-300 space-y-1">
                 <p>
-                  Warga: <strong>{editingTagihan.nama_warga}</strong> (Blok{' '}
-                  <span className="font-mono font-bold">{editingTagihan.no_rumah}</span>)
+                  Warga: <strong className="text-slate-900 dark:text-slate-100">{editingTagihan.nama_warga}</strong> (Blok{' '}
+                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{editingTagihan.no_rumah}</span>)
                 </p>
                 <p>
                   No. KK:{' '}
@@ -2201,13 +2201,13 @@ export function TabSuperAdminCmsIuran({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Periode Bulan
                   </label>
                   <select
                     value={editBulan}
                     onChange={(e) => setEditBulan(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     {NAMA_BULAN_ID.map((m, idx) => (
                       <option key={m} value={idx + 1}>
@@ -2218,13 +2218,13 @@ export function TabSuperAdminCmsIuran({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Periode Tahun
                   </label>
                   <select
                     value={editTahun}
                     onChange={(e) => setEditTahun(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                       <option key={yr} value={yr}>
@@ -2237,7 +2237,7 @@ export function TabSuperAdminCmsIuran({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Total Nominal Tagihan (Rp)
                   </label>
                   <input
@@ -2245,12 +2245,12 @@ export function TabSuperAdminCmsIuran({
                     min={0}
                     value={editNominal}
                     onChange={(e) => setEditNominal(Math.max(0, Number(e.target.value || 0)))}
-                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Status Pembayaran
                   </label>
                   <select
@@ -2260,7 +2260,7 @@ export function TabSuperAdminCmsIuran({
                         e.target.value as 'belum_bayar' | 'menunggu_verifikasi' | 'lunas'
                       )
                     }
-                    className="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-xl"
+                    className="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                   >
                     <option value="belum_bayar">Belum Bayar</option>
                     <option value="menunggu_verifikasi">Menunggu Verifikasi</option>
@@ -2271,9 +2271,9 @@ export function TabSuperAdminCmsIuran({
 
               {/* Editor Rincian Pos Snapshot jika ada */}
               {editRincianPos.length > 0 && (
-                <div className="space-y-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                <div className="space-y-2 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                       Snapshot Rincian Pos pada Tagihan Ini
                     </span>
                     <button
@@ -2285,7 +2285,7 @@ export function TabSuperAdminCmsIuran({
                         );
                         setEditNominal(sum);
                       }}
-                      className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                     >
                       Hitung Ulang Total ({formatRupiah(
                         editRincianPos.reduce((s, i) => s + Math.max(0, Number(i.nominal || 0)), 0)
@@ -2303,7 +2303,7 @@ export function TabSuperAdminCmsIuran({
                             prev.map((item, i) => (i === idx ? { ...item, nama: val } : item))
                           );
                         }}
-                        className="col-span-7 px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-lg"
+                        className="col-span-7 px-2.5 py-1 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
                       />
                       <input
                         type="number"
@@ -2319,7 +2319,7 @@ export function TabSuperAdminCmsIuran({
                             next.reduce((s, item) => s + Math.max(0, Number(item.nominal || 0)), 0)
                           );
                         }}
-                        className="col-span-5 px-2.5 py-1 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                        className="col-span-5 px-2.5 py-1 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
                       />
                     </div>
                   ))}
@@ -2327,22 +2327,22 @@ export function TabSuperAdminCmsIuran({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Catatan / Keterangan
                 </label>
                 <input
                   type="text"
                   value={editKeterangan}
                   onChange={(e) => setEditKeterangan(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setEditingTagihan(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2368,8 +2368,8 @@ export function TabSuperAdminCmsIuran({
           MODAL 4: KONFIRMASI HAPUS TAGIHAN (PER BARIS)
          ======================================================================== */}
       {deletingTagihan && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-red-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             <div className="px-5 py-4 bg-red-600 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5" />
@@ -2385,10 +2385,10 @@ export function TabSuperAdminCmsIuran({
             </div>
 
             <div className="p-5 space-y-4">
-              <p className="text-xs sm:text-sm text-slate-700">
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                 Apakah Anda yakin ingin menghapus dokumen tagihan berikut secara permanen dari Firestore?
               </p>
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs space-y-1 text-red-950">
+              <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl text-xs space-y-1 text-red-950 dark:text-red-200">
                 <p>
                   ID Dokumen: <code className="font-mono font-bold">{deletingTagihan.id}</code>
                 </p>
@@ -2404,11 +2404,11 @@ export function TabSuperAdminCmsIuran({
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setDeletingTagihan(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
                 >
                   Batal
                 </button>
@@ -2435,9 +2435,9 @@ export function TabSuperAdminCmsIuran({
           MODAL 5: EDIT POS TAGIHAN SEKALI BAYAR
          ======================================================================== */}
       {editingOnceItem && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-emerald-400" />
                 <h3 className="text-sm font-bold">Edit Pos Iuran Sekali Bayar</h3>
@@ -2453,19 +2453,19 @@ export function TabSuperAdminCmsIuran({
 
             <form onSubmit={handleSaveEditOnceOff} className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Judul Pos Sekali Bayar
                 </label>
                 <input
                   type="text"
                   value={editOnceJudul}
                   onChange={(e) => setEditOnceJudul(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nominal (Rp)
                 </label>
                 <input
@@ -2473,37 +2473,37 @@ export function TabSuperAdminCmsIuran({
                   min={0}
                   value={editOnceNominal}
                   onChange={(e) => setEditOnceNominal(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-white border border-slate-300 rounded-xl"
+                  className="w-full px-3 py-2 text-xs sm:text-sm font-mono font-bold bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Keterangan
                 </label>
                 <input
                   type="text"
                   value={editOnceKeterangan}
                   onChange={(e) => setEditOnceKeterangan(e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editOnceAktif}
                   onChange={(e) => setEditOnceAktif(e.target.checked)}
-                  className="rounded border-slate-300"
+                  className="rounded border-slate-300 dark:border-slate-600"
                 />
                 <span>Pos Tagihan Sekali Bayar Aktif</span>
               </label>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setEditingOnceItem(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
                 >
                   Batal
                 </button>

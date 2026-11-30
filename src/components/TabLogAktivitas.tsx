@@ -86,10 +86,10 @@ export function TabLogAktivitas({
 
   if (!isPengurus) {
     return (
-      <div className="bg-white border border-red-200 rounded-xl p-8 text-center space-y-2">
-        <ShieldCheck className="w-8 h-8 text-red-600 mx-auto" />
-        <h3 className="text-base font-semibold text-slate-900">Akses Terbatas Pengurus</h3>
-        <p className="text-sm text-slate-500">
+      <div className="bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800/80 rounded-xl p-8 text-center space-y-2">
+        <ShieldCheck className="w-8 h-8 text-red-600 dark:text-red-400 mx-auto" />
+        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Akses Terbatas Pengurus</h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Halaman Log Aktivitas Admin hanya dapat diakses oleh Super Admin & Pengurus (Ketua RT, Sekretaris, dan Bendahara).
         </p>
       </div>
@@ -117,13 +117,13 @@ export function TabLogAktivitas({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-            <History className="w-5 h-5 text-emerald-700" />
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <History className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
             <span>Log Aktivitas Admin (Audit Trail)</span>
           </h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Rekam jejak otomatis dan permanen setiap perubahan penting pengurus di{' '}
-            <span className="font-semibold text-slate-700">{namaPerumahan}</span>.
+            <span className="font-semibold text-slate-700 dark:text-slate-200">{namaPerumahan}</span>.
           </p>
         </div>
 
@@ -131,7 +131,7 @@ export function TabLogAktivitas({
           type="button"
           onClick={handleExportCsv}
           disabled={filteredLogs.length === 0}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 cursor-pointer self-start md:self-auto"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 cursor-pointer self-start md:self-auto"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Export Log CSV</span>
@@ -140,32 +140,32 @@ export function TabLogAktivitas({
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Total Aktivitas Tercatat</p>
-          <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs text-slate-500 dark:text-slate-400">Total Aktivitas Tercatat</p>
+          <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
             {logs.length}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Perubahan Tagihan, Iuran & Kas</p>
-          <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-700">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs text-slate-500 dark:text-slate-400">Perubahan Tagihan, Iuran & Kas</p>
+          <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
             {stats.iuranDanKas}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Pengaturan, Backup & Data Warga</p>
-          <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <p className="text-xs text-slate-500 dark:text-slate-400">Pengaturan, Backup & Data Warga</p>
+          <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
             {stats.backupDanPengaturan + stats.wargaDanSurat}
           </p>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'Semua' | AuditCategory)}
-          className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+          className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
         >
           {AUDIT_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
@@ -181,54 +181,54 @@ export function TabLogAktivitas({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama pengurus, jenis aktivitas, atau keterangan..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
         </div>
       </div>
 
       {/* Immutable Audit Trail Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400">
               <th className="py-3 px-4 font-semibold">Waktu Kejadian</th>
               <th className="py-3 px-4 font-semibold">Akun Pengurus</th>
               <th className="py-3 px-4 font-semibold">Kategori & Jenis Aktivitas</th>
               <th className="py-3 px-4 font-semibold">Detail Perubahan</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
             {filteredLogs.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-10 text-center text-slate-500">
+                <td colSpan={4} className="py-10 text-center text-slate-500 dark:text-slate-400">
                   Belum ada log aktivitas admin yang sesuai filter.
                 </td>
               </tr>
             ) : (
               filteredLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50/70 align-top">
-                  <td className="py-3 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">
+                <tr key={log.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
+                  <td className="py-3 px-4 font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
                     {formatDateTimeId(log.created_at)}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <p className="font-semibold text-slate-900">{log.actor_nama}</p>
-                    <p className="text-xs text-slate-500">
-                      <span className="font-medium text-emerald-700">
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">{log.actor_nama}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
                         {formatRoleLabel(log.actor_role)}
                       </span>
                       {log.actor_email ? ` · ${log.actor_email}` : ''}
                     </p>
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <span className="inline-block px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200 rounded">
+                    <span className="inline-block px-2 py-0.5 text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded">
                       {log.kategori}
                     </span>
-                    <p className="font-semibold text-slate-900 mt-1">{log.jenis_aktivitas}</p>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100 mt-1">{log.jenis_aktivitas}</p>
                   </td>
-                  <td className="py-3 px-4 text-slate-700 min-w-[260px]">
+                  <td className="py-3 px-4 text-slate-700 dark:text-slate-200 min-w-[260px]">
                     <p className="text-sm">{log.detail}</p>
                     {log.target_info && (
-                      <p className="text-xs text-slate-500 mt-0.5 font-mono">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
                         Target: {log.target_info}
                       </p>
                     )}

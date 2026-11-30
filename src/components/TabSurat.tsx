@@ -564,14 +564,14 @@ export function TabSurat({
   return (
     <div className="space-y-6">
       <div className="no-print">
-        <h2 className="text-xl font-semibold text-slate-900">Surat-Menyurat & Cetak PDF A4</h2>
-        <p className="text-sm text-slate-500 mt-0.5">
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Surat-Menyurat & Cetak PDF A4</h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           Terintegrasi langsung dengan <strong>Template surat perumahan</strong> ({activeTemplates.length} template baku aktif), penomoran atomik Firestore, dan lampiran Cloudinary.
         </p>
       </div>
 
       {feedback && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900 no-print">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm text-emerald-900 dark:text-emerald-200 no-print">
           {feedback}
         </div>
       )}
@@ -579,13 +579,13 @@ export function TabSurat({
       {/* Request / Create Letter Form (Pengurus & Warga) */}
       <form
         onSubmit={handleRequestSurat}
-        className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 no-print"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 no-print"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-semibold text-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {isPengurus ? 'Buat / Ajukan Surat & Dokumen Lingkungan' : 'Ajukan Surat Pengantar Baru'}
           </h3>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-slate-500 dark:text-slate-400">
             Pemohon: {currentWarga?.nama || (isPengurus ? 'Pengurus' : 'Warga')} (Rumah{' '}
             {currentWarga?.no_rumah || '-'})
           </span>
@@ -593,13 +593,13 @@ export function TabSurat({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Jenis Surat (Sinkron Template Aktif)
             </label>
             <select
               value={jenisSurat}
               onChange={(e) => setJenisSurat(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               {jenisOptions.map((j) => (
                 <option key={j} value={j}>
@@ -609,13 +609,13 @@ export function TabSurat({
             </select>
             {selectedTemplate && (
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-[11px] font-medium">
-                  <FileCheck2 className="w-3 h-3 text-emerald-700" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded text-[11px] font-medium">
+                  <FileCheck2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                   <span>Template Baku Perumahan Aktif</span>
                 </span>
                 {selectedTemplate.syarat_lampiran_wajib && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded text-[11px] font-medium">
-                    <Paperclip className="w-3 h-3 text-amber-700" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded text-[11px] font-medium">
+                    <Paperclip className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                     <span>Syarat Wajib: {selectedTemplate.syarat_lampiran_wajib}</span>
                   </span>
                 )}
@@ -624,7 +624,7 @@ export function TabSurat({
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Keperluan Surat ({'{KEPERLUAN}'}) *
             </label>
             <input
@@ -634,18 +634,18 @@ export function TabSurat({
               value={keperluan}
               onChange={(e) => setKeperluan(e.target.value)}
               placeholder="Contoh: Pembuatan KTP Baru di Kantor Kelurahan / Pengurusan Bank"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
         </div>
 
         {/* Biodata Warga Fields for Automatic Variable Merging */}
-        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+        <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <p className="text-xs font-semibold text-slate-800">
+            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
               Biodata Pemohon untuk Pengisian Variabel Template Surat Otomatis
             </p>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               Otomatis mengisi variabel standar (termasuk {'{JENIS_KELAMIN}'},{' '}
               {'{STATUS_PERKAWINAN}'}, {'{KEWARGANEGARAAN}'})
               {customSuratVars.length > 0
@@ -655,7 +655,7 @@ export function TabSurat({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 NIK ({'{NIK}'})
               </label>
               <input
@@ -667,11 +667,11 @@ export function TabSurat({
                   setNikInput(e.target.value);
                 }}
                 placeholder="16 Digit NIK"
-                className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+                className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 No. KK ({'{NO_KK}'})
               </label>
               <input
@@ -683,11 +683,11 @@ export function TabSurat({
                   setNoKkInput(e.target.value);
                 }}
                 placeholder="16 Digit No. KK"
-                className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+                className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Tempat, Tgl Lahir ({'{TTL}'})
               </label>
               <input
@@ -699,11 +699,11 @@ export function TabSurat({
                   setTtlInput(e.target.value);
                 }}
                 placeholder="Jakarta, 17 Agustus 1985"
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Jenis Kelamin ({'{JENIS_KELAMIN}'})
               </label>
               <select
@@ -712,7 +712,7 @@ export function TabSurat({
                   touchedBiodataRef.current.add('jenis_kelamin');
                   setJenisKelaminInput(e.target.value);
                 }}
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="">-- Pilih Jenis Kelamin --</option>
                 <option value="Laki-laki">Laki-laki</option>
@@ -720,7 +720,7 @@ export function TabSurat({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Status Perkawinan ({'{STATUS_PERKAWINAN}'})
               </label>
               <select
@@ -729,7 +729,7 @@ export function TabSurat({
                   touchedBiodataRef.current.add('status_perkawinan');
                   setStatusPerkawinanInput(e.target.value);
                 }}
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="">-- Pilih Status --</option>
                 <option value="Belum Kawin">Belum Kawin</option>
@@ -738,7 +738,7 @@ export function TabSurat({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Kewarganegaraan ({'{KEWARGANEGARAAN}'})
               </label>
               <input
@@ -750,11 +750,11 @@ export function TabSurat({
                   setKewarganegaraanInput(e.target.value);
                 }}
                 placeholder="WNI"
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Agama ({'{AGAMA}'})
               </label>
               <input
@@ -766,11 +766,11 @@ export function TabSurat({
                   setAgamaInput(e.target.value);
                 }}
                 placeholder="Islam / Kristen / ..."
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
+              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Pekerjaan ({'{PEKERJAAN}'})
               </label>
               <input
@@ -782,14 +782,14 @@ export function TabSurat({
                   setPekerjaanInput(e.target.value);
                 }}
                 placeholder="Karyawan Swasta / Wiraswasta"
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
           </div>
 
           {customSuratVars.length > 0 && (
-            <div className="pt-2.5 border-t border-slate-200/80 space-y-2">
-              <p className="text-[11px] font-semibold text-sky-900">
+            <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-700 space-y-2">
+              <p className="text-[11px] font-semibold text-sky-900 dark:text-sky-300">
                 Variabel Custom Lingkungan ({perumahan.nama_perumahan})
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
@@ -798,9 +798,9 @@ export function TabSurat({
                   if (!key) return null;
                   return (
                     <div key={cv.id}>
-                      <label className="block text-[11px] font-medium text-slate-600 mb-0.5 truncate">
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5 truncate">
                         {cv.label}{' '}
-                        <span className="font-mono text-sky-800">({cv.token})</span>
+                        <span className="font-mono text-sky-800 dark:text-sky-400">({cv.token})</span>
                       </label>
                       <input
                         type="text"
@@ -814,7 +814,7 @@ export function TabSurat({
                           }));
                         }}
                         placeholder={`Isi ${cv.label}...`}
-                        className="w-full px-2.5 py-1.5 text-xs border border-sky-200 rounded-lg bg-white"
+                        className="w-full px-2.5 py-1.5 text-xs border border-sky-200 dark:border-sky-800 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                       />
                     </div>
                   );
@@ -825,10 +825,10 @@ export function TabSurat({
         </div>
 
         {/* Supporting Document Upload via Cloudinary (guyubyuk/surat) */}
-        <div className="pt-2 border-t border-slate-100 space-y-3">
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-            <label className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-              <Paperclip className="w-3.5 h-3.5 text-slate-600" />
+            <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <Paperclip className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
               <span>
                 Lampiran Surat / Dokumen Lingkungan{' '}
                 {selectedTemplate?.syarat_lampiran_wajib
@@ -836,7 +836,7 @@ export function TabSurat({
                   : '(Foto KTP/KK atau Dokumen PDF)'}
               </span>
             </label>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               Format: JPEG, PNG, WEBP (kompres otomatis maks 1080px) atau PDF (Cloudinary · guyubyuk/surat)
             </span>
           </div>
@@ -855,21 +855,21 @@ export function TabSurat({
                   />
                   <label
                     htmlFor="lampiran-surat-input"
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-700 bg-slate-50 border border-dashed border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer transition-colors"
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
                   >
-                    <Upload className="w-4 h-4 text-slate-500" />
+                    <Upload className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                     <span>Pilih Foto (JPEG/PNG/WEBP) atau Dokumen PDF</span>
                   </label>
                 </div>
               ) : (
-                <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
                   <div className="flex items-center gap-2 truncate pr-2">
-                    <Paperclip className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="font-medium text-slate-800 truncate">
+                    <Paperclip className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="font-medium text-slate-800 dark:text-slate-100 truncate">
                       {fileLampiran?.name || keteranganLampiran || 'Lampiran Surat'}
                     </span>
                     {fileLampiran && (
-                      <span className="text-[10px] text-slate-500 whitespace-nowrap">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                         ({Math.round(fileLampiran.size / 1024)} KB)
                       </span>
                     )}
@@ -878,7 +878,7 @@ export function TabSurat({
                     type="button"
                     onClick={handleClearAttachment}
                     disabled={isUploadingFile}
-                    className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                    className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded transition-colors cursor-pointer"
                     title="Hapus file"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -898,27 +898,27 @@ export function TabSurat({
                     ? `Lampiran: ${selectedTemplate.syarat_lampiran_wajib}`
                     : 'Keterangan lampiran (misal: Foto KTP Asli / Surat Pengantar PDF)'
                 }
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
           </div>
 
           {isUploadingFile && (
-            <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800 flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
+            <div className="p-2.5 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-lg text-xs text-blue-800 dark:text-blue-200 flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400 shrink-0" />
               <span>{uploadProgress || 'Mengunggah ke Cloudinary...'}</span>
             </div>
           )}
 
           {/* Pratinjau Gambar atau Tombol Lihat / Unduh Surat PDF */}
           {activePreviewUrl && !isUploadingFile && (
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-700">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                   {isCurrentFilePdf ? 'Lampiran Dokumen PDF Siap Dikirim' : 'Pratinjau Gambar Lampiran'}
                 </span>
                 {uploadedLampiranUrl && (
-                  <span className="text-[11px] font-medium text-emerald-700">
+                  <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                     ✓ Tersimpan di Cloudinary
                   </span>
                 )}
@@ -926,8 +926,8 @@ export function TabSurat({
 
               {isCurrentFilePdf ? (
                 <div className="flex items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-2 text-xs text-slate-600">
-                    <FileText className="w-5 h-5 text-rose-600 shrink-0" />
+                  <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <FileText className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
                     <span className="truncate">
                       {fileLampiran?.name || keteranganLampiran || 'Dokumen Surat.pdf'}
                     </span>
@@ -936,7 +936,7 @@ export function TabSurat({
                     href={activePreviewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 rounded-lg shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Lihat / Unduh Surat PDF</span>
@@ -947,7 +947,7 @@ export function TabSurat({
                   src={getOptimizedCloudinaryUrl(activePreviewUrl)}
                   alt="Pratinjau Lampiran Surat"
                   referrerPolicy="no-referrer"
-                  className="max-h-48 rounded-lg border border-slate-200 object-contain bg-white p-1"
+                  className="max-h-48 rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white p-1"
                 />
               )}
             </div>
@@ -958,7 +958,7 @@ export function TabSurat({
           <button
             type="submit"
             disabled={isSubmitting || isUploadingFile || !keperluan.trim()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 disabled:opacity-50 cursor-pointer transition-colors"
           >
             {isSubmitting || isUploadingFile ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -971,9 +971,9 @@ export function TabSurat({
       </form>
 
       {/* Letters List */}
-      <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200 no-print">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800 no-print">
         {visibleSurat.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500">Belum ada pengajuan surat.</p>
+          <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Belum ada pengajuan surat.</p>
         ) : (
           visibleSurat.map((s) => {
             const isPdfAttachment = isPdfDocumentUrl(s.lampiran_url, s.keterangan_lampiran);
@@ -985,22 +985,22 @@ export function TabSurat({
               >
                 <div className="space-y-2">
                   <div>
-                    <p className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
-                      <span className="font-medium text-slate-800">{s.pemohon_nama}</span>
-                      <span aria-hidden="true" className="text-slate-300">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-slate-800 dark:text-slate-200">{s.pemohon_nama}</span>
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                         ·
                       </span>
                       <span>Rumah {s.no_rumah || '-'}</span>
-                      <span aria-hidden="true" className="text-slate-300">
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                         ·
                       </span>
                       <span
                         className={`font-semibold ${
                           s.status === 'disetujui'
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-400'
                             : s.status === 'ditolak'
-                            ? 'text-red-700'
-                            : 'text-amber-700'
+                            ? 'text-red-700 dark:text-red-400'
+                            : 'text-amber-700 dark:text-amber-400'
                         }`}
                       >
                         {s.status === 'disetujui'
@@ -1010,15 +1010,15 @@ export function TabSurat({
                           : 'Menunggu Persetujuan'}
                       </span>
                       {matchedTpl && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-[10px] font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded text-[10px] font-semibold">
                           Template Baku
                         </span>
                       )}
                     </p>
-                    <h4 className="text-base font-semibold text-slate-900 mt-0.5">
+                    <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                       {s.jenis_surat}
                     </h4>
-                    <p className="text-sm text-slate-600 mt-0.5">Keperluan: {s.keperluan}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">Keperluan: {s.keperluan}</p>
                   </div>
 
                   {/* Pratinjau Gambar jika foto, atau tombol 'Lihat / Unduh Surat PDF' jika PDF */}
@@ -1029,7 +1029,7 @@ export function TabSurat({
                           href={s.lampiran_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 rounded-lg transition-colors"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>Lihat / Unduh Surat PDF</span>
@@ -1045,12 +1045,12 @@ export function TabSurat({
                             src={getOptimizedCloudinaryUrl(s.lampiran_url)}
                             alt={s.keterangan_lampiran || 'Lampiran Surat'}
                             referrerPolicy="no-referrer"
-                            className="h-20 w-28 object-cover rounded-lg border border-slate-200 bg-slate-50 group-hover:opacity-90"
+                            className="h-20 w-28 object-cover rounded-lg border border-slate-200 dark:border-slate-700 bg-white group-hover:opacity-90"
                           />
                         </button>
                       )}
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md">
-                        <Paperclip className="w-3 h-3 text-emerald-600" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-md">
+                        <Paperclip className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                         <span>{s.keterangan_lampiran || 'Dokumen Pendukung Terlampir'}</span>
                       </span>
                     </div>
@@ -1062,9 +1062,9 @@ export function TabSurat({
                     <button
                       type="button"
                       onClick={() => setSelectedLampiran(s)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer transition-colors"
                     >
-                      <Eye className="w-3.5 h-3.5 text-slate-600" />
+                      <Eye className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                       <span>Detail Lampiran</span>
                     </button>
                   )}
@@ -1073,9 +1073,9 @@ export function TabSurat({
                     <button
                       type="button"
                       onClick={() => setSelectedLampiran(s)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer transition-colors"
                     >
-                      <Upload className="w-3.5 h-3.5 text-slate-600" />
+                      <Upload className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                       <span>Unggah Lampiran</span>
                     </button>
                   )}
@@ -1093,7 +1093,7 @@ export function TabSurat({
                       <button
                         type="button"
                         onClick={() => void handleDecision(s, 'ditolak')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer transition-colors"
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>Tolak</span>
@@ -1105,7 +1105,7 @@ export function TabSurat({
                     <button
                       type="button"
                       onClick={() => setPreviewSurat(s)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 cursor-pointer transition-colors"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       <span>Cetak PDF A4</span>
@@ -1120,15 +1120,15 @@ export function TabSurat({
 
       {/* Supporting Document Verification & Upload Modal */}
       {selectedLampiran && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 overflow-y-auto p-4 flex justify-center items-center">
-          <div className="w-full max-w-2xl bg-white rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 overflow-y-auto p-4 flex justify-center items-center">
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/70">
               <div>
-                <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                  <Paperclip className="w-4 h-4 text-emerald-600" />
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Paperclip className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Lampiran Surat / Dokumen Lingkungan</span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Pemohon: {selectedLampiran.pemohon_nama} (Rumah {selectedLampiran.no_rumah || '-'}
                   ) · {selectedLampiran.jenis_surat}
                 </p>
@@ -1136,36 +1136,36 @@ export function TabSurat({
               <button
                 type="button"
                 onClick={() => setSelectedLampiran(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg text-xs space-y-1">
                 <p>
-                  <strong className="text-slate-700">Keterangan Dokumen:</strong>{' '}
-                  <span className="text-slate-900">
+                  <strong className="text-slate-700 dark:text-slate-300">Keterangan Dokumen:</strong>{' '}
+                  <span className="text-slate-900 dark:text-slate-100">
                     {selectedLampiran.keterangan_lampiran ||
                       'Foto KTP / KK / Dokumen Surat Lingkungan'}
                   </span>
                 </p>
                 <p>
-                  <strong className="text-slate-700">Keperluan:</strong>{' '}
-                  <span className="text-slate-900">{selectedLampiran.keperluan}</span>
+                  <strong className="text-slate-700 dark:text-slate-300">Keperluan:</strong>{' '}
+                  <span className="text-slate-900 dark:text-slate-100">{selectedLampiran.keperluan}</span>
                 </p>
               </div>
 
               {/* Pengurus upload/replace attachment option while status === 'menunggu' */}
               {isPimpinan && selectedLampiran.status === 'menunggu' && (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-slate-700">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-slate-700 dark:text-slate-200">
                     Unggah / Perbarui Lampiran Surat (Pengurus · guyubyuk/surat):
                   </span>
                   <div className="flex items-center gap-2">
                     {isUploadingModalDoc && (
-                      <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                      <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400" />
                     )}
                     <input
                       type="file"
@@ -1175,24 +1175,24 @@ export function TabSurat({
                         const f = e.target.files?.[0];
                         if (f) void handlePengurusUploadLampiranOnModal(selectedLampiran, f);
                       }}
-                      className="text-xs text-slate-600"
+                      className="text-xs text-slate-600 dark:text-slate-300"
                     />
                   </div>
                 </div>
               )}
 
               {/* Viewer: Image Preview or 'Lihat / Unduh Surat PDF' */}
-              <div className="border border-slate-200 rounded-lg p-3 bg-slate-100 flex flex-col items-center justify-center min-h-[250px]">
+              <div className="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-100 dark:bg-slate-950 flex flex-col items-center justify-center min-h-[250px]">
                 {selectedLampiran.lampiran_url &&
                 isPdfDocumentUrl(
                   selectedLampiran.lampiran_url,
                   selectedLampiran.keterangan_lampiran
                 ) ? (
                   <div className="w-full space-y-3 p-4 text-center">
-                    <FileText className="w-16 h-16 text-rose-600 mx-auto" />
+                    <FileText className="w-16 h-16 text-rose-600 dark:text-rose-400 mx-auto" />
                     <div>
-                      <p className="text-sm font-semibold text-slate-900">Dokumen PDF Terlampir</p>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Dokumen PDF Terlampir</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         Klik tombol di bawah untuk membuka atau mengunduh dokumen surat PDF.
                       </p>
                     </div>
@@ -1200,7 +1200,7 @@ export function TabSurat({
                       href={selectedLampiran.lampiran_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors shadow-sm"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 transition-colors shadow-sm"
                     >
                       <ExternalLink className="w-4 h-4" />
                       <span>Lihat / Unduh Surat PDF</span>
@@ -1212,14 +1212,14 @@ export function TabSurat({
                       src={getOptimizedCloudinaryUrl(selectedLampiran.lampiran_url)}
                       alt="Dokumen Pendukung Surat"
                       referrerPolicy="no-referrer"
-                      className="max-h-[50vh] mx-auto rounded-lg shadow-sm border border-slate-200 object-contain bg-white"
+                      className="max-h-[50vh] mx-auto rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 object-contain bg-white p-1"
                     />
                     <div>
                       <a
                         href={selectedLampiran.lampiran_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Buka Gambar Ukuran Penuh</span>
@@ -1227,12 +1227,12 @@ export function TabSurat({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">Belum ada file lampiran pada surat ini.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada file lampiran pada surat ini.</p>
                 )}
               </div>
             </div>
 
-            <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between">
               <div>
                 {selectedLampiran.status === 'menunggu' && isPimpinan && (
                   <div className="flex items-center gap-2">
@@ -1253,7 +1253,7 @@ export function TabSurat({
                         void handleDecision(selectedLampiran, 'ditolak');
                         setSelectedLampiran(null);
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer transition-colors"
                     >
                       <X className="w-3.5 h-3.5" />
                       <span>Tolak</span>
@@ -1265,7 +1265,7 @@ export function TabSurat({
               <button
                 type="button"
                 onClick={() => setSelectedLampiran(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer transition-colors"
+                className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
               >
                 Tutup
               </button>
@@ -1276,7 +1276,7 @@ export function TabSurat({
 
       {/* A4 Stamped Print Preview Modal (Combines Kop Surat & Stempel + Redaksi Template Baku + Biodata Warga) */}
       {previewSurat && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 overflow-y-auto p-4 flex justify-center items-start">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 overflow-y-auto p-4 flex justify-center items-start">
           <div className="w-full max-w-3xl bg-white rounded-xl p-6 sm:p-10 space-y-6 print-only-sheet">
             <div className="flex items-center justify-between border-b border-slate-200 pb-4 no-print">
               <div>

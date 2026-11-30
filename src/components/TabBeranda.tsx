@@ -461,24 +461,24 @@ export function TabBeranda({
     <div className="space-y-6">
       {/* 1 Big Button: Bayar Iuran Bulan Ini (Hidden for Security) */}
       {!isSecurity && (
-        <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-1.5">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Tagihan Iuran Rutin · {NAMA_BULAN_ID[currentMonth - 1]} {currentYear} · Jatuh Tempo Tgl{' '}
               <span className="font-mono tabular-nums">{perumahan.tanggal_jatuh_tempo}</span>
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-slate-900">
+            <h2 className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {formatRupiah(currentMonthEffectiveNominal)}
             </h2>
             {currentMonthEffectiveNominal <= 0 ? (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isPengurus
                   ? 'Tarif iuran bulanan masih Rp 0. Atur pos & nominal iuran di menu Pengaturan > Pos Iuran.'
                   : 'Tarif iuran bulanan belum diatur oleh pengurus (Rp 0). Belum ada tagihan bulan ini.'}
               </p>
             ) : (
               currentMonthSnapshotPos.length > 0 && (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Rincian:{' '}
                   {currentMonthSnapshotPos
                     .map((pos) => `${pos.nama} (${formatRupiah(pos.nominal)})`)
@@ -490,28 +490,28 @@ export function TabBeranda({
 
           <div className="shrink-0">
             {currentMonthEffectiveNominal <= 0 ? (
-              <div className="inline-flex items-center gap-2 px-5 py-3.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-xl font-semibold text-sm">
+              <div className="inline-flex items-center gap-2 px-5 py-3.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-xl font-semibold text-sm">
                 <span>Belum Ada Tagihan (Rp 0)</span>
               </div>
             ) : isCurrentMonthPaid ? (
-              <div className="bg-emerald-50/90 border border-emerald-200 text-emerald-950 rounded-xl p-3.5 sm:p-4 min-w-[250px] space-y-2">
+              <div className="bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100 rounded-xl p-3.5 sm:p-4 min-w-[250px] space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5 text-emerald-800 font-bold text-xs sm:text-sm">
+                  <div className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>Struk / Kuitansi Lunas</span>
                   </div>
-                  <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-emerald-700 text-white rounded">
+                  <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-emerald-700 dark:bg-emerald-600 text-white rounded">
                     LUNAS
                   </span>
                 </div>
                 {currentMonthSnapshotPos.length > 0 && (
-                  <div className="pt-1.5 border-t border-emerald-200/80 space-y-1 text-xs text-emerald-900">
+                  <div className="pt-1.5 border-t border-emerald-200/80 dark:border-emerald-800/80 space-y-1 text-xs text-emerald-900 dark:text-emerald-200">
                     {currentMonthSnapshotPos.map((pos, idx) => (
                       <div
                         key={pos.id || `${pos.nama}_${idx}`}
                         className="flex items-center justify-between gap-4"
                       >
-                        <span className="text-emerald-800">{pos.nama}:</span>
+                        <span className="text-emerald-800 dark:text-emerald-300">{pos.nama}:</span>
                         <span className="font-mono tabular-nums font-medium">
                           {formatRupiah(pos.nominal)}
                         </span>
@@ -519,7 +519,7 @@ export function TabBeranda({
                     ))}
                   </div>
                 )}
-                <div className="pt-1.5 border-t border-emerald-300 flex items-center justify-between gap-4 text-xs sm:text-sm font-bold text-emerald-950">
+                <div className="pt-1.5 border-t border-emerald-300 dark:border-emerald-800 flex items-center justify-between gap-4 text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-100">
                   <span>Total Dibayar:</span>
                   <span className="font-mono tabular-nums">
                     {formatRupiah(currentMonthEffectiveNominal)}
@@ -527,7 +527,7 @@ export function TabBeranda({
                 </div>
               </div>
             ) : isCurrentMonthPending ? (
-              <div className="inline-flex items-center gap-2.5 px-5 py-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl font-semibold text-sm">
+              <div className="inline-flex items-center gap-2.5 px-5 py-3.5 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-100 rounded-xl font-semibold text-sm">
                 <span>Bukti Terkirim · Menunggu Verifikasi Bendahara</span>
               </div>
             ) : (
@@ -542,7 +542,7 @@ export function TabBeranda({
                     rincian_pos: currentMonthSnapshotPos,
                   })
                 }
-                className="w-full md:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-4 text-base font-bold text-white bg-emerald-700 rounded-xl hover:bg-emerald-800 transition-colors cursor-pointer"
+                className="w-full md:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-4 text-base font-bold text-white bg-emerald-700 dark:bg-emerald-600 rounded-xl hover:bg-emerald-800 dark:hover:bg-emerald-500 transition-colors cursor-pointer"
               >
                 <CreditCard className="w-5 h-5" />
                 <span>Bayar Iuran Bulan Ini</span>
@@ -554,18 +554,18 @@ export function TabBeranda({
 
       {/* Tagihan Susulan Bulan Ini (Jika Pengurus Menerbitkan Tagihan Susulan Pos Rutin Baru) */}
       {!isSecurity && currentMonthSusulanBills.length > 0 && (
-        <section className="bg-amber-50/70 border border-amber-200 rounded-xl p-5 space-y-3">
+        <section className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-amber-950">
+              <h3 className="text-sm font-semibold text-amber-950 dark:text-amber-100">
                 Tagihan Susulan Bulan Ini ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear})
               </h3>
-              <p className="text-xs text-amber-800">
+              <p className="text-xs text-amber-800 dark:text-amber-300">
                 Tagihan susulan pos iuran rutin baru (terpisah dari tagihan utama bulan berjalan).
               </p>
             </div>
           </div>
-          <div className="divide-y divide-amber-200/80">
+          <div className="divide-y divide-amber-200/80 dark:divide-amber-800/70">
             {currentMonthSusulanBills.map((sb) => {
               const matchedPay = iuranList.find(
                 (p) =>
@@ -590,19 +590,19 @@ export function TabBeranda({
                   className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{sbPosName}</p>
-                    <p className="text-[11px] font-mono text-slate-500">ID: {sb.id}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{sbPosName}</p>
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">ID: {sb.id}</p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono tabular-nums font-bold text-sm text-slate-900">
+                    <span className="font-mono tabular-nums font-bold text-sm text-slate-900 dark:text-slate-100">
                       {formatRupiah(sbNominal)}
                     </span>
                     {sbStatus === 'lunas' ? (
-                      <span className="px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-md">
+                      <span className="px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 rounded-md">
                         Lunas ✓
                       </span>
                     ) : sbStatus === 'menunggu_verifikasi' ? (
-                      <span className="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-100 border border-amber-300 rounded-md">
+                      <span className="px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-800 rounded-md">
                         Menunggu Verifikasi
                       </span>
                     ) : (
@@ -619,7 +619,7 @@ export function TabBeranda({
                             is_susulan: true,
                           })
                         }
-                        className="px-3.5 py-2 text-xs font-semibold text-white bg-amber-700 rounded-lg hover:bg-amber-800 cursor-pointer"
+                        className="px-3.5 py-2 text-xs font-semibold text-white bg-amber-700 dark:bg-amber-600 rounded-lg hover:bg-amber-800 dark:hover:bg-amber-500 cursor-pointer"
                       >
                         Bayar Tagihan Susulan
                       </button>
@@ -634,9 +634,9 @@ export function TabBeranda({
 
       {/* One-off Bills if any */}
       {!isSecurity && activeOnceOff.length > 0 && (
-        <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <h3 className="text-base font-semibold text-slate-900">Tagihan Sekali Bayar / Khusus</h3>
-          <div className="divide-y divide-slate-200">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Tagihan Sekali Bayar / Khusus</h3>
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {activeOnceOff.map((bill) => {
               const paid = iuranList.find(
                 (p) =>
@@ -653,19 +653,19 @@ export function TabBeranda({
                   className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{bill.judul}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{bill.judul}</p>
                     {bill.keterangan && (
-                      <p className="text-xs text-slate-500 mt-0.5">{bill.keterangan}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{bill.keterangan}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono tabular-nums font-semibold text-sm text-slate-900">
+                    <span className="font-mono tabular-nums font-semibold text-sm text-slate-900 dark:text-slate-100">
                       {formatRupiah(bill.nominal)}
                     </span>
                     {paid?.status === 'lunas' ? (
-                      <span className="text-xs font-semibold text-emerald-700">Lunas</span>
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Lunas</span>
                     ) : paid?.status === 'menunggu_verifikasi' ? (
-                      <span className="text-xs font-semibold text-amber-700">Menunggu Verifikasi</span>
+                      <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">Menunggu Verifikasi</span>
                     ) : (
                       <button
                         type="button"
@@ -677,7 +677,7 @@ export function TabBeranda({
                             nominal: bill.nominal,
                           })
                         }
-                        className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
+                        className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 cursor-pointer"
                       >
                         Bayar Tagihan
                       </button>
@@ -693,23 +693,23 @@ export function TabBeranda({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Papan Pengumuman & Nomor Penting */}
         <div className="lg:col-span-6 space-y-6">
-          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                <Megaphone className="w-4 h-4 text-emerald-700" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Megaphone className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>Papan Pengumuman Lingkungan</span>
               </h3>
             </div>
 
             {isPengurus && (
-              <form onSubmit={handleCreateAnnouncement} className="space-y-3 pb-4 border-b border-slate-200">
+              <form onSubmit={handleCreateAnnouncement} className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <input
                   type="text"
                   required
                   value={infoJudul}
                   onChange={(e) => setInfoJudul(e.target.value)}
                   placeholder="Judul pengumuman (misal: Kerja Bakti Minggu Pagi)"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
                 <textarea
                   rows={2}
@@ -717,22 +717,22 @@ export function TabBeranda({
                   value={infoIsi}
                   onChange={(e) => setInfoIsi(e.target.value)}
                   placeholder="Isi pengumuman untuk warga..."
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
                 <div className="flex items-center justify-between gap-3">
-                  <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={infoPenting}
                       onChange={(e) => setInfoPenting(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300"
+                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-600"
                     />
                     <span>Tandai Penting (tampil di banner atas)</span>
                   </label>
                   <button
                     type="submit"
                     disabled={isPostingInfo}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 cursor-pointer"
                   >
                     {isPostingInfo ? 'Mengirim...' : 'Terbitkan'}
                   </button>
@@ -751,12 +751,12 @@ export function TabBeranda({
                       key={item.id}
                       className={`rounded-xl border overflow-hidden transition-shadow ${
                         item.isPinned
-                          ? 'border-emerald-300 bg-emerald-50/40'
-                          : 'border-slate-200 bg-white'
+                          ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/30'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                       }`}
                     >
                       {optimizedImg ? (
-                        <div className="w-full overflow-hidden bg-slate-100 border-b border-slate-200">
+                        <div className="w-full overflow-hidden bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800">
                           <img
                             src={optimizedImg}
                             alt={item.title}
@@ -771,38 +771,38 @@ export function TabBeranda({
                           <span
                             className={`px-2 py-0.5 font-semibold rounded border ${
                               isGlobal
-                                ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
-                                : 'bg-teal-50 text-teal-800 border-teal-200'
+                                ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800'
+                                : 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 border-teal-200 dark:border-teal-800'
                             }`}
                           >
                             {isGlobal ? 'Info Sistem' : 'Info Lingkungan'}
                           </span>
                           {item.isPinned && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 font-semibold bg-amber-100 text-amber-900 border border-amber-300 rounded">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 rounded">
                               <Pin className="w-3 h-3" />
                               <span>Disematkan</span>
                             </span>
                           )}
-                          <span className="px-2 py-0.5 font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded">
+                          <span className="px-2 py-0.5 font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 rounded">
                             {item.category}
                           </span>
                           {item.authorName && (
                             <>
-                              <span className="text-slate-500">
-                                Oleh <span className="font-medium text-slate-700">{item.authorName}</span>
+                              <span className="text-slate-500 dark:text-slate-400">
+                                Oleh <span className="font-medium text-slate-700 dark:text-slate-200">{item.authorName}</span>
                               </span>
-                              <span aria-hidden="true" className="text-slate-400">·</span>
+                              <span aria-hidden="true" className="text-slate-400 dark:text-slate-500">·</span>
                             </>
                           )}
-                          <span className="font-mono text-slate-500">
+                          <span className="font-mono text-slate-500 dark:text-slate-400">
                             {formatDateTimeId(item.createdAt)}
                           </span>
                         </div>
 
-                        <h4 className="text-sm sm:text-base font-bold text-slate-900">
+                        <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                           {item.title}
                         </h4>
-                        <p className="text-sm text-slate-700 whitespace-pre-wrap">
+                        <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">
                           {item.content}
                         </p>
                       </div>
@@ -813,30 +813,30 @@ export function TabBeranda({
             )}
 
             {cmsPublishedList.length === 0 && pengumumanList.length === 0 ? (
-              <p className="text-sm text-slate-500 py-4 text-center">
+              <p className="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
                 Belum ada pengumuman atau informasi terbaru di lingkungan ini.
               </p>
             ) : pengumumanList.length > 0 ? (
-              <div className="divide-y divide-slate-200">
+              <div className="divide-y divide-slate-200 dark:divide-slate-800">
                 {pengumumanList.map((info) => (
                   <article key={info.id} className="py-3.5 first:pt-0 last:pb-0">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           {info.penting ? 'Penting' : 'Informasi'}
                           <span aria-hidden="true" className="mx-1.5">·</span>
                           <span>{info.author_nama}</span>
                           <span aria-hidden="true" className="mx-1.5">·</span>
                           <span className="font-mono">{formatDateTimeId(info.created_at)}</span>
                         </p>
-                        <h4 className="mt-1 text-sm font-semibold text-slate-900">{info.judul}</h4>
-                        <p className="mt-1 text-sm text-slate-600 whitespace-pre-wrap">{info.isi}</p>
+                        <h4 className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{info.judul}</h4>
+                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 whitespace-pre-wrap">{info.isi}</p>
                       </div>
                       {isPengurus && (
                         <button
                           type="button"
                           onClick={() => void handleDeleteAnnouncement(info)}
-                          className="p-1.5 text-slate-400 hover:text-red-700 rounded-lg cursor-pointer"
+                          className="p-1.5 text-slate-400 hover:text-red-700 dark:hover:text-red-400 rounded-lg cursor-pointer"
                           title="Hapus pengumuman"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -850,27 +850,27 @@ export function TabBeranda({
           </section>
 
           {/* Nomor Penting */}
-          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-            <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-              <PhoneCall className="w-4 h-4 text-emerald-700" />
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <PhoneCall className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
               <span>Daftar Nomor Penting</span>
             </h3>
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {perumahan.nomor_penting?.map((np) => {
                 const digits = np.nomor.replace(/\D/g, '');
                 const waDigits = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
                 return (
                   <div key={np.id} className="py-2.5 flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm font-medium text-slate-900">{np.nama}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{np.nama}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {np.kategori} · <span className="font-mono">{np.nomor}</span>
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <a
                         href={`tel:${np.nomor}`}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                        className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
                       >
                         Telepon
                       </a>
@@ -879,7 +879,7 @@ export function TabBeranda({
                           href={`https://wa.me/${waDigits}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg"
+                          className="px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 dark:bg-emerald-600 hover:bg-emerald-800 dark:hover:bg-emerald-500 rounded-lg"
                         >
                           WhatsApp
                         </a>
@@ -894,20 +894,20 @@ export function TabBeranda({
 
         {/* Right Column: Form Lapor Keluhan + Foto & Riwayat Laporan */}
         <div className="lg:col-span-6 space-y-6">
-          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-              <MessageSquareWarning className="w-4 h-4 text-emerald-700" />
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <MessageSquareWarning className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
               <span>{editingLap ? 'Edit Laporan Anda (Status Baru)' : 'Lapor Keluhan / Keamanan'}</span>
             </h3>
 
             <form onSubmit={handleSubmitLaporan} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Kategori</label>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Kategori</label>
                   <select
                     value={lapKategori}
                     onChange={(e) => setLapKategori(e.target.value as LaporanWarga['kategori'])}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                   >
                     <option value="Fasilitas">Fasilitas</option>
                     <option value="Keamanan">Keamanan</option>
@@ -917,12 +917,12 @@ export function TabBeranda({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Foto Bukti (Kompresi Otomatis)
                   </label>
-                  <label className="flex items-center gap-2 px-3 py-2 text-sm border border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50">
-                    <ImagePlus className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span className="truncate text-slate-600">
+                  <label className="flex items-center gap-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 bg-white dark:bg-slate-950">
+                    <ImagePlus className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                    <span className="truncate text-slate-600 dark:text-slate-300">
                       {lapFile ? lapFile.name : 'Pilih foto (maks 800px JPEG)'}
                     </span>
                     <input
@@ -942,7 +942,7 @@ export function TabBeranda({
                 value={lapJudul}
                 onChange={(e) => setLapJudul(e.target.value)}
                 placeholder="Ringkasan keluhan (misal: Lampu jalan blok C mati)"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <textarea
                 rows={3}
@@ -951,10 +951,10 @@ export function TabBeranda({
                 value={lapDeskripsi}
                 onChange={(e) => setLapDeskripsi(e.target.value)}
                 placeholder="Jelaskan lokasi dan detail kejadian..."
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
 
-              {lapFeedback && <p className="text-xs text-emerald-700 font-medium">{lapFeedback}</p>}
+              {lapFeedback && <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">{lapFeedback}</p>}
 
               <div className="flex items-center justify-end gap-2">
                 {editingLap && (
@@ -965,7 +965,7 @@ export function TabBeranda({
                       setLapJudul('');
                       setLapDeskripsi('');
                     }}
-                    className="px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                    className="px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                   >
                     Batal Edit
                   </button>
@@ -973,35 +973,35 @@ export function TabBeranda({
                 <button
                   type="submit"
                   disabled={isSubmittingLap}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmittingLap ? 'Mengirim...' : editingLap ? 'Simpan Perubahan' : 'Kirim Laporan'}
                 </button>
               </div>
             </form>
 
-            <div className="pt-4 border-t border-slate-200 space-y-3">
-              <h4 className="text-xs font-semibold text-slate-500">Daftar Laporan Lingkungan</h4>
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400">Daftar Laporan Lingkungan</h4>
               {laporanList.length === 0 ? (
-                <p className="text-sm text-slate-500 py-2">Belum ada laporan warga.</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400 py-2">Belum ada laporan warga.</p>
               ) : (
-                <div className="divide-y divide-slate-200">
+                <div className="divide-y divide-slate-200 dark:divide-slate-800">
                   {laporanList.map((lap) => {
                     const isOwnerBaru = lap.pelapor_uid === userUid && lap.status === 'baru';
                     return (
                       <div key={lap.id} className="py-3 first:pt-0 space-y-2">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
                               <span>{lap.kategori}</span>
                               <span aria-hidden="true" className="mx-1.5">·</span>
                               <span
                                 className={`font-semibold ${
                                   lap.status === 'selesai'
-                                    ? 'text-emerald-700'
+                                    ? 'text-emerald-700 dark:text-emerald-400'
                                     : lap.status === 'diproses'
-                                    ? 'text-amber-700'
-                                    : 'text-slate-900'
+                                    ? 'text-amber-700 dark:text-amber-400'
+                                    : 'text-slate-900 dark:text-slate-100'
                                 }`}
                               >
                                 {lap.status === 'baru'
@@ -1015,8 +1015,8 @@ export function TabBeranda({
                                 {lap.pelapor_nama} ({lap.no_rumah || '-'})
                               </span>
                             </p>
-                            <p className="text-sm font-semibold text-slate-900 mt-0.5">{lap.judul}</p>
-                            <p className="text-sm text-slate-600 mt-0.5">{lap.deskripsi}</p>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5">{lap.judul}</p>
+                            <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">{lap.deskripsi}</p>
                           </div>
                           {isOwnerBaru && (
                             <button
@@ -1027,7 +1027,7 @@ export function TabBeranda({
                                 setLapJudul(lap.judul);
                                 setLapDeskripsi(lap.deskripsi);
                               }}
-                              className="px-2.5 py-1 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 shrink-0 cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
                             >
                               Edit
                             </button>
@@ -1045,14 +1045,14 @@ export function TabBeranda({
                               src={lap.foto_url}
                               alt={lap.judul}
                               referrerPolicy="no-referrer"
-                              className="h-24 w-36 object-cover rounded-lg border border-slate-200"
+                              className="h-24 w-36 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
                             />
                           </a>
                         )}
 
                         {lap.tanggapan_pengurus && (
-                          <p className="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700">
-                            <span className="font-semibold">Tanggapan Pengurus:</span>{' '}
+                          <p className="text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-slate-700 dark:text-slate-300">
+                            <span className="font-semibold text-slate-900 dark:text-slate-100">Tanggapan Pengurus:</span>{' '}
                             {lap.tanggapan_pengurus}
                           </p>
                         )}
@@ -1067,7 +1067,7 @@ export function TabBeranda({
                                     onChange={(e) =>
                                       setResponseStatus(e.target.value as LaporanWarga['status'])
                                     }
-                                    className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                                    className="px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                                   >
                                     <option value="baru">Baru</option>
                                     <option value="diproses">Diproses</option>
@@ -1078,21 +1078,21 @@ export function TabBeranda({
                                     value={responseText}
                                     onChange={(e) => setResponseText(e.target.value)}
                                     placeholder="Tulis tindak lanjut..."
-                                    className="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg"
+                                    className="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
                                   />
                                 </div>
                                 <div className="flex gap-2">
                                   <button
                                     type="button"
                                     onClick={() => void handleSaveResponse(lap.id)}
-                                    className="px-3 py-1 text-xs font-semibold text-white bg-emerald-700 rounded-lg cursor-pointer"
+                                    className="px-3 py-1 text-xs font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg cursor-pointer"
                                   >
                                     Simpan Tanggapan
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setRespondingId(null)}
-                                    className="px-3 py-1 text-xs text-slate-600 cursor-pointer"
+                                    className="px-3 py-1 text-xs text-slate-600 dark:text-slate-300 cursor-pointer"
                                   >
                                     Batal
                                   </button>
@@ -1106,7 +1106,7 @@ export function TabBeranda({
                                   setResponseStatus(lap.status);
                                   setResponseText(lap.tanggapan_pengurus || '');
                                 }}
-                                className="text-xs font-medium text-emerald-700 hover:underline cursor-pointer"
+                                className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                               >
                                 Tanggapi / Ubah Status
                               </button>
@@ -1126,32 +1126,32 @@ export function TabBeranda({
       {/* Payment Modal (QRIS / Bank / Payment Link + Compressed Proof Upload) */}
       {payModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4 my-8">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">{payModal.judul}</h3>
-                <p className="text-sm font-mono tabular-nums font-bold text-emerald-700">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{payModal.judul}</h3>
+                <p className="text-sm font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
                   {formatRupiah(payModal.nominal)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPayModal(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
                 aria-label="Tutup"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm">
+            <div className="space-y-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg p-4 text-sm">
               {perumahan.pengaturan_pembayaran?.qris_image_url && (
                 <div className="text-center space-y-1.5">
-                  <p className="text-xs font-semibold text-slate-700">
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                     Scan QRIS: {perumahan.pengaturan_pembayaran.qris_nama_merchant || perumahan.nama_perumahan}
                   </p>
                   <img
@@ -1165,12 +1165,12 @@ export function TabBeranda({
 
               {perumahan.pengaturan_pembayaran?.bank_norek && (
                 <div>
-                  <p className="text-xs text-slate-500">Transfer Rekening RT/RW</p>
-                  <p className="font-semibold text-slate-900">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Transfer Rekening RT/RW</p>
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
                     {perumahan.pengaturan_pembayaran.bank_nama} ·{' '}
                     <span className="font-mono">{perumahan.pengaturan_pembayaran.bank_norek}</span>
                   </p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     a.n. {perumahan.pengaturan_pembayaran.bank_atas_nama}
                   </p>
                 </div>
@@ -1181,7 +1181,7 @@ export function TabBeranda({
                   href={perumahan.pengaturan_pembayaran.payment_link_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500"
                 >
                   <span>{perumahan.pengaturan_pembayaran.payment_link_label || 'Bayar via Payment Link'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1191,7 +1191,7 @@ export function TabBeranda({
               {!perumahan.pengaturan_pembayaran?.qris_image_url &&
                 !perumahan.pengaturan_pembayaran?.bank_norek &&
                 !perumahan.pengaturan_pembayaran?.payment_link_url && (
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     Pengurus belum mengunggah QRIS atau rekening tujuan. Anda dapat menyerahkan uang tunai langsung ke Bendahara atau tetap unggah foto kuitansi.
                   </p>
                 )}
@@ -1199,7 +1199,7 @@ export function TabBeranda({
 
             <form onSubmit={handleUploadIuranProof} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                   Unggah Bukti Transfer / QRIS (Cloudinary · Otomatis dikompres maks 1080px)
                 </label>
                 <input
@@ -1207,21 +1207,21 @@ export function TabBeranda({
                   accept="image/*"
                   required={!proofFile}
                   onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                  className="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-900 hover:file:bg-slate-200"
+                  className="w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100 hover:file:bg-slate-200 dark:hover:file:bg-slate-700"
                 />
               </div>
 
               {proofPreviewUrl && (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                       Pratinjau Bukti Transfer ({proofFile?.name})
                     </span>
                     <button
                       type="button"
                       onClick={() => setProofFile(null)}
                       disabled={isUploadingPay}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Hapus Foto</span>
@@ -1230,32 +1230,32 @@ export function TabBeranda({
                   <img
                     src={proofPreviewUrl}
                     alt="Pratinjau Bukti Transfer"
-                    className="max-h-48 mx-auto rounded-lg border border-slate-200 object-contain bg-white p-1"
+                    className="max-h-48 mx-auto rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white p-1"
                   />
                 </div>
               )}
 
               {isUploadingPay && (
-                <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
+                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-lg text-xs text-blue-800 dark:text-blue-200 flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400 shrink-0" />
                   <span>Mengompresi & mengunggah bukti transfer ke Cloudinary...</span>
                 </div>
               )}
 
-              {payMsg && <p className="text-xs text-slate-700 font-medium">{payMsg}</p>}
+              {payMsg && <p className="text-xs text-slate-700 dark:text-slate-200 font-medium">{payMsg}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setPayModal(null)}
-                  className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                 >
                   Tutup
                 </button>
                 <button
                   type="submit"
                   disabled={isUploadingPay || !proofFile}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
                 >
                   {isUploadingPay && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{isUploadingPay ? 'Mengunggah ke Cloudinary...' : 'Kirim Bukti Pembayaran'}</span>

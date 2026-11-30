@@ -427,6 +427,30 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "category", "content", "status", "perumahan_id"]
+    },
+    "PermohonanHapusAkun": {
+      "title": "PermohonanHapusAkun",
+      "description": "Google Play & UU PDP compliant account and personal data deletion requests or self-service deletion logs.",
+      "type": "object",
+      "properties": {
+        "pemohon_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pemohon_nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pemohon_email": { "type": "string", "maxLength": 254 },
+        "pemohon_no_hp": { "type": "string", "maxLength": 32 },
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nama_perumahan": { "type": "string", "maxLength": 160 },
+        "no_rumah": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "pengurus", "security", "satpam", "warga"], "maxLength": 32 },
+        "jenis_permintaan": { "type": "string", "enum": ["hapus_akun_permanen", "hapus_data_pribadi"], "maxLength": 40 },
+        "tipe_proses": { "type": "string", "enum": ["pengajuan_admin", "mandiri_instan"], "maxLength": 32 },
+        "alasan": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["menunggu", "diproses", "selesai", "ditolak", "dibatalkan"], "maxLength": 24 },
+        "catatan_admin": { "type": "string", "maxLength": 500 },
+        "diproses_oleh": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pemohon_uid", "pemohon_nama", "perumahan_id", "role", "jenis_permintaan", "tipe_proses", "status", "created_at", "updated_at"]
     }
   },
   "firestore": {
@@ -517,6 +541,10 @@
     "/tagihan_iuran/{tagihanId}": {
       "schema": { "$ref": "#/entities/TagihanIuran" },
       "description": "Deterministic monthly dues bill documents keyed by ${perumahan_id}_${warga_id}_${periode_bulan}."
+    },
+    "/permohonan_hapus_akun/{reqId}": {
+      "schema": { "$ref": "#/entities/PermohonanHapusAkun" },
+      "description": "Account and personal data deletion requests submitted in-app or logged during self-service deletion."
     }
   }
 }

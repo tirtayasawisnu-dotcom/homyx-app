@@ -448,5 +448,31 @@ export interface CmsContent {
   updatedAt?: Timestamp | null;
 }
 
+export type JenisPermohonanHapusAkun = 'hapus_akun_permanen' | 'hapus_data_pribadi';
+export type TipeProsesHapusAkun = 'pengajuan_admin' | 'mandiri_instan';
+export type StatusPermohonanHapusAkun =
+  | 'menunggu'
+  | 'diproses'
+  | 'selesai'
+  | 'ditolak'
+  | 'dibatalkan';
 
-
+export interface PermohonanHapusAkun {
+  id: string;
+  pemohon_uid: string;
+  pemohon_nama: string;
+  pemohon_email?: string;
+  pemohon_no_hp?: string;
+  perumahan_id: string;
+  nama_perumahan?: string;
+  no_rumah?: string;
+  role: UserRole;
+  jenis_permintaan: JenisPermohonanHapusAkun;
+  tipe_proses: TipeProsesHapusAkun;
+  alasan?: string;
+  status: StatusPermohonanHapusAkun;
+  catatan_admin?: string;
+  diproses_oleh?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}

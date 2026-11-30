@@ -426,10 +426,10 @@ export function SuperAdminPerumahanDetailModal({
   const activeWargaCount = wargaList.filter((u) => u.isActive).length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header Modal */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 bg-slate-900 dark:bg-slate-950 text-white border-b border-slate-800 flex items-center justify-between gap-4 shrink-0">
           <div className="space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
               <Building2 className="w-5 h-5 text-emerald-400" />
@@ -471,14 +471,14 @@ export function SuperAdminPerumahanDetailModal({
         </div>
 
         {/* Body Modal */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50">
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1 bg-slate-50 dark:bg-slate-950">
           {feedback && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-900 flex items-center justify-between">
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
               <span>{feedback}</span>
               <button
                 type="button"
                 onClick={() => setFeedback(null)}
-                className="text-emerald-700 hover:text-emerald-900 font-semibold ml-3 cursor-pointer"
+                className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-100 font-semibold ml-3 cursor-pointer"
               >
                 Tutup
               </button>
@@ -487,57 +487,57 @@ export function SuperAdminPerumahanDetailModal({
 
           {/* Ringkasan Cepat */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
                 <Wallet className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-xs text-slate-500">Nominal Iuran Bulanan</p>
-                <p className="text-base font-bold font-mono text-slate-900">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Nominal Iuran Bulanan</p>
+                <p className="text-base font-bold font-mono text-slate-900 dark:text-slate-100">
                   {formatRupiah(perumahan.total_iuran_rutin || 0)}
                 </p>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 shrink-0">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-700 dark:text-blue-400 shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-xs text-slate-500">Jumlah Pengurus Aktif</p>
-                <p className="text-base font-bold text-slate-900">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Jumlah Pengurus Aktif</p>
+                <p className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {activePengurusCount}{' '}
-                  <span className="text-xs font-normal text-slate-500">
+                  <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                     dari {pengurusList.length} terdaftar
                   </span>
                 </p>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-700 dark:text-amber-400 shrink-0">
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-xs text-slate-500">Jumlah Warga Aktif (Individu)</p>
-                <p className="text-base font-bold text-slate-900">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Jumlah Warga Aktif (Individu)</p>
+                <p className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {activeWargaCount}{' '}
-                  <span className="text-xs font-normal text-slate-500">
+                  <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                     dari {wargaList.length} terdaftar
                   </span>
                 </p>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-xs text-slate-500">Jumlah KK Aktif (No. KK Unik)</p>
-                <p className="text-base font-bold text-slate-900">
+                <p className="text-xs text-slate-500 dark:text-slate-400">Jumlah KK Aktif (No. KK Unik)</p>
+                <p className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {uniqueActiveKkCount}{' '}
-                  <span className="text-xs font-normal text-slate-500">
+                  <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                     KK (Dasar Tagihan & Perumahan)
                   </span>
                 </p>
@@ -546,51 +546,51 @@ export function SuperAdminPerumahanDetailModal({
           </div>
 
           {/* BAGIAN A: Info Setting Iuran Lingkungan */}
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-slate-100/80 border-b border-slate-200 flex items-center justify-between">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-emerald-700" />
-                <h3 className="text-sm font-bold text-slate-900">
+                <CreditCard className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Bagian A — Info Setting Iuran Lingkungan (Mode Pantau)
                 </h3>
               </div>
-              <span className="text-[11px] font-medium text-slate-500">Read-Only</span>
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Read-Only</span>
             </div>
 
             <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-5">
               {/* Tarif & Jatuh Tempo */}
               <div className="space-y-3">
                 <div>
-                  <p className="text-xs text-slate-500">Total Iuran Rutin Bulanan</p>
-                  <p className="text-lg font-bold font-mono text-emerald-700">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Total Iuran Rutin Bulanan</p>
+                  <p className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400">
                     {formatRupiah(perumahan.total_iuran_rutin || 0)} / bulan
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2">
-                  <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
+                <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 rounded-lg px-3 py-2">
+                  <Calendar className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                   <span>
                     Jatuh Tempo: <strong>Setiap Tanggal {perumahan.tanggal_jatuh_tempo || 10}</strong>
                   </span>
                 </div>
 
                 <div className="space-y-1.5 pt-1">
-                  <p className="text-xs font-semibold text-slate-700">Rincian Pos Iuran Rutin:</p>
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Rincian Pos Iuran Rutin:</p>
                   {perumahan.pos_iuran_rutin && perumahan.pos_iuran_rutin.length > 0 ? (
-                    <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg bg-slate-50/50">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-800/40">
                       {perumahan.pos_iuran_rutin.map((pos) => (
                         <div
                           key={pos.id}
                           className="px-3 py-1.5 flex items-center justify-between text-xs"
                         >
-                          <span className="text-slate-700">{pos.nama}</span>
-                          <span className="font-mono font-semibold text-slate-900">
+                          <span className="text-slate-700 dark:text-slate-300">{pos.nama}</span>
+                          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                             {formatRupiah(pos.nominal)}
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400 italic">
+                    <p className="text-xs text-slate-400 dark:text-slate-500 italic">
                       Belum ada rincian pos iuran rutin.
                     </p>
                   )}
@@ -600,32 +600,32 @@ export function SuperAdminPerumahanDetailModal({
               {/* Rekening Tujuan & Metode Pembayaran */}
               <div className="space-y-3">
                 <div>
-                  <p className="text-xs text-slate-500">Metode Pembayaran Aktif</p>
-                  <p className="text-xs font-semibold uppercase text-slate-800 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Metode Pembayaran Aktif</p>
+                  <p className="text-xs font-semibold uppercase text-slate-800 dark:text-slate-200 mt-0.5">
                     {payCfg?.metode_aktif
                       ? payCfg.metode_aktif.replace('_', ' ')
                       : 'Belum Dikonfigurasi'}
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
-                  <p className="font-semibold text-slate-800">Rekening Tujuan Lingkungan</p>
-                  <div className="space-y-1 text-slate-600">
+                <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2 text-xs">
+                  <p className="font-semibold text-slate-800 dark:text-slate-200">Rekening Tujuan Lingkungan</p>
+                  <div className="space-y-1 text-slate-600 dark:text-slate-400">
                     <p>
                       Bank:{' '}
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
                         {payCfg?.bank_nama || 'Belum diatur'}
                       </span>
                     </p>
                     <p>
                       No. Rekening:{' '}
-                      <span className="font-mono font-semibold text-slate-900">
+                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                         {payCfg?.bank_norek || 'Belum diatur'}
                       </span>
                     </p>
                     <p>
                       Atas Nama:{' '}
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
                         {payCfg?.bank_atas_nama || 'Belum diatur'}
                       </span>
                     </p>
@@ -633,15 +633,15 @@ export function SuperAdminPerumahanDetailModal({
                 </div>
 
                 {payCfg?.payment_link_url && (
-                  <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-xl text-xs space-y-1">
-                    <p className="font-semibold text-blue-900">
+                  <div className="p-3 bg-blue-50/60 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 rounded-xl text-xs space-y-1">
+                    <p className="font-semibold text-blue-900 dark:text-blue-200">
                       {payCfg.payment_link_label || 'Link Pembayaran Eksternal'}
                     </p>
                     <a
                       href={payCfg.payment_link_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-blue-700 hover:underline break-all"
+                      className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-400 hover:underline break-all"
                     >
                       <span>{payCfg.payment_link_url}</span>
                       <ExternalLink className="w-3 h-3 shrink-0" />
@@ -652,12 +652,12 @@ export function SuperAdminPerumahanDetailModal({
 
               {/* Pratinjau QRIS Lingkungan */}
               <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                  <QrCode className="w-4 h-4 text-slate-500" />
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <QrCode className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                   <span>Pratinjau QRIS Lingkungan</span>
                 </div>
                 {payCfg?.qris_image_url ? (
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col items-center text-center space-y-2">
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col items-center text-center space-y-2">
                     <a
                       href={payCfg.qris_image_url}
                       target="_blank"
@@ -671,15 +671,15 @@ export function SuperAdminPerumahanDetailModal({
                       />
                     </a>
                     {payCfg.qris_nama_merchant && (
-                      <p className="text-xs font-semibold text-slate-800">
+                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                         Merchant: {payCfg.qris_nama_merchant}
                       </p>
                     )}
                   </div>
                 ) : (
-                  <div className="h-36 bg-slate-50 border border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-center p-4">
-                    <QrCode className="w-6 h-6 text-slate-400 mb-1" />
-                    <p className="text-xs text-slate-500">
+                  <div className="h-36 bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl flex flex-col items-center justify-center text-center p-4">
+                    <QrCode className="w-6 h-6 text-slate-400 dark:text-slate-500 mb-1" />
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Pengurus belum mengunggah gambar QRIS lingkungan.
                     </p>
                   </div>
@@ -689,23 +689,23 @@ export function SuperAdminPerumahanDetailModal({
           </section>
 
           {/* BAGIAN B: Daftar Pengurus Aktif */}
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-700" />
-                <h3 className="text-sm font-bold text-slate-900">
+                <ShieldCheck className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Bagian B — Daftar Pengurus Lingkungan ({pengurusList.length})
                 </h3>
               </div>
-              <span className="text-xs text-slate-600">
-                Aktif: <strong>{activePengurusCount}</strong>
+              <span className="text-xs text-slate-600 dark:text-slate-400">
+                Aktif: <strong className="text-slate-900 dark:text-slate-100">{activePengurusCount}</strong>
               </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400">
                     <th className="py-2.5 px-4 font-semibold">Nama Pengurus</th>
                     <th className="py-2.5 px-4 font-semibold">Jabatan</th>
                     <th className="py-2.5 px-4 font-semibold">Email</th>
@@ -714,38 +714,38 @@ export function SuperAdminPerumahanDetailModal({
                     <th className="py-2.5 px-4 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {pengurusList.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center text-xs text-slate-500">
+                      <td colSpan={6} className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                         Belum ada data pengurus terdaftar pada perumahan ini.
                       </td>
                     </tr>
                   ) : (
                     pengurusList.map((p) => (
-                      <tr key={p.key} className="hover:bg-slate-50/80">
+                      <tr key={p.key} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
                         <td className="py-3 px-4">
-                          <p className="font-semibold text-slate-900">{p.nama}</p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="font-semibold text-slate-900 dark:text-slate-100">{p.nama}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             Blok/Rumah: {p.no_rumah} ·{' '}
                             {p.isActivatedAuth ? 'Sudah Login' : 'Undangan Pending'}
                           </p>
                         </td>
                         <td className="py-3 px-4">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                             {ROLE_LABELS[p.role] || p.role}
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-mono text-xs text-slate-700">{p.email}</td>
-                        <td className="py-3 px-4 font-mono text-xs text-slate-700">{p.no_hp}</td>
+                        <td className="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">{p.email}</td>
+                        <td className="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">{p.no_hp}</td>
                         <td className="py-3 px-4">
                           {p.isActive ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Aktif</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
                               <XCircle className="w-3.5 h-3.5" />
                               <span>Nonaktif</span>
                             </span>
@@ -758,8 +758,8 @@ export function SuperAdminPerumahanDetailModal({
                             onClick={() => void handleToggleUserStatus(p)}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border cursor-pointer ${
                               p.isActive
-                                ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-200'
-                                : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
+                                ? 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border-red-200 dark:border-red-800'
+                                : 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
                             }`}
                           >
                             <Power className="w-3.5 h-3.5" />
@@ -775,18 +775,18 @@ export function SuperAdminPerumahanDetailModal({
           </section>
 
           {/* BAGIAN C: Daftar Warga Aktif */}
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-slate-100/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-amber-700" />
-                <h3 className="text-sm font-bold text-slate-900">
+                <Users className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Bagian C — Daftar Warga ({filteredWargaList.length} dari {wargaList.length})
                 </h3>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 {/* Filter Status */}
-                <div className="inline-flex p-0.5 bg-slate-200/80 rounded-lg text-xs">
+                <div className="inline-flex p-0.5 bg-slate-200/80 dark:bg-slate-800 rounded-lg text-xs">
                   {(
                     [
                       ['semua', 'Semua'],
@@ -800,8 +800,8 @@ export function SuperAdminPerumahanDetailModal({
                       onClick={() => setWargaStatusFilter(val)}
                       className={`px-2.5 py-1 font-semibold rounded-md cursor-pointer ${
                         wargaStatusFilter === val
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
                       {label}
@@ -811,13 +811,13 @@ export function SuperAdminPerumahanDetailModal({
 
                 {/* Kotak Pencarian */}
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={wargaSearch}
                     onChange={(e) => setWargaSearch(e.target.value)}
                     placeholder="Cari nama, No. KK, blok rumah..."
-                    className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg w-56 sm:w-64"
+                    className="pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg w-56 sm:w-64"
                   />
                 </div>
               </div>
@@ -826,7 +826,7 @@ export function SuperAdminPerumahanDetailModal({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400">
                     <th className="py-2.5 px-4 font-semibold">Nama Warga</th>
                     <th className="py-2.5 px-4 font-semibold">No. KK</th>
                     <th className="py-2.5 px-4 font-semibold">Blok / Alamat Rumah</th>
@@ -835,36 +835,36 @@ export function SuperAdminPerumahanDetailModal({
                     <th className="py-2.5 px-4 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {filteredWargaList.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-xs text-slate-500">
+                      <td colSpan={6} className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                         Tidak ada data warga yang cocok dengan filter / pencarian.
                       </td>
                     </tr>
                   ) : (
                     filteredWargaList.map((w) => (
-                      <tr key={w.key} className="hover:bg-slate-50/80">
+                      <tr key={w.key} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
                         <td className="py-3 px-4">
-                          <p className="font-semibold text-slate-900">{w.nama}</p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="font-semibold text-slate-900 dark:text-slate-100">{w.nama}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             {w.email !== '-' ? `${w.email} · ` : ''}
                             {w.isActivatedAuth ? 'Akun Teraktivasi' : 'Undangan Terdaftar'}
                           </p>
                         </td>
-                        <td className="py-3 px-4 font-mono text-xs text-slate-700">{w.no_kk}</td>
-                        <td className="py-3 px-4 font-mono font-semibold text-xs text-slate-900">
+                        <td className="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">{w.no_kk}</td>
+                        <td className="py-3 px-4 font-mono font-semibold text-xs text-slate-900 dark:text-slate-100">
                           {w.no_rumah}
                         </td>
-                        <td className="py-3 px-4 font-mono text-xs text-slate-700">{w.no_hp}</td>
+                        <td className="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">{w.no_hp}</td>
                         <td className="py-3 px-4">
                           {w.isActive ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Aktif</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
                               <XCircle className="w-3.5 h-3.5" />
                               <span>Nonaktif</span>
                             </span>
@@ -879,8 +879,8 @@ export function SuperAdminPerumahanDetailModal({
                               onClick={() => void handleToggleUserStatus(w)}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border cursor-pointer ${
                                 w.isActive
-                                  ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-200'
-                                  : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
+                                  ? 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border-red-200 dark:border-red-800'
+                                  : 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
                               }`}
                             >
                               <Power className="w-3.5 h-3.5" />
@@ -897,16 +897,16 @@ export function SuperAdminPerumahanDetailModal({
           </section>
 
           {/* BAGIAN D: Kelola & Generate Tagihan Iuran Deterministik (Super Admin) */}
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-slate-100/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-emerald-700" />
+                <Wallet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     Bagian D — Tagihan Iuran Deterministik per No. KK ({perumahan.id})
                   </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Format ID Anti-Dobel (1 Tagihan per No. KK): <code className="font-mono">{`${perumahan.id}_\${no_kk}_${filteredPeriodKey}`}</code>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Format ID Anti-Dobel (1 Tagihan per No. KK): <code className="font-mono text-slate-700 dark:text-slate-300">{`${perumahan.id}_\${no_kk}_${filteredPeriodKey}`}</code>
                   </p>
                 </div>
               </div>
@@ -915,7 +915,7 @@ export function SuperAdminPerumahanDetailModal({
                 <select
                   value={filterBulanTagihan}
                   onChange={(e) => setFilterBulanTagihan(Number(e.target.value))}
-                  className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                  className="px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 >
                   {NAMA_BULAN_ID.map((m, idx) => (
                     <option key={m} value={idx + 1}>
@@ -927,7 +927,7 @@ export function SuperAdminPerumahanDetailModal({
                 <select
                   value={filterTahunTagihan}
                   onChange={(e) => setFilterTahunTagihan(Number(e.target.value))}
-                  className="px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+                  className="px-2.5 py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 >
                   {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                     <option key={yr} value={yr}>
@@ -939,9 +939,9 @@ export function SuperAdminPerumahanDetailModal({
                 <button
                   type="button"
                   onClick={handleOpenMassalModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-200" />
                   <span>Generate Tagihan Massal 1 Bulan</span>
                 </button>
 
@@ -952,7 +952,7 @@ export function SuperAdminPerumahanDetailModal({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400">
                     <th className="py-2.5 px-4 font-semibold">ID Dokumen Deterministik</th>
                     <th className="py-2.5 px-4 font-semibold">No. KK & Kepala Keluarga / Rumah</th>
                     <th className="py-2.5 px-4 font-semibold">Periode</th>
@@ -960,47 +960,47 @@ export function SuperAdminPerumahanDetailModal({
                     <th className="py-2.5 px-4 font-semibold">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {periodTagihanList.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center text-xs text-slate-500">
+                      <td colSpan={5} className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                         Belum ada dokumen tagihan iuran untuk periode{' '}
                         {NAMA_BULAN_ID[filterBulanTagihan - 1]} {filterTahunTagihan} ({filteredPeriodKey}) di perumahan{' '}
-                        <code className="font-mono font-semibold">{perumahan.id}</code>.
+                        <code className="font-mono font-semibold text-slate-700 dark:text-slate-300">{perumahan.id}</code>.
                       </td>
                     </tr>
                   ) : (
                     periodTagihanList.map((t) => (
-                      <tr key={t.id} className="hover:bg-slate-50/80">
-                        <td className="py-2.5 px-4 font-mono text-xs text-slate-700">{t.id}</td>
+                      <tr key={t.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
+                        <td className="py-2.5 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">{t.id}</td>
                         <td className="py-2.5 px-4">
-                          <span className="font-mono font-semibold text-slate-900">
+                          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                             {t.no_rumah}
                           </span>{' '}
-                          · <span className="text-slate-800">{t.nama_warga}</span>
+                          · <span className="text-slate-800 dark:text-slate-200">{t.nama_warga}</span>
                           {t.no_kk && (
-                            <span className="ml-1.5 text-[11px] font-mono text-slate-500">
+                            <span className="ml-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                               (KK: {t.no_kk})
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 px-4 font-mono text-xs text-slate-700">
+                        <td className="py-2.5 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">
                           {t.periode_bulan}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-mono font-semibold text-slate-900">
+                        <td className="py-2.5 px-4 text-right font-mono font-semibold text-slate-900 dark:text-slate-100">
                           {formatRupiah(t.nominal)}
                         </td>
                         <td className="py-2.5 px-4">
                           {t.status === 'lunas' ? (
-                            <span className="px-2 py-0.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded">
+                            <span className="px-2 py-0.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded">
                               Lunas
                             </span>
                           ) : t.status === 'menunggu_verifikasi' ? (
-                            <span className="px-2 py-0.5 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded">
+                            <span className="px-2 py-0.5 text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded">
                               Menunggu Verifikasi
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 rounded">
+                            <span className="px-2 py-0.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded">
                               Belum Bayar
                             </span>
                           )}
@@ -1015,11 +1015,11 @@ export function SuperAdminPerumahanDetailModal({
         </div>
 
         {/* Footer Modal */}
-        <div className="px-6 py-3.5 bg-white border-t border-slate-200 flex items-center justify-end shrink-0">
+        <div className="px-6 py-3.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
           >
             Tutup Detail Perumahan
           </button>
@@ -1028,25 +1028,25 @@ export function SuperAdminPerumahanDetailModal({
 
       {/* Sub-modal: Super Admin Generate Tagihan Massal 1 Bulan */}
       {showMassalModal && (
-        <div className="fixed inset-0 z-60 bg-slate-900/60 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-60 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4">
           <form
             onSubmit={handleGenerateMassalSuperAdmin}
-            className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-xl"
+            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 shadow-xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h4 className="text-sm font-bold text-slate-900">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Generate Tagihan Massal 1 Bulan ({perumahan.id})
                 </h4>
-                <p className="text-xs text-slate-500">
-                  1 tagihan <code className="font-mono">belum_bayar</code> per <span className="font-semibold text-slate-700">No. KK unik</span> yang memiliki warga aktif ({uniqueActiveKkCount} KK).
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  1 tagihan <code className="font-mono">belum_bayar</code> per <span className="font-semibold text-slate-700 dark:text-slate-300">No. KK unik</span> yang memiliki warga aktif ({uniqueActiveKkCount} KK).
                 </p>
               </div>
               <button
                 type="button"
                 disabled={isGeneratingMassal}
                 onClick={() => setShowMassalModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-800 rounded cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1054,7 +1054,7 @@ export function SuperAdminPerumahanDetailModal({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Bulan</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Bulan</label>
                 <select
                   value={massalBulan}
                   disabled={isGeneratingMassal}
@@ -1066,7 +1066,7 @@ export function SuperAdminPerumahanDetailModal({
                     );
                     setMassalResultMsg(null);
                   }}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 >
                   {NAMA_BULAN_ID.map((m, idx) => (
                     <option key={m} value={idx + 1}>
@@ -1077,7 +1077,7 @@ export function SuperAdminPerumahanDetailModal({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Tahun</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tahun</label>
                 <select
                   value={massalTahun}
                   disabled={isGeneratingMassal}
@@ -1089,7 +1089,7 @@ export function SuperAdminPerumahanDetailModal({
                     );
                     setMassalResultMsg(null);
                   }}
-                  className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg bg-white"
+                  className="w-full px-3 py-2 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                 >
                   {[currentYear - 1, currentYear, currentYear + 1].map((yr) => (
                     <option key={yr} value={yr}>
@@ -1101,7 +1101,7 @@ export function SuperAdminPerumahanDetailModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Nominal per No. KK (Rp)
               </label>
               <input
@@ -1111,12 +1111,12 @@ export function SuperAdminPerumahanDetailModal({
                 disabled={isGeneratingMassal}
                 value={massalNominal}
                 onChange={(e) => setMassalNominal(Math.max(0, Number(e.target.value)))}
-                className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Keterangan
               </label>
               <input
@@ -1124,18 +1124,18 @@ export function SuperAdminPerumahanDetailModal({
                 disabled={isGeneratingMassal}
                 value={massalKeterangan}
                 onChange={(e) => setMassalKeterangan(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
               />
             </div>
 
             {massalError && (
-              <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800">
+              <div className="p-2.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-800 dark:text-red-300">
                 {massalError}
               </div>
             )}
 
             {massalResultMsg && (
-              <div className="p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg text-xs text-emerald-950 font-semibold">
+              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 rounded-lg text-xs text-emerald-950 dark:text-emerald-200 font-semibold">
                 {massalResultMsg}
               </div>
             )}
@@ -1145,14 +1145,14 @@ export function SuperAdminPerumahanDetailModal({
                 type="button"
                 disabled={isGeneratingMassal}
                 onClick={() => setShowMassalModal(false)}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Tutup
               </button>
               <button
                 type="submit"
                 disabled={isGeneratingMassal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg disabled:opacity-50 cursor-pointer"
               >
                 {isGeneratingMassal && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>

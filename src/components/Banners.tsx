@@ -59,7 +59,7 @@ export function Banners({
   return (
     <div className="space-y-2 no-print">
       {/* Banner 1: Perumahan Lock Banner */}
-      <div className="bg-slate-900 text-white px-4 sm:px-6 py-2.5">
+      <div className="bg-slate-900 dark:bg-slate-900/90 dark:border-b dark:border-slate-800 text-white px-4 sm:px-6 py-2.5">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <div className="flex items-center gap-2 min-w-0">
             <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -87,11 +87,11 @@ export function Banners({
 
       {/* Banner 2: Non-Billing Information Banner (All Warga, Security, Pengurus) */}
       {(importantPengumuman.length > 0 || nonBillingPlatform.length > 0) && (
-        <div className="bg-sky-50 border-b border-sky-200 px-4 sm:px-6 py-2.5">
+        <div className="bg-sky-50 dark:bg-sky-950/60 border-b border-sky-200 dark:border-sky-800/80 px-4 sm:px-6 py-2.5">
           <div className="max-w-7xl mx-auto space-y-1.5">
             {importantPengumuman.slice(0, 2).map((info) => (
-              <div key={info.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950">
-                <Megaphone className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+              <div key={info.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950 dark:text-sky-100">
+                <Megaphone className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
                 <p className="leading-snug">
                   <span className="font-semibold">Pengumuman Penting — {info.judul}:</span>{' '}
                   <span>{info.isi}</span>
@@ -99,8 +99,8 @@ export function Banners({
               </div>
             ))}
             {nonBillingPlatform.slice(0, 2).map((pa) => (
-              <div key={pa.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950">
-                <AlertCircle className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+              <div key={pa.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950 dark:text-sky-100">
+                <AlertCircle className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
                 <p className="leading-snug">
                   <span className="font-semibold">Info Homyx — {pa.judul}:</span>{' '}
                   <span>{pa.isi}</span>
@@ -116,10 +116,10 @@ export function Banners({
         <div
           className={`border-b px-4 sm:px-6 py-2.5 ${
             isExpired
-              ? 'bg-red-50 border-red-200 text-red-950'
+              ? 'bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800/80 text-red-950 dark:text-red-100'
               : isExpiringSoon
-              ? 'bg-amber-50 border-amber-200 text-amber-950'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-950'
+              ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/80 text-amber-950 dark:text-amber-100'
+              : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/80 text-emerald-950 dark:text-emerald-100'
           }`}
         >
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
@@ -131,7 +131,7 @@ export function Banners({
                   <span className="font-semibold uppercase">{perumahan.paket_langganan}</span>
                   <span aria-hidden="true" className="mx-2">·</span>
                   {isExpired ? (
-                    <span className="font-semibold text-red-700">
+                    <span className="font-semibold text-red-700 dark:text-red-300">
                       Masa aktif berakhir ({formatDateId(perumahan.masa_aktif_hingga)})
                     </span>
                   ) : (
@@ -154,7 +154,7 @@ export function Banners({
             <button
               type="button"
               onClick={onGoToLangganan}
-              className="self-start sm:self-auto px-3 py-1.5 text-xs font-semibold bg-white border border-current/25 rounded-lg hover:bg-white/80 whitespace-nowrap shrink-0 cursor-pointer"
+              className="self-start sm:self-auto px-3 py-1.5 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-current/25 rounded-lg hover:bg-white/80 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Kelola Langganan
             </button>

@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('homyx_theme');
+          var isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/jpeg" href="/homyx-logo.jpg" />
+    <link rel="apple-touch-icon" href="/homyx-logo.jpg" />
     <title>Homyx — Sistem Manajemen Warga, Iuran &amp; RT/RW</title>
     <meta
       name="description"
@@ -29,6 +41,8 @@
       property="og:description"
       content="Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx. Coba gratis 30 hari."
     />
+    <meta property="og:image" content="https://homyx.id/homyx-logo.jpg" />
+    <meta property="og:image:alt" content="Logo Homyx — Sistem Manajemen Warga &amp; Perumahan" />
 
     <!-- Twitter / X Social Card -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -37,6 +51,7 @@
       name="twitter:description"
       content="Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx. Coba gratis 30 hari."
     />
+    <meta name="twitter:image" content="https://homyx.id/homyx-logo.jpg" />
 
     <!-- AI / GEO Context Discovery -->
     <link rel="alternate" type="text/plain" title="Homyx LLMs Context" href="/llms.txt" />
@@ -50,6 +65,7 @@
             "@type": "Organization",
             "name": "Homyx",
             "url": "https://homyx.id",
+            "logo": "https://homyx.id/homyx-logo.jpg",
             "email": "halo@homyx.id",
             "areaServed": {
               "@type": "Country",

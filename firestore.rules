@@ -549,6 +549,35 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
+    function isValidPermohonanHapusAkun(data) {
+      return data.keys().hasAll([
+          'pemohon_uid', 'pemohon_nama', 'perumahan_id', 'role',
+          'jenis_permintaan', 'tipe_proses', 'status', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'pemohon_uid', 'pemohon_nama', 'pemohon_email', 'pemohon_no_hp',
+          'perumahan_id', 'nama_perumahan', 'no_rumah', 'role',
+          'jenis_permintaan', 'tipe_proses', 'alasan', 'status',
+          'catatan_admin', 'diproses_oleh', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.pemohon_uid)
+        && data.pemohon_nama is string && data.pemohon_nama.size() >= 1 && data.pemohon_nama.size() <= 120
+        && (!('pemohon_email' in data) || (data.pemohon_email is string && data.pemohon_email.size() <= 254))
+        && (!('pemohon_no_hp' in data) || (data.pemohon_no_hp is string && data.pemohon_no_hp.size() <= 32))
+        && isValidId(data.perumahan_id)
+        && (!('nama_perumahan' in data) || (data.nama_perumahan is string && data.nama_perumahan.size() <= 160))
+        && (!('no_rumah' in data) || (data.no_rumah is string && data.no_rumah.size() <= 40))
+        && data.role is string && data.role in ['super_admin', 'ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']
+        && data.jenis_permintaan is string && data.jenis_permintaan in ['hapus_akun_permanen', 'hapus_data_pribadi']
+        && data.tipe_proses is string && data.tipe_proses in ['pengajuan_admin', 'mandiri_instan']
+        && (!('alasan' in data) || (data.alasan is string && data.alasan.size() <= 500))
+        && data.status is string && data.status in ['menunggu', 'diproses', 'selesai', 'ditolak', 'dibatalkan']
+        && (!('catatan_admin' in data) || (data.catatan_admin is string && data.catatan_admin.size() <= 500))
+        && (!('diproses_oleh' in data) || (data.diproses_oleh is string && data.diproses_oleh.size() <= 120))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
     // 1. Platform Config (Public Read for Landing Page Simulator, Super Admin Write)
     match /platform_config/{configId} {
       allow get: if isValidId(configId);
@@ -594,6 +623,7 @@ service cloud.firestore {
         && isValidId(identifier)
         && (
           isSuperAdmin() ||
+          ('activated_uid' in existing() && existing().activated_uid == request.auth.uid) ||
           (
             isPimpinan(existing().perumahan_id)
             && (
@@ -636,6 +666,7 @@ service cloud.firestore {
         && (
           resource == null ||
           isSuperAdmin() ||
+          (request.auth.uid == uid && existing().role != 'super_admin') ||
           (
             uid != request.auth.uid
             && isPimpinan(existing().perumahan_id)
@@ -677,6 +708,7 @@ service cloud.firestore {
           && isValidId(userId)
           && (
             isSuperAdmin() ||
+            (userId == request.auth.uid && existing().role != 'super_admin') ||
             (
               isPimpinan(perumahanId)
               && userId != request.auth.uid
@@ -712,6 +744,7 @@ service cloud.firestore {
           && (
             resource == null ||
             isSuperAdmin() ||
+            request.auth.uid == uid ||
             (
               isPimpinan(perumahanId)
               && uid != request.auth.uid
@@ -1035,6 +1068,51 @@ service cloud.firestore {
           (isMemberOf(existing().perumahan_id) && existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] && incoming().status == 'menunggu_verifikasi')
         );
       allow delete: if isSignedIn() && isValidId(tagihanId) && (isSuperAdmin() || isPengurus(existing().perumahan_id));
+    }
+
+    // 13. Account & Data Deletion Requests (permohonan_hapus_akun)
+    match /permohonan_hapus_akun/{reqId} {
+      allow get: if isSignedIn()
+        && isValidId(reqId)
+        && (
+          isSuperAdmin() ||
+          existing().pemohon_uid == request.auth.uid ||
+          isPimpinan(existing().perumahan_id)
+        );
+      allow list: if isSignedIn()
+        && (
+          isSuperAdmin() ||
+          resource.data.pemohon_uid == request.auth.uid ||
+          (isAnyPengurus() && resource.data.perumahan_id == mappingData().perumahan_id)
+        );
+      allow create: if isSignedIn()
+        && isValidId(reqId)
+        && isValidPermohonanHapusAkun(incoming())
+        && incoming().pemohon_uid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          incoming().status == 'menunggu' ||
+          (incoming().status == 'selesai' && incoming().tipe_proses == 'mandiri_instan')
+        );
+      allow update: if isSignedIn()
+        && isValidId(reqId)
+        && isValidPermohonanHapusAkun(incoming())
+        && incoming().pemohon_uid == existing().pemohon_uid
+        && incoming().perumahan_id == existing().perumahan_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && (
+          (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'catatan_admin', 'diproses_oleh', 'updated_at'])) ||
+          (isPimpinan(existing().perumahan_id) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'catatan_admin', 'diproses_oleh', 'updated_at'])) ||
+          (
+            existing().pemohon_uid == request.auth.uid
+            && existing().status == 'menunggu'
+            && incoming().status == 'dibatalkan'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updated_at'])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(reqId) && isSuperAdmin();
     }
   }
 }

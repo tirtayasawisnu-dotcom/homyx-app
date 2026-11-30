@@ -137,8 +137,8 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">Pantauan CCTV Lingkungan</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Pantauan CCTV Lingkungan</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Live stream langsung dari URL kamera (YouTube Live, HLS .m3u8, WebRTC/Embed) tanpa membebani kuota penyimpanan.
           </p>
         </div>
@@ -147,7 +147,7 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
           <button
             type="button"
             onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Kamera CCTV</span>
@@ -158,9 +158,9 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
       {isPengurus && showForm && (
         <form
           onSubmit={handleAddCamera}
-          className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
         >
-          <h3 className="text-sm font-semibold text-slate-900">Tambah Titik Kamera Baru</h3>
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Tambah Titik Kamera Baru</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <input
               type="text"
@@ -168,7 +168,7 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
               value={namaTitik}
               onChange={(e) => setNamaTitik(e.target.value)}
               placeholder="Nama titik (misal: Gerbang Utama)"
-              className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
             <input
               type="text"
@@ -176,12 +176,12 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
               value={lokasi}
               onChange={(e) => setLokasi(e.target.value)}
               placeholder="Lokasi (misal: Pos Satpam Depan)"
-              className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
             <select
               value={tipeStream}
               onChange={(e) => setTipeStream(e.target.value as CctvItem['tipe_stream'])}
-              className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               <option value="youtube">YouTube Live URL</option>
               <option value="hls">HLS (.m3u8) / Video Stream</option>
@@ -194,17 +194,17 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
               value={streamUrl}
               onChange={(e) => setStreamUrl(e.target.value)}
               placeholder="https://..."
-              className="px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={khususPengurus}
                 onChange={(e) => setKhususPengurus(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300"
+                className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 accent-emerald-600"
               />
               <span>Khusus Pengurus & Satpam (sembunyikan dari warga biasa)</span>
             </label>
@@ -212,7 +212,7 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -229,10 +229,10 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
       )}
 
       {visibleCameras.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-2">
           <Camera className="w-8 h-8 text-slate-400 mx-auto" />
-          <h3 className="text-base font-semibold text-slate-900">Belum ada kamera CCTV aktif</h3>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Belum ada kamera CCTV aktif</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             {isPengurus
               ? 'Tambahkan tautan live stream kamera CCTV lingkungan Anda di atas.'
               : 'Pengurus belum mengaktifkan kamera CCTV publik untuk lingkungan ini.'}
@@ -245,8 +245,8 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
             return (
               <article
                 key={cam.id}
-                className={`bg-white border rounded-xl overflow-hidden ${
-                  cam.aktif ? 'border-slate-200' : 'border-slate-200 opacity-75'
+                className={`bg-white dark:bg-slate-900 border rounded-xl overflow-hidden ${
+                  cam.aktif ? 'border-slate-200 dark:border-slate-800' : 'border-slate-200 dark:border-slate-800 opacity-75'
                 }`}
               >
                 <div className="aspect-video bg-slate-950 flex items-center justify-center relative">
@@ -298,21 +298,21 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
 
                 <div className="p-4 flex items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span>{cam.lokasi}</span>
                       <span aria-hidden="true">·</span>
                       <span className="uppercase font-mono">{cam.tipe_stream}</span>
                       {canViewPrivate && cam.khusus_pengurus && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
+                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-medium">
                             <Lock className="w-3 h-3" />
                             <span>Privat Keamanan</span>
                           </span>
                         </>
                       )}
                     </div>
-                    <h3 className="text-base font-semibold text-slate-900 mt-0.5">
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                       {cam.nama_titik}
                     </h3>
                   </div>
@@ -326,8 +326,8 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
                         title={cam.aktif ? 'Nonaktifkan' : 'Aktifkan'}
                         className={`p-2 rounded-lg cursor-pointer ${
                           cam.aktif
-                            ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                            : 'text-slate-500 bg-slate-100 hover:bg-slate-200'
+                            ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
+                            : 'text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700'
                         }`}
                       >
                         <Power className="w-4 h-4" />
@@ -336,7 +336,7 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
                         type="button"
                         onClick={() => void handleDeleteCamera(cam.id)}
                         title="Hapus kamera"
-                        className="p-2 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                        className="p-2 text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
