@@ -28,6 +28,8 @@ import { FormLaporanBug } from './components/FormLaporanBug';
 import { HomyxLogo } from './components/HomyxLogo';
 import { LandingPage } from './components/LandingPage';
 import { LegalPages } from './components/LegalPages';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { SosFloatingButton } from './components/SosFloatingButton';
 import { SuperAdminPanel } from './components/SuperAdminPanel';
 import { TabBeranda } from './components/TabBeranda';
@@ -46,6 +48,7 @@ import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
 import { ThemeProvider, ThemeToggleButton } from './contexts/ThemeContext';
 import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './lib/firestoreErrors';
+import { isAndroidPlayStoreCompanionMode } from './utils/playStoreMode';
 import { applyRouteSeo } from './utils/seoManager';
 import type {
   InvitedWarga,
@@ -104,6 +107,7 @@ function TenantPortal() {
   );
   const [activeTab, setActiveTab] = useState<TenantTabId>('beranda');
   const [showBugModal, setShowBugModal] = useState(false);
+  const isPlayStoreCompanion = useMemo(() => isAndroidPlayStoreCompanionMode(), []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -557,15 +561,17 @@ function TenantPortal() {
     if (isPengurus) {
       items.push(
         { id: 'pengaturan', label: 'Pengaturan', icon: Settings },
-        { id: 'log_aktivitas', label: 'Log Aktivitas Admin', icon: History },
-        { id: 'langganan', label: 'Langganan', icon: CreditCard }
+        { id: 'log_aktivitas', label: 'Log Aktivitas Admin', icon: History }
       );
+      if (!isPlayStoreCompanion) {
+        items.push({ id: 'langganan', label: 'Langganan', icon: CreditCard });
+      }
     }
 
     items.push({ id: 'faq', label: 'Bantuan FAQ', icon: HelpCircle });
     items.push({ id: 'hapus_akun', label: 'Hapus Akun', icon: UserX });
     return items;
-  }, [role]);
+  }, [role, isPlayStoreCompanion]);
 
   if (currentPath === '/privacy-policy') {
     return (
@@ -691,6 +697,7 @@ function TenantPortal() {
         </nav>
 
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+          <PWAInstallButton variant="sidebar" />
           <ThemeToggleButton variant="sidebar" />
           <button
             type="button"
@@ -732,6 +739,7 @@ function TenantPortal() {
             <span className="hidden lg:inline text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
               {currentWarga?.nama || user.email} · {roleDisplayName}
             </span>
+            <PWAInstallButton variant="header" className="lg:hidden" />
             <ThemeToggleButton variant="compact" className="lg:hidden" />
             <button
               type="button"
@@ -760,6 +768,7 @@ function TenantPortal() {
           importantPengumuman={importantPengumuman}
           platformAnnouncements={platformAnnouncements}
           onGoToLangganan={() => setActiveTab('langganan')}
+          hideBilling={isPlayStoreCompanion}
         />
 
         {/* Real-time SOS Emergency Banner & Floating Button */}
@@ -957,6 +966,7 @@ function TenantPortal() {
           )}
 
         {activeTab === 'langganan' &&
+          !isPlayStoreCompanion &&
           (mapping.role === 'ketua_rt' ||
             mapping.role === 'sekretaris' ||
             mapping.role === 'bendahara' ||
@@ -1044,6 +1054,7 @@ function TenantPortal() {
           </div>
         </div>
       )}
+      <OfflineIndicator />
     </div>
   );
 }

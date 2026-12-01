@@ -15,6 +15,7 @@ interface BannersProps {
   importantPengumuman: Pengumuman[];
   platformAnnouncements: PlatformAnnouncement[];
   onGoToLangganan: () => void;
+  hideBilling?: boolean;
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -35,6 +36,7 @@ export function Banners({
   importantPengumuman,
   platformAnnouncements,
   onGoToLangganan,
+  hideBilling = false,
 }: BannersProps) {
   const isPengurus =
     role === 'ketua_rt' ||
@@ -111,8 +113,8 @@ export function Banners({
         </div>
       )}
 
-      {/* Banner 3: Billing Perumahan & Active Period Banner (STRICTLY Pengurus Only: ketua_rt, sekretaris, bendahara) */}
-      {isPengurus && (
+      {/* Banner 3: Billing Perumahan & Active Period Banner (STRICTLY Pengurus Only; hidden in Play Store Companion mode) */}
+      {isPengurus && !hideBilling && (
         <div
           className={`border-b px-4 sm:px-6 py-2.5 ${
             isExpired

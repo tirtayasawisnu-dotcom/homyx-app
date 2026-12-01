@@ -28,7 +28,9 @@ import { calculateSubscriptionFee } from '../services/billingService';
 import type { FaqPanduan } from '../types/guyub';
 import { formatRupiah } from '../utils/imageCompressor';
 import clusterHeroImg from '../assets/images/hero_modern_cluster_1796055543957.jpg';
+import { isAndroidPlayStoreCompanionMode } from '../utils/playStoreMode';
 import { HomyxLogo } from './HomyxLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface LandingPageProps {
   initialMode?: 'login' | 'register' | null;
@@ -37,6 +39,7 @@ interface LandingPageProps {
 
 export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps) {
   const { isDark } = useTheme();
+  const isPlayStoreCompanion = isAndroidPlayStoreCompanionMode();
   const {
     user,
     unregisteredUser,
@@ -233,12 +236,14 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
           >
             Fitur Utama
           </a>
-          <a
-            href="#harga"
-            className="hover:text-slate-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-          >
-            Harga & Simulasi
-          </a>
+          {!isPlayStoreCompanion && (
+            <a
+              href="#harga"
+              className="hover:text-slate-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            >
+              Harga & Simulasi
+            </a>
+          )}
           <a
             href="#faq"
             className="hover:text-slate-900 dark:hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
@@ -248,6 +253,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
         </nav>
 
         <div className="flex items-center gap-2.5 shrink-0">
+          <PWAInstallButton variant="header" />
           <ThemeToggleButton variant="compact" />
           <button
             type="button"
@@ -311,7 +317,9 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 }}
                 className="px-6 py-3.5 text-sm font-semibold text-white bg-emerald-700 rounded-xl hover:bg-emerald-800 transition-colors cursor-pointer text-center whitespace-nowrap"
               >
-                Coba Gratis {billingConfig.durasi_trial_hari} Hari (Daftar Lingkungan Baru)
+                {isPlayStoreCompanion
+                  ? 'Daftarkan Lingkungan Baru'
+                  : `Coba Gratis ${billingConfig.durasi_trial_hari} Hari (Daftar Lingkungan Baru)`}
               </button>
               <button
                 type="button"
@@ -333,66 +341,101 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
-            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-700 pb-4">
-              <div>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Ringkasan Biaya Terbuka</p>
-                <p className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
-                  Hitung Estimasi Iuran Perumahan
-                </p>
+          {isPlayStoreCompanion ? (
+            <div className="lg:col-span-5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5">
+              <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-700 pb-4">
+                <div>
+                  <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                    Portal Resmi Warga &amp; Pengurus
+                  </p>
+                  <p className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+                    Akses Cepat Dalam Satu Aplikasi
+                  </p>
+                </div>
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                </div>
               </div>
-              <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 flex items-center justify-center shrink-0">
-                <Calculator className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              </div>
+              <ul className="space-y-3 text-sm text-slate-700 dark:text-slate-300">
+                <li className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <span>Cek tagihan &amp; riwayat iuran lingkungan per No. KK secara transparan.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <span>Ajukan surat pengantar RT/RW format PDF langsung dari ponsel.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <span>Pantau CCTV gerbang, pengumuman lingkungan, dan tombol darurat SOS.</span>
+                </li>
+              </ul>
+              <p className="text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200 dark:border-slate-700">
+                Masuk menggunakan Nomor HP / Email &amp; PIN atau Akun Google yang telah didaftarkan pengurus RT/RW Anda.
+              </p>
             </div>
+          ) : (
+            <div className="lg:col-span-5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
+              <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-700 pb-4">
+                <div>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Ringkasan Biaya Terbuka</p>
+                  <p className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 mt-0.5">
+                    Hitung Estimasi Iuran Perumahan
+                  </p>
+                </div>
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800 flex items-center justify-center shrink-0">
+                  <Calculator className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                </div>
+              </div>
 
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <label htmlFor="hero-kk" className="font-medium text-slate-700 dark:text-slate-300">
-                  Jumlah Rumah / KK Aktif
-                </label>
-                <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 text-base">
-                  {simKk} KK
-                </span>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <label htmlFor="hero-kk" className="font-medium text-slate-700 dark:text-slate-300">
+                    Jumlah Rumah / KK Aktif
+                  </label>
+                  <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 text-base">
+                    {simKk} KK
+                  </span>
+                </div>
+                <input
+                  id="hero-kk"
+                  type="range"
+                  min={10}
+                  max={1000}
+                  step={5}
+                  value={simKk}
+                  onChange={(e) => setSimKk(Number(e.target.value))}
+                  className="w-full accent-emerald-700 dark:accent-emerald-500 cursor-pointer"
+                />
+                <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
+                  <span>10 KK</span>
+                  <span>500 KK</span>
+                  <span>1.000 KK</span>
+                </div>
               </div>
-              <input
-                id="hero-kk"
-                type="range"
-                min={10}
-                max={1000}
-                step={5}
-                value={simKk}
-                onChange={(e) => setSimKk(Number(e.target.value))}
-                className="w-full accent-emerald-700 dark:accent-emerald-500 cursor-pointer"
-              />
-              <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
-                <span>10 KK</span>
-                <span>500 KK</span>
-                <span>1.000 KK</span>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3.5">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Paket Bulanan</p>
-                <p className="mt-1.5 text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                  {formatRupiah(simMonthly.totalTagihan)}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                  {formatRupiah(billingConfig.harga_per_kk_bulanan)} / KK / bln
-                </p>
-              </div>
-              <div className="bg-white dark:bg-slate-900 border-2 border-emerald-700 dark:border-emerald-500 rounded-xl p-4">
-                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Paket Tahunan</p>
-                <p className="mt-1.5 text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                  {formatRupiah(simYearly.totalTagihan)}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                  {formatRupiah(billingConfig.harga_per_kk_tahunan)} / KK / thn
-                </p>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Paket Bulanan</p>
+                  <p className="mt-1.5 text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                    {formatRupiah(simMonthly.totalTagihan)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                    {formatRupiah(billingConfig.harga_per_kk_bulanan)} / KK / bln
+                  </p>
+                </div>
+                <div className="bg-white dark:bg-slate-900 border-2 border-emerald-700 dark:border-emerald-500 rounded-xl p-4">
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Paket Tahunan</p>
+                  <p className="mt-1.5 text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                    {formatRupiah(simYearly.totalTagihan)}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                    {formatRupiah(billingConfig.harga_per_kk_tahunan)} / KK / thn
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -539,7 +582,8 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
         </div>
       </section>
 
-      {/* Pricing & Interactive Simulator */}
+      {/* Pricing & Interactive Simulator (hidden in Android Play Store companion mode) */}
+      {!isPlayStoreCompanion && (
       <section id="harga" className="bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800 py-14">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-8">
           <div className="max-w-2xl">
@@ -666,6 +710,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
           </div>
         </div>
       </section>
+      )}
 
       {/* Public FAQ */}
       <section id="faq" className="max-w-4xl mx-auto w-full px-4 sm:px-8 py-14 space-y-6">
@@ -959,7 +1004,9 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 <HomyxLogo variant={isDark ? 'dark' : 'light'} size={28} showWordmark={false} />
                 <div>
                   <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                    Daftar Lingkungan Baru (Gratis {billingConfig.durasi_trial_hari} Hari)
+                    {isPlayStoreCompanion
+                      ? 'Daftar Lingkungan Baru'
+                      : `Daftar Lingkungan Baru (Gratis ${billingConfig.durasi_trial_hari} Hari)`}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Anda akan terdaftar sebagai Ketua RT pengelola utama lingkungan.
@@ -1336,7 +1383,11 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                     disabled={isSubmitting}
                     className="px-5 py-2.5 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
                   >
-                    {isSubmitting ? 'Menyiapkan Lingkungan...' : 'Aktifkan Uji Coba Gratis'}
+                    {isSubmitting
+                      ? 'Menyiapkan Lingkungan...'
+                      : isPlayStoreCompanion
+                      ? 'Daftarkan Lingkungan Sekarang'
+                      : 'Aktifkan Uji Coba Gratis'}
                   </button>
                 </div>
               </form>

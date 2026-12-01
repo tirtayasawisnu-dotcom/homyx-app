@@ -824,9 +824,9 @@ service cloud.firestore {
       // 6f. Neighborhood Announcements
       match /pengumuman/{infoId} {
         allow read: if request.auth != null;
-        allow create: if isSignedIn() && isValidId(infoId) && isValidPengumuman(incoming()) && isPengurus(perumahanId) && incoming().created_at == request.time;
-        allow update: if isSignedIn() && isValidId(infoId) && isValidPengumuman(incoming()) && isPengurus(perumahanId) && incoming().created_at == existing().created_at;
-        allow delete: if isSignedIn() && isValidId(infoId) && isPengurus(perumahanId);
+        allow create: if isSignedIn() && isValidId(infoId) && isValidPengumuman(incoming()) && (isSuperAdmin() || isPengurus(perumahanId)) && incoming().created_at == request.time;
+        allow update: if isSignedIn() && isValidId(infoId) && isValidPengumuman(incoming()) && (isSuperAdmin() || isPengurus(perumahanId)) && incoming().created_at == existing().created_at;
+        allow delete: if isSignedIn() && isValidId(infoId) && (isSuperAdmin() || isPengurus(perumahanId));
       }
 
       // 6g. Resident Reports / Complaints

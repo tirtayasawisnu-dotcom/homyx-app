@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import {
   Check,
+  Copy,
   Eye,
   ExternalLink,
   Loader2,
@@ -23,6 +24,7 @@ import {
   RefreshCw,
   Save,
   ShieldCheck,
+  Smartphone,
   Trash2,
   Users,
   X,
@@ -39,6 +41,13 @@ import {
 } from '../services/billingService';
 import { registerPerumahanBySuperAdmin } from '../services/authService';
 import { updateAccountDeletionStatus } from '../services/accountDeletionService';
+import {
+  SANDBOX_PERUMAHAN_ID,
+  SANDBOX_WARGA_INVITE_ID,
+  SANDBOX_WARGA_PHONE_DISPLAY,
+  SANDBOX_WARGA_PIN,
+  seedOrResetPlayStoreSandbox,
+} from '../services/sandboxDemoService';
 import { HomyxLogo } from './HomyxLogo';
 import type {
   FaqPanduan,
@@ -97,6 +106,7 @@ export function SuperAdminPanel() {
   const [bugNotes, setBugNotes] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [copiedAppAccess, setCopiedAppAccess] = useState(false);
 
   // Billing Config form
   const [cfg, setCfg] = useState<PlatformBillingConfig>(billingConfig);
@@ -541,8 +551,123 @@ export function SuperAdminPanel() {
           />
         )}
 
-        {activeTab === 'tenants' && (
+        {activeTab === 'tenants' && (() => {
+          const sandboxPerum = perumahanList.find((p) => p.id === SANDBOX_PERUMAHAN_ID);
+          const sandboxWargaInvite = invitedList.find(
+            (i) => i.id === SANDBOX_WARGA_INVITE_ID && i.is_deleted !== true
+          );
+          const appAccessTemplate = `Demo Account (Resident / Warga):\nPhone Number: ${SANDBOX_WARGA_PHONE_DISPLAY}\n6-Digit PIN: ${SANDBOX_WARGA_PIN}\n\nSteps to sign in:\n1. Tap "Masuk ke Portal Warga"\n2. Select the "Nomor HP / Email & PIN" tab\n3. Enter Phone Number: ${SANDBOX_WARGA_PHONE_DISPLAY}\n4. Enter PIN: ${SANDBOX_WARGA_PIN}\n5. Tap "Masuk dengan No. HP / Email & PIN"`;
+
+          return (
           <div className="space-y-4">
+            {/* Play Store App Access Sandbox Generator Card */}
+            <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-5 space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Smartphone className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                    <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
+                      Generator Sandbox Demo Play Store (App Access)
+                    </h3>
+                    {sandboxPerum && sandboxWargaInvite ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-700">
+                        Siap Digunakan
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/70 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-700">
+                        Belum Dibuat / Perlu Reset
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                    Membuat 1 perumahan sandbox terisolasi (<span className="font-mono">{SANDBOX_PERUMAHAN_ID}</span>) beserta akun Warga demo, pengumuman, kas, dan tagihan iuran contoh untuk reviewer Google Play. Tidak menyentuh data perumahan warga asli.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={isBusy || !user}
+                    onClick={async () => {
+                      if (!user) return;
+                      setIsBusy(true);
+                      setFeedback(null);
+                      try {
+                        const res = await seedOrResetPlayStoreSandbox(user);
+                        setFeedback(
+                          `Sandbox Demo Play Store siap! Login Warga Demo: ${res.wargaPhone} · PIN: ${res.wargaPin}${
+                            res.wasResidentRecreated ? ' (akun warga demo dibuat/dipulihkan)' : ''
+                          }.`
+                        );
+                      } catch (err) {
+                        setFeedback(
+                          err instanceof Error ? err.message : 'Gagal membuat Sandbox Demo Play Store.'
+                        );
+                      } finally {
+                        setIsBusy(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg cursor-pointer"
+                  >
+                    {isBusy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {sandboxPerum ? 'Reset / Perbarui Sandbox Demo' : 'Buat Sandbox Demo Play Store'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 rounded-lg p-3.5">
+                <div className="lg:col-span-5 space-y-1 text-xs">
+                  <p className="font-semibold text-slate-800 dark:text-slate-200">
+                    Kredensial Reviewer (Tab Nomor HP / Email &amp; PIN):
+                  </p>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    No. HP: <span className="font-mono font-bold text-slate-900 dark:text-white">{SANDBOX_WARGA_PHONE_DISPLAY}</span>
+                    <span className="mx-2 text-slate-300 dark:text-slate-700">·</span>
+                    PIN: <span className="font-mono font-bold text-slate-900 dark:text-white">{SANDBOX_WARGA_PIN}</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Status Sandbox:{' '}
+                    {sandboxPerum
+                      ? `Aktif s.d. ${formatDateId(sandboxPerum.masa_aktif_hingga)}`
+                      : 'Klik tombol Buat Sandbox Demo terlebih dahulu'}
+                  </p>
+                </div>
+                <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 lg:pt-0 lg:border-l border-t lg:border-t-0 border-slate-200 dark:border-slate-800 lg:pl-3">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Salin teks panduan untuk ditempel di <strong>Google Play Console → App content → App access</strong>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(appAccessTemplate).then(() => {
+                        setCopiedAppAccess(true);
+                        setTimeout(() => setCopiedAppAccess(false), 2500);
+                      });
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shrink-0 cursor-pointer"
+                  >
+                    {copiedAppAccess ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span>Tersalin!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Salin Panduan App Access</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-4">
               <div>
                 <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -685,7 +810,8 @@ export function SuperAdminPanel() {
               </table>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {activeTab === 'verifikasi' && (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
