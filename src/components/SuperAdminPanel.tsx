@@ -75,6 +75,7 @@ import {
 import { TabKelolaCms } from './TabKelolaCms';
 import { TabLogAktivitas } from './TabLogAktivitas';
 import { TabSuperAdminCmsIuran } from './TabSuperAdminCmsIuran';
+import { TabSuperAdminPrivasiPdp } from './TabSuperAdminPrivasiPdp';
 
 export function SuperAdminPanel() {
   const { user, billingConfig, signOutUser } = useFirebase();
@@ -85,6 +86,7 @@ export function SuperAdminPanel() {
     | 'verifikasi'
     | 'tarif'
     | 'broadcast'
+    | 'privasi_pdp'
     | 'faq'
     | 'bug'
     | 'hapus_akun'
@@ -491,6 +493,7 @@ export function SuperAdminPanel() {
               ['verifikasi', `Verifikasi Langganan (${trxList.filter((t) => t.status === 'menunggu_verifikasi').length})`],
               ['tarif', 'Tarif & QRIS Perumahan'],
               ['broadcast', 'Broadcast Pengumuman'],
+              ['privasi_pdp', 'Privasi & Insiden UU PDP'],
               ['faq', 'Kelola FAQ'],
               ['bug', `Laporan Bug (${bugList.filter((b) => b.status === 'baru').length})`],
               [
@@ -1031,6 +1034,18 @@ export function SuperAdminPanel() {
               ))}
             </div>
           </div>
+        )}
+
+        {activeTab === 'privasi_pdp' && user && (
+          <TabSuperAdminPrivasiPdp
+            perumahanList={perumahanList}
+            announcements={announcements}
+            adminLogs={adminLogs}
+            adminUid={user.uid}
+            adminEmail={(cfg.email_admin_pusat || '').trim() || 'halo@homyx.id'}
+            adminName={user.displayName || user.email || 'Super Admin'}
+            onFeedback={(msg) => setFeedback(msg)}
+          />
         )}
 
         {activeTab === 'faq' && (

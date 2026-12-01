@@ -390,7 +390,7 @@ export function TabHapusAkun({
               Opsi 1: Ajukan Penghapusan Akun / Data ke Pengurus &amp; Admin Pusat
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Cocok jika Anda ingin pengurus RT/RW meninjau serah terima data rumah (pindah domisili) atau menghapus sebagian data pribadi terlebih dahulu. Diproses maksimal 7 hari kerja.
+              Cocok jika Anda ingin pengurus RT/RW meninjau serah terima data rumah (pindah domisili) atau menghapus sebagian data pribadi terlebih dahulu. Diproses maksimal 3 x 24 jam.
             </p>
           </div>
 

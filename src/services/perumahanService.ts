@@ -2998,3 +2998,137 @@ export async function removeOnceOffBill(
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+export async function updateWargaDataBySuperAdmin(
+  perumahanId: string,
+  target: {
+    uid?: string;
+    inviteId?: string;
+    oldNama: string;
+    oldRumah: string;
+    oldRole: UserRole;
+  },
+  payload: {
+    nama: string;
+    no_rumah: string;
+    no_kk: string;
+    nik: string;
+    no_hp: string;
+    email: string;
+    role: Exclude<UserRole, 'super_admin'>;
+    bulan_masuk?: string;
+    alasan_koreksi?: string;
+  },
+  auditActor?: AdminAuditActor
+): Promise<void> {
+  const cleanNama = payload.nama.trim().slice(0, 120);
+  if (!cleanNama) {
+    throw new Error('Nama lengkap tidak boleh kosong.');
+  }
+
+  const cleanRumah = (payload.no_rumah.trim() || '-').slice(0, 40);
+  const rawKk = payload.no_kk.trim();
+  const cleanKk = (rawKk === '-' ? '' : rawKk).slice(0, 32);
+  const rawNik = payload.nik.trim();
+  const cleanNik = (rawNik === '-' ? '' : rawNik).slice(0, 32);
+  const rawHp = payload.no_hp.trim();
+  const cleanHp =
+    rawHp && rawHp !== '-' ? (normalizePhoneDigits(rawHp) || rawHp).slice(0, 32) : '';
+  const rawEmail = payload.email.trim().toLowerCase();
+  const cleanEmail = (rawEmail === '-' ? '' : rawEmail).slice(0, 254);
+  const cleanBulanMasuk = (payload.bulan_masuk || '').trim().slice(0, 16);
+  const cleanAlasan = (payload.alasan_koreksi || '').trim().slice(0, 250);
+
+  if (!target.uid && !target.inviteId) {
+    throw new Error('Identitas dokumen pengguna tidak ditemukan.');
+  }
+
+  const batch = writeBatch(db);
+  let hasMutation = false;
+
+  if (target.uid) {
+    const userRef = doc(db, 'perumahan', perumahanId, 'users', target.uid);
+    const piiRef = doc(db, 'perumahan', perumahanId, 'users_pii', target.uid);
+    const mappingRef = doc(db, 'user_mappings', target.uid);
+
+    const [userSnap, mappingSnap] = await Promise.all([
+      getDoc(userRef),
+      getDoc(mappingRef),
+    ]);
+
+    if (userSnap.exists()) {
+      batch.update(userRef, {
+        perumahan_id: perumahanId,
+        nama: cleanNama,
+        no_rumah: cleanRumah,
+        no_kk: cleanKk,
+        role: payload.role,
+        ...(cleanBulanMasuk ? { bulan_masuk: cleanBulanMasuk } : {}),
+        updated_at: serverTimestamp(),
+      });
+      hasMutation = true;
+    }
+
+    batch.set(
+      piiRef,
+      {
+        uid: target.uid,
+        nik: cleanNik,
+        no_kk: cleanKk,
+        no_hp: cleanHp,
+        email: cleanEmail,
+        updated_at: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    hasMutation = true;
+
+    if (mappingSnap.exists()) {
+      batch.update(mappingRef, {
+        perumahan_id: perumahanId,
+        role: payload.role,
+        updated_at: serverTimestamp(),
+      });
+    }
+  }
+
+  if (target.inviteId) {
+    const inviteRef = doc(db, 'invited_warga', target.inviteId);
+    const inviteSnap = await getDoc(inviteRef);
+    if (inviteSnap.exists()) {
+      batch.update(inviteRef, {
+        nama: cleanNama,
+        no_rumah: cleanRumah,
+        no_kk: cleanKk,
+        nik: cleanNik,
+        no_hp: cleanHp,
+        email: cleanEmail,
+        role: payload.role,
+        ...(cleanBulanMasuk ? { bulan_masuk: cleanBulanMasuk } : {}),
+        updated_at: serverTimestamp(),
+      });
+      hasMutation = true;
+    }
+  }
+
+  if (!hasMutation) {
+    throw new Error('Dokumen warga tidak ditemukan di database.');
+  }
+
+  appendAuditLogToBatch(batch, perumahanId, auditActor, {
+    kategori: 'Data Warga',
+    jenis_aktivitas: 'Koreksi Data Warga (UU PDP)',
+    detail: `Super Admin mengoreksi data ${target.oldNama} (${target.oldRumah}) -> Nama: ${cleanNama}, Rumah: ${cleanRumah}, Peran: ${payload.role}${cleanAlasan ? ` · Alasan: ${cleanAlasan}` : ''}`,
+    target_info: `${cleanNama} (${cleanRumah})`,
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.UPDATE,
+      target.uid ? `perumahan/${perumahanId}/users/${target.uid}` : `invited_warga/${target.inviteId}`
+    );
+  }
+}

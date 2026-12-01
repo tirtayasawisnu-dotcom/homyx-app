@@ -117,7 +117,7 @@ export function LegalPages({
       setSubmitFeedback({
         type: 'success',
         message:
-          'Permohonan penghapusan akun/data Anda telah tercatat resmi di sistem Homyx dan diteruskan ke Pengurus Lingkungan serta Admin Pusat (estimasi proses maksimal 7 hari kerja).',
+          'Permohonan penghapusan akun/data Anda telah tercatat resmi di sistem Homyx dan diteruskan ke Pengurus Lingkungan serta Admin Pusat (diproses maksimal 3 x 24 jam sejak permohonan diterima).',
       });
     } catch (err) {
       setSubmitFeedback({
@@ -242,7 +242,7 @@ export function LegalPages({
             <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>Dokumen Resmi · Kepatuhan UU PDP No. 27 Tahun 2022</span>
+                <span>Dokumen Resmi · Kepatuhan UU PDP No. 27 Tahun 2022 &amp; Google Play</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
                 Kebijakan Privasi Homyx
@@ -251,15 +251,16 @@ export function LegalPages({
                 Kebijakan ini menjelaskan bagaimana Homyx mengumpulkan, menyimpan, mengisolasi, dan melindungi data pribadi warga maupun pengurus lingkungan sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Terakhir diperbarui: November 2026 · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx
+                Terakhir diperbarui: Desember 2026 · Pengembang: Homyx · Kontak Resmi Privasi:{' '}
+                <span className="font-mono text-slate-700 dark:text-slate-300">{adminEmail}</span> · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx
               </p>
             </header>
 
-            {/* Section 1: Identitas & Peran Layanan */}
+            {/* Section 1: Identitas, Peran Layanan & Batasan Usia */}
             <section className="space-y-3">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span>1. Identitas &amp; Peran Layanan</span>
+                <span>1. Identitas, Peran Layanan &amp; Batasan Usia Pengguna</span>
               </h2>
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
@@ -267,6 +268,9 @@ export function LegalPages({
                 </p>
                 <p>
                   Dalam kerangka UU PDP No. 27 Tahun 2022, Pengurus Lingkungan (Ketua RT/RW atau pengelola perumahan terdaftar) bertindak sebagai <strong>Pengendali Data Pribadi</strong> di tingkat lingkungan masing-masing, sedangkan Homyx bertindak sebagai <strong>Prosesor Data Pribadi</strong> yang menyediakan infrastruktur penyimpanan dan pemrosesan aplikasi secara terisolasi.
+                </p>
+                <p>
+                  Aplikasi dan akun pengguna Homyx ditujukan khusus untuk pengguna dewasa berusia <strong>18 tahun ke atas</strong> (Pengurus Lingkungan, Kepala Keluarga/Wali yang sah, serta Petugas Keamanan) dan tidak ditujukan untuk dioperasikan oleh anak-anak di bawah umur.
                 </p>
               </div>
             </section>
@@ -287,7 +291,7 @@ export function LegalPages({
                     a. Identitas Kependudukan
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Nama Lengkap, Nomor Induk Kependudukan (NIK), Nomor Kartu Keluarga (No. KK), Tempat &amp; Tanggal Lahir, Jenis Kelamin, Status Perkawinan, Kewarganegaraan, Agama, Pekerjaan, serta Blok / Alamat Rumah.
+                    Nama Lengkap, Nomor Induk Kependudukan (NIK), Nomor Kartu Keluarga (No. KK), Tempat &amp; Tanggal Lahir, Jenis Kelamin, Status Perkawinan, Kewarganegaraan, Agama, Pekerjaan, serta Blok / Alamat Rumah. (Penginputan data anggota keluarga di bawah umur hanya dilakukan oleh kepala keluarga atau orang tua/wali yang sah).
                   </p>
                 </div>
 
@@ -296,7 +300,7 @@ export function LegalPages({
                     b. Akun &amp; Kontak Komunikasi
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Nomor HP / WhatsApp aktif, alamat Email (Gmail, Yahoo, Outlook, atau email kantor), peran pengguna (Warga, Pengurus, Satpam), serta PIN / Password yang disimpan secara terenkripsi.
+                    Nomor HP / WhatsApp aktif, alamat Email, tautan autentikasi Akun Google (OAuth), peran pengguna (Warga, Pengurus, Satpam), serta PIN / Password yang dikelola dan disimpan secara terenkripsi.
                   </p>
                 </div>
 
@@ -314,17 +318,21 @@ export function LegalPages({
                     d. Keamanan Lingkungan &amp; Audit
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Log aktivasi sinyal darurat (SOS) beserta kategori/lokasi rumah pelapor, akses tautan CCTV lingkungan sesuai hak akses peran, serta log aktivitas administratif pengurus.
+                    Log aktivasi sinyal darurat (SOS) beserta kategori/lokasi rumah pelapor, foto laporan keluhan/keamanan warga, akses tautan CCTV lingkungan sesuai hak akses peran, catatan permohonan penghapusan akun, serta log aktivitas administratif pengurus.
                   </p>
                 </div>
               </div>
+
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+                Homyx <strong>tidak menampilkan iklan pihak ketiga</strong>, <strong>tidak menggunakan pelacak periklanan (Advertising ID)</strong>, dan hanya mengakses kamera atau galeri foto perangkat apabila pengguna memilih secara aktif untuk mengunggah foto bukti transfer, laporan lingkungan, atau lampiran surat.
+              </p>
             </section>
 
-            {/* Section 3: Tujuan Pemrosesan & Isolasi Data */}
+            {/* Section 3: Tujuan Pemrosesan, Isolasi Data & Infrastruktur */}
             <section className="space-y-3">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Lock className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span>3. Tujuan Pemrosesan &amp; Isolasi Data (perumahan_id)</span>
+                <span>3. Tujuan Pemrosesan, Isolasi Data (perumahan_id) &amp; Infrastruktur</span>
               </h2>
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
@@ -334,16 +342,32 @@ export function LegalPages({
                   Setiap dokumen dan koleksi data diisolasi secara ketat berdasarkan kode lingkungan unik (<span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">perumahan_id</span>) dan dilengkapi aturan akses berbasis peran (<span className="font-semibold">Firestore Security Rules</span>). Akun Satpam hanya dapat melihat direktori nama dan nomor rumah tanpa akses ke data kependudukan sensitif (NIK/No. KK) maupun laporan keuangan, sedangkan warga hanya dapat mengakses profil, surat, dan tagihan No. KK miliknya sendiri.
                 </p>
                 <p>
-                  Data terstruktur dan autentikasi dijalankan di atas infrastruktur terenkripsi <strong>Google Firebase</strong>, sedangkan berkas lampiran gambar (bukti transfer, foto laporan, dan syarat surat) disimpan aman melalui layanan <strong>Cloudinary</strong>.
+                  Seluruh pertukaran data antara perangkat pengguna dan server dienkripsi selama transmisi menggunakan protokol <strong>HTTPS/TLS</strong>. Antarmuka aplikasi disajikan melalui jaringan pengiriman konten (CDN) terenkripsi (<strong>Cloudflare</strong>), sementara data terstruktur dan autentikasi diproses pada infrastruktur <strong>Google Firebase</strong> serta berkas lampiran gambar disimpan melalui layanan <strong>Cloudinary</strong>. Karena lokasi pusat data penyedia layanan cloud global tersebut dapat berada di luar wilayah Republik Indonesia, Homyx memastikan seluruh transfer dan penyimpanan data lintas negara memenuhi standar keamanan informasi internasional yang setara dengan ketentuan UU PDP.
                 </p>
               </div>
             </section>
 
-            {/* Section 4: Hak Warga (Subjek Data) & Permintaan Hapus Akun */}
+            {/* Section 4: Jangka Waktu Penyimpanan (Retensi) Data */}
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Clock className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <span>4. Jangka Waktu Penyimpanan (Retensi) Data</span>
+              </h2>
+              <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
+                <p>
+                  Data pribadi warga disimpan selama akun dan status kependudukan warga masih aktif pada lingkungan terdaftar. Apabila warga pindah domisili atau mengajukan penghapusan akun melalui Pengurus/Admin, data identitas kependudukan akan dihapus atau dianonimkan secara permanen paling lambat <strong>3 x 24 jam</strong> setelah permohonan diterima dan diverifikasi (atau <strong>seketika/instan</strong> apabila pengguna memakai fitur hapus akun mandiri di dalam aplikasi).
+                </p>
+                <p>
+                  Khusus untuk catatan riwayat transaksi iuran, kas RT/RW, dan arsip nomor surat pengantar, data tetap disimpan selama <strong>5 (lima) tahun</strong> untuk kepentingan audit keuangan dan akuntabilitas administrasi lingkungan. Sementara itu, apabila satu lingkungan/perumahan dinonaktifkan karena masa berlangganan berakhir, data cadangan lingkungan disimpan maksimal <strong>30 (tiga puluh) hari kalender</strong> sebelum dijadwalkan untuk penghapusan permanen.
+                </p>
+              </div>
+            </section>
+
+            {/* Section 5: Hak Warga (Subjek Data) & Permintaan Hapus Akun */}
             <section className="space-y-4">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span>4. Hak Warga (Subjek Data) &amp; Permintaan Hapus Akun</span>
+                <span>5. Hak Warga (Subjek Data) &amp; Permintaan Hapus Akun</span>
               </h2>
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
@@ -354,26 +378,46 @@ export function LegalPages({
                     <strong>Memeriksa &amp; Mengakses Data:</strong> Melihat data identitas, riwayat iuran, dan riwayat surat miliknya di portal warga.
                   </li>
                   <li>
-                    <strong>Memperbaiki Data:</strong> Meminta pembaruan atau koreksi apabila terdapat kesalahan penulisan NIK, No. KK, alamat blok, atau kontak melalui Pengurus Lingkungan setempat.
+                    <strong>Memperbaiki Data:</strong> Meminta pembaruan atau koreksi apabila terdapat kesalahan penulisan NIK, No. KK, alamat blok, atau kontak melalui Pengurus Lingkungan setempat maupun Admin Pusat Homyx.
                   </li>
                   <li>
                     <strong>Mengajukan Penghapusan Akun &amp; Data:</strong> Meminta penonaktifan atau penghapusan permanen data pribadi apabila sudah pindah domisili atau menarik persetujuan pemrosesan data, sepanjang tidak bertentangan dengan kewajiban administrasi/audit keuangan RT/RW yang sedang berjalan.
                   </li>
                 </ul>
+                <p>
+                  Untuk mengajukan pemeriksaan, koreksi, atau penghapusan data, warga dapat menghubungi Pengurus Lingkungan (RT/RW) setempat, langsung menghubungi Admin Pusat Homyx melalui WhatsApp maupun email{' '}
+                  <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{adminEmail}</span>, atau melalui halaman resmi{' '}
+                  <a
+                    href="/hapus-akun"
+                    onClick={(e) => handleLinkClick(e, '/hapus-akun')}
+                    className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                  >
+                    Penghapusan Akun &amp; Data Homyx
+                  </a>
+                  . Seluruh permohonan akan diverifikasi dan ditindaklanjuti dalam waktu maksimal <strong>3 x 24 jam</strong> sejak permintaan diterima.
+                </p>
               </div>
 
-              {/* Action Card with WhatsApp Admin Pusat Shortcut */}
+              {/* Action Card with Delete Account Link & WhatsApp/Email Admin Pusat */}
               <div className="bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
                     Ajukan Pemeriksaan, Koreksi, atau Penghapusan Data
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-                    Anda dapat menghubungi Pengurus Lingkungan (RT/RW) setempat terlebih dahulu, atau menghubungi langsung Admin Pusat Homyx melalui WhatsApp maupun email{' '}
+                    Anda dapat menghubungi Pengurus Lingkungan (RT/RW) setempat, membuka halaman penghapusan akun resmi, atau menghubungi langsung Admin Pusat Homyx melalui WhatsApp maupun email{' '}
                     <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{adminEmail}</span>.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <a
+                    href="/hapus-akun"
+                    onClick={(e) => handleLinkClick(e, '/hapus-akun')}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    <UserX className="w-4 h-4 shrink-0" />
+                    <span>Halaman Hapus Akun</span>
+                  </a>
                   {waPrivacyDeleteUrl ? (
                     <a
                       href={waPrivacyDeleteUrl}
@@ -396,6 +440,24 @@ export function LegalPages({
                 </div>
               </div>
             </section>
+
+            {/* Section 6: Penanganan Insiden Kebocoran Data & Pembaruan Kebijakan */}
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <span>6. Penanganan Insiden Kebocoran Data &amp; Pembaruan Kebijakan</span>
+              </h2>
+              <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>
+                    <strong>Notifikasi Kegagalan Pelindungan Data:</strong> Apabila terjadi insiden keamanan yang mengakibatkan akses tidak sah atau kebocoran data pribadi, Homyx wajib memberitahukan secara tertulis kepada Pengurus Lingkungan (selaku Pengendali Data), warga terdampak, dan otoritas pengawas terkait paling lambat <strong>3 x 24 jam</strong> sejak insiden terdeteksi, disertai langkah mitigasi yang dilakukan.
+                  </li>
+                  <li>
+                    <strong>Perubahan Kebijakan Privasi:</strong> Homyx dapat memperbarui Kebijakan Privasi ini sewaktu-waktu menyesuaikan perkembangan fitur atau regulasi. Setiap perubahan substansial akan diinformasikan melalui notifikasi di dalam aplikasi atau email terdaftar sebelum kebijakan baru mulai berlaku.
+                  </li>
+                </ul>
+              </div>
+            </section>
           </article>
         ) : page === 'terms' ? (
           <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-10 space-y-8">
@@ -412,7 +474,7 @@ export function LegalPages({
                 Dengan mendaftarkan lingkungan baru atau mengakses portal Homyx sebagai pengurus, satpam, maupun warga, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan berikut.
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Terakhir diperbarui: November 2026 · Berlaku bagi seluruh pengguna platform Homyx
+                Terakhir diperbarui: Desember 2026 · Berlaku bagi seluruh pengguna platform Homyx
               </p>
             </header>
 
@@ -580,7 +642,7 @@ export function LegalPages({
                   <ol className="list-decimal pl-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
                     <li>Jika Anda sudah tidak memiliki akses login atau perangkat sebelumnya, isi formulir permohonan di bagian bawah halaman ini.</li>
                     <li>Kirimkan detail akun terdaftar (Nama, No. HP / Email, dan Nama Perumahan / RT-RW) melalui WhatsApp atau Email resmi Admin Pusat.</li>
-                    <li>Tim Admin Pusat akan memverifikasi kepemilikan data bersama Pengurus RT/RW setempat dan memproses penghapusan maksimal <strong>7 hari kerja</strong>.</li>
+                    <li>Tim Admin Pusat akan memverifikasi kepemilikan data bersama Pengurus RT/RW setempat dan memproses penghapusan maksimal <strong>3 x 24 jam</strong> sejak permintaan diterima.</li>
                   </ol>
                 </div>
               </div>
@@ -625,7 +687,7 @@ export function LegalPages({
               <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 <Clock className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Waktu Pemrosesan:</strong> Penghapusan mandiri melalui menu di dalam aplikasi diproses <strong>seketika (instan)</strong>. Permohonan melalui formulir admin diproses maksimal <strong>7 hari kerja</strong>. Untuk penutupan satu lingkungan/perumahan penuh, data cadangan lingkungan dipertahankan maksimal <strong>30 hari kalender</strong> sebelum penghapusan permanen.
+                  <strong>Waktu Pemrosesan:</strong> Penghapusan mandiri melalui menu di dalam aplikasi diproses <strong>seketika (instan)</strong>. Permohonan melalui formulir admin diproses maksimal <strong>3 x 24 jam</strong> sejak permintaan diterima. Untuk penutupan satu lingkungan/perumahan penuh, data cadangan lingkungan dipertahankan maksimal <strong>30 hari kalender</strong> sebelum penghapusan permanen.
                 </span>
               </div>
             </section>

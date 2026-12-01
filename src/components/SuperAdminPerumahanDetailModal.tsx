@@ -17,6 +17,7 @@ import {
   ExternalLink,
   FilePlus2,
   Loader2,
+  Pencil,
   Power,
   QrCode,
   Search,
@@ -35,6 +36,7 @@ import {
   createSingleTagihanIuran,
   formatPeriodeBulan,
   generateMassalTagihanIuran,
+  updateWargaDataBySuperAdmin,
 } from '../services/perumahanService';
 import type {
   InvitedWarga,
@@ -55,8 +57,10 @@ export interface UnifiedPerumahanUser {
   role: UserRole;
   no_rumah: string;
   no_kk: string;
+  nik: string;
   no_hp: string;
   email: string;
+  bulan_masuk?: string;
   isActive: boolean;
   isActivatedAuth: boolean;
 }
@@ -120,8 +124,10 @@ export function buildUnifiedUsersForPerumahan(
       role: u.role,
       no_rumah: u.no_rumah || matchedInvite?.no_rumah || '-',
       no_kk: u.no_kk || pii?.no_kk || matchedInvite?.no_kk || '-',
+      nik: pii?.nik || matchedInvite?.nik || '-',
       no_hp: pii?.no_hp || matchedInvite?.no_hp || '-',
       email: pii?.email || matchedInvite?.email || '-',
+      bulan_masuk: u.bulan_masuk || matchedInvite?.bulan_masuk || '',
       isActive,
       isActivatedAuth: true,
     });
@@ -143,8 +149,10 @@ export function buildUnifiedUsersForPerumahan(
       role: inv.role,
       no_rumah: inv.no_rumah || '-',
       no_kk: inv.no_kk || '-',
+      nik: inv.nik || '-',
       no_hp: inv.no_hp || '-',
       email: inv.email || '-',
+      bulan_masuk: inv.bulan_masuk || '',
       isActive,
       isActivatedAuth: inv.status === 'active' || Boolean(inv.activated_uid),
     });
@@ -197,6 +205,20 @@ export function SuperAdminPerumahanDetailModal({
   const [isGeneratingMassal, setIsGeneratingMassal] = useState(false);
   const [massalError, setMassalError] = useState<string | null>(null);
   const [massalResultMsg, setMassalResultMsg] = useState<string | null>(null);
+
+  // Edit / Koreksi Data Warga & Pengurus (UU PDP)
+  const [editTarget, setEditTarget] = useState<UnifiedPerumahanUser | null>(null);
+  const [editNama, setEditNama] = useState('');
+  const [editRumah, setEditRumah] = useState('');
+  const [editKk, setEditKk] = useState('');
+  const [editNik, setEditNik] = useState('');
+  const [editHp, setEditHp] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editRole, setEditRole] = useState<Exclude<UserRole, 'super_admin'>>('warga');
+  const [editBulanMasuk, setEditBulanMasuk] = useState('');
+  const [editAlasan, setEditAlasan] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
 
 
@@ -418,6 +440,59 @@ export function SuperAdminPerumahanDetailModal({
       );
     } finally {
       setTogglingKey(null);
+    }
+  };
+
+  const handleOpenEditUser = (target: UnifiedPerumahanUser) => {
+    setEditTarget(target);
+    setEditNama(target.nama === '-' ? '' : target.nama);
+    setEditRumah(target.no_rumah === '-' ? '' : target.no_rumah);
+    setEditKk(target.no_kk === '-' ? '' : target.no_kk);
+    setEditNik(target.nik === '-' ? '' : target.nik);
+    setEditHp(target.no_hp === '-' ? '' : target.no_hp);
+    setEditEmail(target.email === '-' ? '' : target.email);
+    setEditRole(target.role === 'super_admin' ? 'warga' : target.role);
+    setEditBulanMasuk(target.bulan_masuk || '');
+    setEditAlasan('');
+    setEditError(null);
+  };
+
+  const handleSaveEditUser = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editTarget || isSavingEdit) return;
+    setIsSavingEdit(true);
+    setEditError(null);
+    setFeedback(null);
+
+    try {
+      await updateWargaDataBySuperAdmin(
+        perumahan.id,
+        {
+          uid: editTarget.uid,
+          inviteId: editTarget.inviteId,
+          oldNama: editTarget.nama,
+          oldRumah: editTarget.no_rumah,
+          oldRole: editTarget.role,
+        },
+        {
+          nama: editNama,
+          no_rumah: editRumah,
+          no_kk: editKk,
+          nik: editNik,
+          no_hp: editHp,
+          email: editEmail,
+          role: editRole,
+          bulan_masuk: editBulanMasuk,
+          alasan_koreksi: editAlasan,
+        },
+        superAdminAuditActor
+      );
+      setFeedback(`Data "${editNama.trim()}" berhasil dikoreksi & dicatat ke log audit.`);
+      setEditTarget(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Gagal menyimpan koreksi data warga.');
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -752,19 +827,29 @@ export function SuperAdminPerumahanDetailModal({
                           )}
                         </td>
                         <td className="py-3 px-4 text-right">
-                          <button
-                            type="button"
-                            disabled={togglingKey === p.key}
-                            onClick={() => void handleToggleUserStatus(p)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border cursor-pointer ${
-                              p.isActive
-                                ? 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border-red-200 dark:border-red-800'
-                                : 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
-                            }`}
-                          >
-                            <Power className="w-3.5 h-3.5" />
-                            <span>{p.isActive ? 'Nonaktifkan' : 'Aktifkan'}</span>
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditUser(p)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={togglingKey === p.key}
+                              onClick={() => void handleToggleUserStatus(p)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border cursor-pointer ${
+                                p.isActive
+                                  ? 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border-red-200 dark:border-red-800'
+                                  : 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
+                              }`}
+                            >
+                              <Power className="w-3.5 h-3.5" />
+                              <span>{p.isActive ? 'Nonaktifkan' : 'Aktifkan'}</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -872,7 +957,14 @@ export function SuperAdminPerumahanDetailModal({
                         </td>
                         <td className="py-3 px-4 text-right">
                           <div className="inline-flex items-center justify-end gap-1.5">
-
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditUser(w)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
                             <button
                               type="button"
                               disabled={togglingKey === w.key}
@@ -1158,6 +1250,200 @@ export function SuperAdminPerumahanDetailModal({
                 <span>
                   {isGeneratingMassal ? 'Memproses...' : 'Generate Tagihan Massal'}
                 </span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Sub-modal: Edit / Koreksi Data Warga & Pengurus (UU PDP) */}
+      {editTarget && (
+        <div className="fixed inset-0 z-60 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
+          <form
+            onSubmit={handleSaveEditUser}
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 shadow-xl my-auto"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Koreksi Data Warga / Pengurus (UU PDP)
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Perubahan otomatis memperbarui direktori, data PII terisolasi, &amp; log audit admin.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSavingEdit}
+                onClick={() => setEditTarget(null)}
+                className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Nama Lengkap *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  disabled={isSavingEdit}
+                  value={editNama}
+                  onChange={(e) => setEditNama(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Blok / No. Rumah
+                </label>
+                <input
+                  type="text"
+                  maxLength={40}
+                  disabled={isSavingEdit}
+                  value={editRumah}
+                  onChange={(e) => setEditRumah(e.target.value)}
+                  placeholder="Contoh: A1 / 01"
+                  className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Peran
+                </label>
+                <select
+                  disabled={isSavingEdit}
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value as Exclude<UserRole, 'super_admin'>)}
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                >
+                  <option value="warga">Warga</option>
+                  <option value="ketua_rt">Ketua RT / Lingkungan</option>
+                  <option value="sekretaris">Sekretaris</option>
+                  <option value="bendahara">Bendahara</option>
+                  <option value="pengurus">Pengurus Lingkungan</option>
+                  <option value="security">Keamanan / Security</option>
+                  <option value="satpam">Satpam / Keamanan</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Nomor KK
+                </label>
+                <input
+                  type="text"
+                  maxLength={32}
+                  disabled={isSavingEdit}
+                  value={editKk}
+                  onChange={(e) => setEditKk(e.target.value)}
+                  placeholder="16 digit No. KK"
+                  className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  NIK
+                </label>
+                <input
+                  type="text"
+                  maxLength={32}
+                  disabled={isSavingEdit}
+                  value={editNik}
+                  onChange={(e) => setEditNik(e.target.value)}
+                  placeholder="16 digit NIK"
+                  className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  No. HP / WhatsApp
+                </label>
+                <input
+                  type="text"
+                  maxLength={32}
+                  disabled={isSavingEdit}
+                  value={editHp}
+                  onChange={(e) => setEditHp(e.target.value)}
+                  placeholder="0812xxx / 62812xxx"
+                  className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  maxLength={254}
+                  disabled={isSavingEdit}
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="nama@email.com"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Bulan Mulai Terdaftar (YYYY-MM)
+                </label>
+                <input
+                  type="month"
+                  disabled={isSavingEdit}
+                  value={editBulanMasuk}
+                  onChange={(e) => setEditBulanMasuk(e.target.value)}
+                  className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Catatan / Alasan Koreksi (Audit UU PDP)
+                </label>
+                <input
+                  type="text"
+                  maxLength={250}
+                  disabled={isSavingEdit}
+                  value={editAlasan}
+                  onChange={(e) => setEditAlasan(e.target.value)}
+                  placeholder="Contoh: Permintaan koreksi NIK & No. KK via email warga"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+            </div>
+
+            {editError && (
+              <div className="p-2.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-800 dark:text-red-300">
+                {editError}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isSavingEdit}
+                onClick={() => setEditTarget(null)}
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingEdit}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                {isSavingEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{isSavingEdit ? 'Menyimpan...' : 'Simpan Koreksi Data'}</span>
               </button>
             </div>
           </form>

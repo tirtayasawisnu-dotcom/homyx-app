@@ -1,4 +1,4 @@
-import { AlertCircle, Building2, CreditCard, Megaphone } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Building2, CreditCard, Megaphone } from 'lucide-react';
 import type {
   Pengumuman,
   Perumahan,
@@ -45,8 +45,11 @@ export function Banners({
     role === 'pengurus';
 
   // Non-billing announcements visible to ALL roles in the housing complex
+  const warningPlatform = platformAnnouncements.filter(
+    (a) => a.aktif && a.tipe === 'peringatan'
+  );
   const nonBillingPlatform = platformAnnouncements.filter(
-    (a) => a.aktif && a.tipe !== 'info_harga'
+    (a) => a.aktif && a.tipe !== 'info_harga' && a.tipe !== 'peringatan'
   );
   // Billing / price-change announcements visible ONLY to Pengurus
   const billingPlatform = platformAnnouncements.filter(
@@ -86,6 +89,26 @@ export function Banners({
           </div>
         </div>
       </div>
+
+      {/* Warning / Security & Privacy Notice Banner (All Users) */}
+      {warningPlatform.length > 0 && (
+        <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800/80 px-4 sm:px-6 py-2.5">
+          <div className="max-w-7xl mx-auto space-y-1.5">
+            {warningPlatform.slice(0, 2).map((pa) => (
+              <div
+                key={pa.id}
+                className="flex items-start gap-2.5 text-xs sm:text-sm text-amber-950 dark:text-amber-100"
+              >
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+                <p className="leading-snug">
+                  <span className="font-semibold">Peringatan Sistem Homyx — {pa.judul}:</span>{' '}
+                  <span>{pa.isi}</span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Banner 2: Non-Billing Information Banner (All Warga, Security, Pengurus) */}
       {(importantPengumuman.length > 0 || nonBillingPlatform.length > 0) && (
