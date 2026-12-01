@@ -193,6 +193,7 @@ export function TabIuran({
     Math.max(0, Number(perumahan.total_iuran_rutin ?? 0))
   );
   const [massalKeterangan, setMassalKeterangan] = useState('');
+  const [perbaruiBelumBayar, setPerbaruiBelumBayar] = useState(true);
   const [isGeneratingMassal, setIsGeneratingMassal] = useState(false);
   const [massalError, setMassalError] = useState<string | null>(null);
   const [massalResultMsg, setMassalResultMsg] = useState<string | null>(null);
@@ -753,6 +754,7 @@ export function TabIuran({
     setMassalKeterangan(
       `Iuran Rutin ${NAMA_BULAN_ID[selectedMonth - 1]} ${selectedYear}`
     );
+    setPerbaruiBelumBayar(true);
     setMassalError(null);
     setMassalResultMsg(null);
     setShowGenerateMassalModal(true);
@@ -762,6 +764,8 @@ export function TabIuran({
   const massalPreviewStats = useMemo(() => {
     const periodeKey = formatPeriodeBulan(massalTahun, massalBulan);
     let existingCount = 0;
+    let existingUnpaidCount = 0;
+    let existingProtectedCount = 0;
     let toCreateCount = 0;
 
     for (const w of activeResidents) {
@@ -769,6 +773,16 @@ export function TabIuran({
       const existingPay = getPaymentForResidentMonth(w, massalBulan, massalTahun);
       if (existingTagihan || existingPay) {
         existingCount += 1;
+        const isProtected =
+          existingTagihan?.status === 'lunas' ||
+          existingTagihan?.status === 'menunggu_verifikasi' ||
+          existingPay?.status === 'lunas' ||
+          existingPay?.status === 'menunggu_verifikasi';
+        if (isProtected) {
+          existingProtectedCount += 1;
+        } else {
+          existingUnpaidCount += 1;
+        }
       } else {
         toCreateCount += 1;
       }
@@ -778,6 +792,8 @@ export function TabIuran({
       periodeKey,
       totalActive: activeResidents.length,
       existingCount,
+      existingUnpaidCount,
+      existingProtectedCount,
       toCreateCount,
     };
   }, [activeResidents, massalBulan, massalTahun, scopedTagihanList, scopedIuranList]);
@@ -800,6 +816,7 @@ export function TabIuran({
           keterangan:
             massalKeterangan.trim() ||
             `Iuran Rutin ${NAMA_BULAN_ID[massalBulan - 1]} ${massalTahun}`,
+          perbarui_belum_bayar: perbaruiBelumBayar,
         },
         auditActor
       );
@@ -3332,10 +3349,30 @@ export function TabIuran({
                   <strong className="text-emerald-800 dark:text-emerald-300">{massalPreviewStats.toCreateCount} KK</strong>
                 </li>
                 <li>
-                  • Dilewati &amp; dilindungi otomatis (tagihan sudah terbit / lunas / menunggu verifikasi):{' '}
-                  <strong className="text-amber-800 dark:text-amber-300">{massalPreviewStats.existingCount} KK</strong>
+                  • Tagihan Belum Bayar yang sudah ada:{' '}
+                  <strong className="text-blue-800 dark:text-blue-300">{massalPreviewStats.existingUnpaidCount} KK</strong>
+                </li>
+                <li>
+                  • Sudah Lunas / Menunggu Verifikasi (tetap dilindungi):{' '}
+                  <strong className="text-amber-800 dark:text-amber-300">{massalPreviewStats.existingProtectedCount} KK</strong>
                 </li>
               </ul>
+
+              {massalPreviewStats.existingUnpaidCount > 0 && (
+                <label className="flex items-start gap-2 pt-2 border-t border-emerald-200/80 dark:border-emerald-800 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={perbaruiBelumBayar}
+                    disabled={isGeneratingMassal}
+                    onChange={(e) => setPerbaruiBelumBayar(e.target.checked)}
+                    className="mt-0.5 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-600 cursor-pointer"
+                  />
+                  <span className="text-[11px] leading-relaxed text-emerald-950 dark:text-emerald-100">
+                    <strong>Perbarui {massalPreviewStats.existingUnpaidCount} tagihan Belum Bayar</strong> ke tarif baru{' '}
+                    <span className="font-mono font-bold">{formatRupiah(massalNominal)}</span> (tagihan yang sudah Lunas atau Menunggu Verifikasi tidak akan diubah).
+                  </span>
+                </label>
+              )}
 
               {routinePosBreakdown.length > 0 && (
                 <div className="pt-2 border-t border-emerald-200/80 dark:border-emerald-800 space-y-1">

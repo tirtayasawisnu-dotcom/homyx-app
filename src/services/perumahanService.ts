@@ -893,12 +893,14 @@ export async function generateMassalTagihanIuran(
     nominal: number;
     rincian_pos?: RincianPosSnapshotItem[];
     keterangan?: string;
+    perbarui_belum_bayar?: boolean;
     created_by_uid?: string;
     created_by_nama?: string;
   },
   auditActor?: AdminAuditActor
 ): Promise<{
   createdCount: number;
+  updatedCount: number;
   skippedCount: number;
   totalActive: number;
   periodeBulan: string;
@@ -962,11 +964,25 @@ export async function generateMassalTagihanIuran(
     payload.rincian_pos && payload.rincian_pos.length > 0
       ? payload.rincian_pos
       : perumahanData?.pos_iuran_rutin || [];
-  const snapshotRincianPos = sanitizeRincianPosSnapshot(activePosItems, nominalVal);
+  let snapshotRincianPos = sanitizeRincianPosSnapshot(activePosItems, nominalVal);
   const sumSnapshotPos = snapshotRincianPos.reduce(
     (sum, item) => sum + Number(item.nominal || 0),
     0
   );
+  if (nominalVal > 0 && sumSnapshotPos !== nominalVal && !(payload.rincian_pos && payload.rincian_pos.length > 0)) {
+    if (snapshotRincianPos.length > 0 && nominalVal > sumSnapshotPos) {
+      snapshotRincianPos = [
+        ...snapshotRincianPos,
+        {
+          id: 'penyesuaian_tarif',
+          nama: 'Penyesuaian Tarif Rutin',
+          nominal: nominalVal - sumSnapshotPos,
+        },
+      ];
+    } else {
+      snapshotRincianPos = sanitizeRincianPosSnapshot([], nominalVal);
+    }
+  }
   const totalNominalVal = nominalVal > 0 ? nominalVal : sumSnapshotPos;
 
   const usersList = usersSnap.docs
@@ -992,6 +1008,7 @@ export async function generateMassalTagihanIuran(
   if (activeKkHouseholds.length === 0) {
     return {
       createdCount: 0,
+      updatedCount: 0,
       skippedCount: 0,
       totalActive: 0,
       periodeBulan,
@@ -999,69 +1016,134 @@ export async function generateMassalTagihanIuran(
     };
   }
 
-  // 2. Kumpulkan seluruh tagihan utama yang sudah ada pada perumahan_id dan periode_bulan tersebut
-  //    (Dokumen tagihan yang sudah terbit TIDAK PERNAH diubah atau di-reset)
-  const existingDocIds = new Set<string>();
-  const existingKkSegments = new Set<string>();
-  const existingKkNormalized = new Set<string>();
+  // 2. Kumpulkan seluruh tagihan & pembayaran utama pada perumahan_id dan periode_bulan tersebut
+  const periodTagihanDocs = existingTagihanSnap.docs
+    .map((d) => ({ id: d.id, data: d.data() as TagihanIuran }))
+    .filter(
+      ({ data: t }) =>
+        !t.is_susulan &&
+        !t.pos_id &&
+        t.perumahan_id === perumahanId &&
+        (t.periode_bulan === periodeBulan ||
+          (t.bulan === payload.bulan && t.tahun === payload.tahun)) &&
+        t.status !== 'dibatalkan' &&
+        t.status !== 'ditolak'
+    );
 
-  existingTagihanSnap.docs.forEach((d) => {
-    const t = d.data() as TagihanIuran;
-    if (t.is_susulan || t.pos_id) return;
-    if (
-      t.perumahan_id === perumahanId &&
-      t.periode_bulan === periodeBulan &&
-      t.status !== 'dibatalkan' &&
-      t.status !== 'ditolak'
-    ) {
-      existingDocIds.add(d.id);
-      if (t.warga_id) existingKkSegments.add(sanitizeTagihanIdSegment(t.warga_id));
-      if (t.uid_warga) existingKkSegments.add(sanitizeTagihanIdSegment(t.uid_warga));
-      const tNoKk = (t.no_kk || t.no_rumah || '').trim().toLowerCase();
-      if (tNoKk) {
-        existingKkNormalized.add(tNoKk);
-        existingKkSegments.add(sanitizeTagihanIdSegment(tNoKk));
-      }
-    }
-  });
-
-  existingPaySnap.docs.forEach((d) => {
-    const p = d.data() as PembayaranIuran;
-    if (p.is_susulan || p.pos_id) return;
-    if (
-      p.perumahan_id === perumahanId &&
-      p.tipe === 'rutin' &&
-      p.periode_bulan === payload.bulan &&
-      p.periode_tahun === payload.tahun &&
-      (p.status === 'lunas' || p.status === 'menunggu_verifikasi' || p.status === 'belum_bayar')
-    ) {
-      existingDocIds.add(d.id);
-      if (p.uid_warga) existingKkSegments.add(sanitizeTagihanIdSegment(p.uid_warga));
-      const pNoKk = (p.no_kk || p.no_rumah || '').trim().toLowerCase();
-      if (pNoKk) {
-        existingKkNormalized.add(pNoKk);
-        existingKkSegments.add(sanitizeTagihanIdSegment(pNoKk));
-      }
-    }
-  });
+  const periodPayDocs = existingPaySnap.docs
+    .map((d) => ({ id: d.id, data: d.data() as PembayaranIuran }))
+    .filter(
+      ({ data: p }) =>
+        !p.is_susulan &&
+        !p.pos_id &&
+        p.perumahan_id === perumahanId &&
+        p.tipe === 'rutin' &&
+        p.periode_bulan === payload.bulan &&
+        p.periode_tahun === payload.tahun &&
+        (p.status === 'lunas' || p.status === 'menunggu_verifikasi' || p.status === 'belum_bayar')
+    );
 
   let createdCount = 0;
+  let updatedCount = 0;
   let skippedCount = 0;
+  const processedDocIds = new Set<string>();
 
-  // 3. Tulis 1 tagihan per No. KK unik dengan ID deterministik ${perumahan_id}_${no_kk}_${periode_bulan}
-  //    beserta snapshot rincian_pos & total_nominal saat tagihan diterbitkan
+  // 3. Proses 1 tagihan per No. KK unik dengan ID deterministik ${perumahan_id}_${no_kk}_${periode_bulan}
   for (const w of activeKkHouseholds) {
     const effectiveNoKk = (w.no_kk && w.no_kk !== '-' ? w.no_kk : w.no_rumah || w.uid).trim();
     const cleanNoKk = sanitizeTagihanIdSegment(effectiveNoKk);
     const customDocId = buildTagihanDocId(perumahanId, cleanNoKk, periodeBulan);
     const normalizedKk = effectiveNoKk.toLowerCase();
+    const cleanUid = sanitizeTagihanIdSegment(w.uid);
+    const normalizedRumah = (w.no_rumah || '').trim().toLowerCase();
 
-    const alreadyExists =
-      existingDocIds.has(customDocId) ||
-      existingKkSegments.has(cleanNoKk) ||
-      (normalizedKk && existingKkNormalized.has(normalizedKk));
+    const matchingTagihan = periodTagihanDocs.filter(({ id, data: t }) => {
+      if (id === customDocId) return true;
+      const tWargaSeg = sanitizeTagihanIdSegment(t.warga_id || '');
+      const tUidSeg = sanitizeTagihanIdSegment(t.uid_warga || '');
+      if (
+        (tWargaSeg && (tWargaSeg === cleanNoKk || tWargaSeg === cleanUid)) ||
+        (tUidSeg && (tUidSeg === cleanNoKk || tUidSeg === cleanUid)) ||
+        t.uid_warga === w.uid ||
+        t.warga_id === w.uid
+      ) {
+        return true;
+      }
+      const tNoKk = (t.no_kk || '').trim().toLowerCase();
+      if (normalizedKk && tNoKk && tNoKk === normalizedKk) return true;
+      if (!tNoKk && normalizedRumah && normalizedRumah !== '-') {
+        return (t.no_rumah || '').trim().toLowerCase() === normalizedRumah;
+      }
+      return false;
+    });
 
-    if (alreadyExists) {
+    const matchingPay = periodPayDocs.filter(({ id, data: p }) => {
+      if (id === customDocId) return true;
+      if (matchingTagihan.some((mt) => mt.id === p.tagihan_id || mt.id === id)) return true;
+      const pUidSeg = sanitizeTagihanIdSegment(p.uid_warga || '');
+      if (p.uid_warga === w.uid || (pUidSeg && (pUidSeg === cleanNoKk || pUidSeg === cleanUid))) {
+        return true;
+      }
+      const pNoKk = (p.no_kk || '').trim().toLowerCase();
+      if (normalizedKk && pNoKk && pNoKk === normalizedKk) return true;
+      if (!pNoKk && normalizedRumah && normalizedRumah !== '-') {
+        return (p.no_rumah || '').trim().toLowerCase() === normalizedRumah;
+      }
+      return false;
+    });
+
+    const isProtected =
+      matchingTagihan.some(
+        (t) => t.data.status === 'lunas' || t.data.status === 'menunggu_verifikasi'
+      ) ||
+      matchingPay.some(
+        (p) => p.data.status === 'lunas' || p.data.status === 'menunggu_verifikasi'
+      );
+
+    if (isProtected) {
+      skippedCount += 1;
+      continue;
+    }
+
+    if (matchingTagihan.length > 0 || matchingPay.length > 0) {
+      if (payload.perbarui_belum_bayar) {
+        try {
+          for (const td of matchingTagihan) {
+            if (td.data.status === 'belum_bayar') {
+              await updateDoc(doc(db, 'tagihan_iuran', td.id), {
+                nominal: totalNominalVal,
+                total_nominal: totalNominalVal,
+                rincian_pos: snapshotRincianPos,
+                keterangan: ketText,
+                updated_at: serverTimestamp(),
+              });
+            }
+          }
+          for (const pd of matchingPay) {
+            if (pd.data.status === 'belum_bayar') {
+              await updateDoc(doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', pd.id), {
+                nominal: totalNominalVal,
+                total_nominal: totalNominalVal,
+                rincian_pos: snapshotRincianPos,
+                updated_at: serverTimestamp(),
+              });
+            }
+          }
+          updatedCount += 1;
+        } catch (error) {
+          handleFirestoreError(
+            error,
+            OperationType.UPDATE,
+            `tagihan_iuran/${matchingTagihan[0]?.id || customDocId}`
+          );
+        }
+      } else {
+        skippedCount += 1;
+      }
+      continue;
+    }
+
+    if (processedDocIds.has(customDocId)) {
       skippedCount += 1;
       continue;
     }
@@ -1090,9 +1172,7 @@ export async function generateMassalTagihanIuran(
         updated_at: serverTimestamp(),
       });
 
-      existingDocIds.add(customDocId);
-      existingKkSegments.add(cleanNoKk);
-      if (normalizedKk) existingKkNormalized.add(normalizedKk);
+      processedDocIds.add(customDocId);
       createdCount += 1;
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `tagihan_iuran/${customDocId}`);
@@ -1103,10 +1183,16 @@ export async function generateMassalTagihanIuran(
     .map((p) => `${p.nama} (Rp${Number(p.nominal).toLocaleString('id-ID')})`)
     .join(' + ');
 
-  const summaryMessage =
-    createdCount === 0 && skippedCount > 0
-      ? `Semua Kepala Keluarga (No. KK) aktif di perumahan ini sudah memiliki tagihan untuk bulan tersebut (${skippedCount} KK dilewati & dilindungi tanpa perubahan tarif).`
-      : `Berhasil membuat ${createdCount} tagihan baru dengan snapshot rincian pos [${posNamesSummary}]. ${skippedCount} KK yang sudah terbit dilewati (dilindungi).`;
+  let summaryMessage = '';
+  if (createdCount === 0 && updatedCount === 0 && skippedCount > 0) {
+    summaryMessage = `Semua Kepala Keluarga (No. KK) aktif di perumahan ini sudah memiliki tagihan untuk bulan tersebut (${skippedCount} KK dilewati & dilindungi tanpa perubahan tarif).`;
+  } else {
+    const parts: string[] = [];
+    if (createdCount > 0) parts.push(`${createdCount} tagihan baru dibuat`);
+    if (updatedCount > 0) parts.push(`${updatedCount} tagihan belum bayar diperbarui ke tarif baru`);
+    if (skippedCount > 0) parts.push(`${skippedCount} KK sudah lunas/menunggu verifikasi tetap dilindungi`);
+    summaryMessage = `${parts.join(', ')} dengan snapshot rincian pos [${posNamesSummary}].`;
+  }
 
   // 4. Catat ke dalam Log Aktivitas Admin lengkap dengan perumahan_id
   await recordAdminActivity(perumahanId, auditActor, {
@@ -1118,6 +1204,7 @@ export async function generateMassalTagihanIuran(
 
   return {
     createdCount,
+    updatedCount,
     skippedCount,
     totalActive: activeKkHouseholds.length,
     periodeBulan,

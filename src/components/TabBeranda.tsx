@@ -144,7 +144,7 @@ export function TabBeranda({
       currentUserNoKk || userUid,
       currentPeriodeStr
     );
-    return tagihanList.find((t) => {
+    const candidates = tagihanList.filter((t) => {
       if (t.perumahan_id !== perumahan.id) return false;
       if (t.status === 'dibatalkan' || t.status === 'ditolak') return false;
       if (t.is_susulan || t.pos_id) return false;
@@ -161,6 +161,17 @@ export function TabBeranda({
           (currentHouse && t.no_rumah === currentHouse)
       );
     });
+    if (candidates.length <= 1) return candidates[0];
+    return [...candidates].sort((a, b) => {
+      const rank = (s?: string) => (s === 'lunas' ? 3 : s === 'menunggu_verifikasi' ? 2 : 1);
+      const rDiff = rank(b.status) - rank(a.status);
+      if (rDiff !== 0) return rDiff;
+      if (a.id === deterministicId) return -1;
+      if (b.id === deterministicId) return 1;
+      const ta = a.updated_at?.toMillis?.() ?? a.created_at?.toMillis?.() ?? 0;
+      const tb = b.updated_at?.toMillis?.() ?? b.created_at?.toMillis?.() ?? 0;
+      return tb - ta;
+    })[0];
   }, [
     tagihanList,
     perumahan.id,
