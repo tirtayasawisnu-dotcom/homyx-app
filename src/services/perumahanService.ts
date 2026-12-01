@@ -1057,6 +1057,19 @@ export async function generateMassalTagihanIuran(
     const cleanUid = sanitizeTagihanIdSegment(w.uid);
     const normalizedRumah = (w.no_rumah || '').trim().toLowerCase();
 
+    const householdMemberUids = new Set<string>([w.uid]);
+    for (const u of usersList) {
+      if (u.is_deleted || u.status_hunian !== 'aktif') continue;
+      const uPiiKk = (u.no_kk || piiMap[u.uid]?.no_kk || u.no_rumah || '').trim().toLowerCase();
+      const uRumah = (u.no_rumah || '').trim().toLowerCase();
+      if (
+        (normalizedKk && uPiiKk && uPiiKk === normalizedKk) ||
+        (normalizedRumah && normalizedRumah !== '-' && uRumah === normalizedRumah)
+      ) {
+        householdMemberUids.add(u.uid);
+      }
+    }
+
     const matchingTagihan = periodTagihanDocs.filter(({ id, data: t }) => {
       if (id === customDocId) return true;
       const tWargaSeg = sanitizeTagihanIdSegment(t.warga_id || '');
@@ -1064,15 +1077,20 @@ export async function generateMassalTagihanIuran(
       if (
         (tWargaSeg && (tWargaSeg === cleanNoKk || tWargaSeg === cleanUid)) ||
         (tUidSeg && (tUidSeg === cleanNoKk || tUidSeg === cleanUid)) ||
-        t.uid_warga === w.uid ||
-        t.warga_id === w.uid
+        householdMemberUids.has(t.uid_warga || '') ||
+        householdMemberUids.has(t.warga_id || '')
       ) {
         return true;
       }
       const tNoKk = (t.no_kk || '').trim().toLowerCase();
-      if (normalizedKk && tNoKk && tNoKk === normalizedKk) return true;
-      if (!tNoKk && normalizedRumah && normalizedRumah !== '-') {
-        return (t.no_rumah || '').trim().toLowerCase() === normalizedRumah;
+      if (normalizedKk && tNoKk && tNoKk !== '-' && tNoKk === normalizedKk) return true;
+      if (
+        normalizedRumah &&
+        normalizedRumah !== '-' &&
+        (t.no_rumah || '').trim().toLowerCase() === normalizedRumah &&
+        (!tNoKk || tNoKk === '-' || tNoKk === normalizedRumah)
+      ) {
+        return true;
       }
       return false;
     });
@@ -1081,13 +1099,21 @@ export async function generateMassalTagihanIuran(
       if (id === customDocId) return true;
       if (matchingTagihan.some((mt) => mt.id === p.tagihan_id || mt.id === id)) return true;
       const pUidSeg = sanitizeTagihanIdSegment(p.uid_warga || '');
-      if (p.uid_warga === w.uid || (pUidSeg && (pUidSeg === cleanNoKk || pUidSeg === cleanUid))) {
+      if (
+        householdMemberUids.has(p.uid_warga || '') ||
+        (pUidSeg && (pUidSeg === cleanNoKk || pUidSeg === cleanUid))
+      ) {
         return true;
       }
       const pNoKk = (p.no_kk || '').trim().toLowerCase();
-      if (normalizedKk && pNoKk && pNoKk === normalizedKk) return true;
-      if (!pNoKk && normalizedRumah && normalizedRumah !== '-') {
-        return (p.no_rumah || '').trim().toLowerCase() === normalizedRumah;
+      if (normalizedKk && pNoKk && pNoKk !== '-' && pNoKk === normalizedKk) return true;
+      if (
+        normalizedRumah &&
+        normalizedRumah !== '-' &&
+        (p.no_rumah || '').trim().toLowerCase() === normalizedRumah &&
+        (!pNoKk || pNoKk === '-' || pNoKk === normalizedRumah)
+      ) {
+        return true;
       }
       return false;
     });

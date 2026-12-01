@@ -192,6 +192,7 @@ export function TabIuran({
   const [massalNominal, setMassalNominal] = useState<number>(
     Math.max(0, Number(perumahan.total_iuran_rutin ?? 0))
   );
+  const [massalPosItems, setMassalPosItems] = useState<PosIuranItem[]>([]);
   const [massalKeterangan, setMassalKeterangan] = useState('');
   const [perbaruiBelumBayar, setPerbaruiBelumBayar] = useState(true);
   const [isGeneratingMassal, setIsGeneratingMassal] = useState(false);
@@ -750,7 +751,13 @@ export function TabIuran({
   const openGenerateMassalModal = () => {
     setMassalBulan(selectedMonth);
     setMassalTahun(selectedYear);
-    setMassalNominal(tarifBulanan);
+    const initialPos = routinePosBreakdown.map((item) => ({ ...item }));
+    const initialPosSum = initialPos.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.nominal || 0)),
+      0
+    );
+    setMassalPosItems(initialPos);
+    setMassalNominal(tarifBulanan > 0 ? tarifBulanan : initialPosSum);
     setMassalKeterangan(
       `Iuran Rutin ${NAMA_BULAN_ID[selectedMonth - 1]} ${selectedYear}`
     );
@@ -759,6 +766,71 @@ export function TabIuran({
     setMassalResultMsg(null);
     setShowGenerateMassalModal(true);
   };
+
+  const handleMassalPosNominalChange = (idx: number, rawValue: string) => {
+    const nextNominal = Math.max(0, Number(rawValue || 0));
+    const updated = massalPosItems.map((item, i) =>
+      i === idx ? { ...item, nominal: nextNominal } : item
+    );
+    const nextTotal = updated.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.nominal || 0)),
+      0
+    );
+    setMassalPosItems(updated);
+    setMassalNominal(nextTotal);
+    setMassalResultMsg(null);
+  };
+
+  const handleResetMassalPos = () => {
+    const resetPos = routinePosBreakdown.map((item) => ({ ...item }));
+    const resetSum = resetPos.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.nominal || 0)),
+      0
+    );
+    setMassalPosItems(resetPos);
+    setMassalNominal(tarifBulanan > 0 ? tarifBulanan : resetSum);
+    setMassalResultMsg(null);
+  };
+
+  const massalPosSum = useMemo(() => {
+    return massalPosItems.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.nominal || 0)),
+      0
+    );
+  }, [massalPosItems]);
+
+  const massalEffectiveRincianPos = useMemo<RincianPosSnapshotItem[]>(() => {
+    if (massalNominal <= 0) return [];
+    const activeEdited = massalPosItems
+      .filter((item) => item && item.nama && Number(item.nominal) > 0)
+      .map((item) => ({
+        id: item.id,
+        nama: item.nama,
+        nominal: Math.max(0, Number(item.nominal)),
+      }));
+    const sumEdited = activeEdited.reduce((sum, item) => sum + item.nominal, 0);
+
+    if (activeEdited.length > 0 && sumEdited === massalNominal) {
+      return activeEdited;
+    }
+    if (activeEdited.length > 0 && massalNominal > sumEdited) {
+      return [
+        ...activeEdited,
+        {
+          id: 'penyesuaian_tarif',
+          nama: 'Penyesuaian Tarif Rutin',
+          nominal: massalNominal - sumEdited,
+        },
+      ];
+    }
+    return [
+      {
+        id: 'rutin_default',
+        nama: 'Iuran Rutin Bulanan',
+        nominal: massalNominal,
+      },
+    ];
+  }, [massalPosItems, massalNominal]);
 
   // Live preview stats for Generate Tagihan Massal 1 Bulan
   const massalPreviewStats = useMemo(() => {
@@ -813,6 +885,8 @@ export function TabIuran({
           bulan: massalBulan,
           tahun: massalTahun,
           nominal: massalNominal,
+          rincian_pos:
+            massalEffectiveRincianPos.length > 0 ? massalEffectiveRincianPos : undefined,
           keterangan:
             massalKeterangan.trim() ||
             `Iuran Rutin ${NAMA_BULAN_ID[massalBulan - 1]} ${massalTahun}`,
@@ -1306,7 +1380,7 @@ export function TabIuran({
         );
 
         if (matchedSnapshotPos) {
-          const snapshotNominal = Math.max(0, Number(matchedSnapshotPos.nominal || pos.nominal));
+          const snapshotNominal = Math.max(0, Number(matchedSnapshotPos.nominal ?? pos.nominal));
           if (pay?.status === 'lunas' || tagihan?.status === 'lunas') {
             return {
               month: monthNum,
@@ -3209,7 +3283,7 @@ export function TabIuran({
         >
           <form
             onSubmit={handleGenerateMassalSubmit}
-            className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-auto"
           >
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
@@ -3312,13 +3386,65 @@ export function TabIuran({
                 required
                 disabled={isGeneratingMassal}
                 value={massalNominal}
-                onChange={(e) => setMassalNominal(Math.max(0, Number(e.target.value)))}
+                onChange={(e) => {
+                  setMassalNominal(Math.max(0, Number(e.target.value)));
+                  setMassalResultMsg(null);
+                }}
                 className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
               />
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                 Default mengikuti tarif iuran rutin lingkungan saat ini ({formatRupiah(tarifBulanan)}).
               </p>
             </div>
+
+            {massalPosItems.length > 0 && (
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    Atur Nominal per Pos (Khusus Bulan Ini)
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isGeneratingMassal}
+                    onClick={handleResetMassalPos}
+                    className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                  >
+                    Reset ke Pengaturan
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Ubah nominal tiap pos di bawah (tidak mengubah Pengaturan permanen). Isi <strong>0</strong> jika pos belum berlaku pada bulan ini.
+                </p>
+                <div className="space-y-1.5">
+                  {massalPosItems.map((pos, idx) => (
+                    <div
+                      key={`${pos.id || pos.nama}-${idx}`}
+                      className="flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1.5"
+                    >
+                      <span className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
+                        {pos.nama}
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">Rp</span>
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={isGeneratingMassal}
+                          value={pos.nominal}
+                          onChange={(e) => handleMassalPosNominalChange(idx, e.target.value)}
+                          className="w-28 px-2 py-1 text-xs font-mono text-right bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {massalNominal !== massalPosSum && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
+                    Nominal Tagihan per KK ({formatRupiah(massalNominal)}) berbeda dengan total pos di atas ({formatRupiah(massalPosSum)}). Tagihan akan disimpan sesuai preview rincian di bawah.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -3374,14 +3500,14 @@ export function TabIuran({
                 </label>
               )}
 
-              {routinePosBreakdown.length > 0 && (
+              {massalEffectiveRincianPos.length > 0 && (
                 <div className="pt-2 border-t border-emerald-200/80 dark:border-emerald-800 space-y-1">
                   <p className="text-[11px] font-semibold text-emerald-950 dark:text-emerald-200">
-                    Snapshot <code className="font-mono">rincian_pos</code> yang disimpan ke setiap dokumen tagihan baru:
+                    Snapshot <code className="font-mono">rincian_pos</code> yang disimpan ke dokumen tagihan:
                   </p>
                   <div className="bg-white/90 dark:bg-slate-900/90 border border-emerald-200 dark:border-emerald-800 rounded-md p-2 space-y-0.5">
-                    {routinePosBreakdown.map((pos) => (
-                      <div key={pos.id} className="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300">
+                    {massalEffectiveRincianPos.map((pos, idx) => (
+                      <div key={`${pos.id || pos.nama}-${idx}`} className="flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300">
                         <span>{pos.nama}</span>
                         <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                           {formatRupiah(pos.nominal)}

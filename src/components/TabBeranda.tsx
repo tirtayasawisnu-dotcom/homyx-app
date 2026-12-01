@@ -184,7 +184,7 @@ export function TabBeranda({
   ]);
 
   const currentMonthPayment = useMemo(() => {
-    return iuranList.find(
+    const matches = iuranList.filter(
       (p) =>
         (!p.perumahan_id || p.perumahan_id === perumahan.id) &&
         p.tipe === 'rutin' &&
@@ -194,10 +194,20 @@ export function TabBeranda({
         p.periode_tahun === currentYear &&
         p.status !== 'dibatalkan' &&
         p.status !== 'ditolak' &&
+        p.status !== 'belum_bayar' &&
         ((currentUserNoKk && (p.no_kk || p.no_rumah || '').trim() === currentUserNoKk) ||
           p.uid_warga === userUid ||
           (currentHouse && p.no_rumah === currentHouse))
     );
+    if (matches.length <= 1) return matches[0];
+    return [...matches].sort((a, b) => {
+      const rank = (s?: string) => (s === 'lunas' ? 3 : s === 'menunggu_verifikasi' ? 2 : 1);
+      const rDiff = rank(b.status) - rank(a.status);
+      if (rDiff !== 0) return rDiff;
+      const ta = a.updated_at?.toMillis?.() ?? a.created_at?.toMillis?.() ?? 0;
+      const tb = b.updated_at?.toMillis?.() ?? b.created_at?.toMillis?.() ?? 0;
+      return tb - ta;
+    })[0];
   }, [iuranList, perumahan.id, currentMonth, currentYear, userUid, currentHouse, currentUserNoKk]);
 
   // Supplemental bills (Tagihan Susulan Bulan Ini) for the logged-in household
