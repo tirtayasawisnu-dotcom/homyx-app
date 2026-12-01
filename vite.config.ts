@@ -57,7 +57,10 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['playstore-feature-graphic-1024x500.png'],
+          globIgnores: [
+            'playstore-feature-graphic-1024x500.png',
+            'playstore-screen-*.png',
+          ],
           navigateFallbackDenylist: [/^\/\.well-known\//, /^\/api\//],
           runtimeCaching: [
             {
