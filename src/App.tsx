@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import {
   Bug,
@@ -24,26 +24,55 @@ import {
 } from 'lucide-react';
 import { Banners } from './components/Banners';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { FormLaporanBug } from './components/FormLaporanBug';
 import { HomyxLogo } from './components/HomyxLogo';
 import { LandingPage } from './components/LandingPage';
-import { LegalPages } from './components/LegalPages';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SosFloatingButton } from './components/SosFloatingButton';
-import { SuperAdminPanel } from './components/SuperAdminPanel';
 import { TabBeranda } from './components/TabBeranda';
-import { TabCctv } from './components/TabCctv';
-import { TabFaq } from './components/TabFaq';
-import { TabHapusAkun } from './components/TabHapusAkun';
-import { TabIuran } from './components/TabIuran';
-import { TabKas } from './components/TabKas';
-import { TabKelolaCms } from './components/TabKelolaCms';
-import { TabLangganan } from './components/TabLangganan';
-import { TabLogAktivitas } from './components/TabLogAktivitas';
-import { TabPengaturan } from './components/TabPengaturan';
-import { TabSurat } from './components/TabSurat';
-import { TabWarga } from './components/TabWarga';
+
+const FormLaporanBug = lazy(() =>
+  import('./components/FormLaporanBug').then((m) => ({ default: m.FormLaporanBug }))
+);
+const LegalPages = lazy(() =>
+  import('./components/LegalPages').then((m) => ({ default: m.LegalPages }))
+);
+const SuperAdminPanel = lazy(() =>
+  import('./components/SuperAdminPanel').then((m) => ({ default: m.SuperAdminPanel }))
+);
+const TabCctv = lazy(() =>
+  import('./components/TabCctv').then((m) => ({ default: m.TabCctv }))
+);
+const TabFaq = lazy(() =>
+  import('./components/TabFaq').then((m) => ({ default: m.TabFaq }))
+);
+const TabHapusAkun = lazy(() =>
+  import('./components/TabHapusAkun').then((m) => ({ default: m.TabHapusAkun }))
+);
+const TabIuran = lazy(() =>
+  import('./components/TabIuran').then((m) => ({ default: m.TabIuran }))
+);
+const TabKas = lazy(() =>
+  import('./components/TabKas').then((m) => ({ default: m.TabKas }))
+);
+const TabKelolaCms = lazy(() =>
+  import('./components/TabKelolaCms').then((m) => ({ default: m.TabKelolaCms }))
+);
+const TabLangganan = lazy(() =>
+  import('./components/TabLangganan').then((m) => ({ default: m.TabLangganan }))
+);
+const TabLogAktivitas = lazy(() =>
+  import('./components/TabLogAktivitas').then((m) => ({ default: m.TabLogAktivitas }))
+);
+const TabPengaturan = lazy(() =>
+  import('./components/TabPengaturan').then((m) => ({ default: m.TabPengaturan }))
+);
+const TabSurat = lazy(() =>
+  import('./components/TabSurat').then((m) => ({ default: m.TabSurat }))
+);
+const TabWarga = lazy(() =>
+  import('./components/TabWarga').then((m) => ({ default: m.TabWarga }))
+);
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
 import { ThemeProvider, ThemeToggleButton } from './contexts/ThemeContext';
 import { db } from './firebase';
@@ -96,10 +125,12 @@ function TenantPortal() {
     dismissAutoRecovered,
     mapping,
     perumahan,
+    perumahanNotFound,
     currentWarga,
     currentPii,
     billingConfig,
     signOutUser,
+    refreshProfile,
   } = useFirebase();
 
   const [currentPath, setCurrentPath] = useState<string>(() =>
@@ -107,7 +138,24 @@ function TenantPortal() {
   );
   const [activeTab, setActiveTab] = useState<TenantTabId>('beranda');
   const [showBugModal, setShowBugModal] = useState(false);
+  const [loadingStuck, setLoadingStuck] = useState(false);
   const isPlayStoreCompanion = useMemo(() => isAndroidPlayStoreCompanionMode(), []);
+
+  const isWaitingStartup =
+    !isAuthReady ||
+    isSyncingProfile ||
+    Boolean(user && mapping && !unregisteredUser && mapping.role !== 'super_admin' && !perumahan && !perumahanNotFound);
+
+  useEffect(() => {
+    if (!isWaitingStartup) {
+      setLoadingStuck(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setLoadingStuck(true);
+    }, 10000);
+    return () => window.clearTimeout(timer);
+  }, [isWaitingStartup]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -573,37 +621,49 @@ function TenantPortal() {
     return items;
   }, [role, isPlayStoreCompanion]);
 
+  const renderLazyFallback = (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
+      <div className="text-sm text-slate-600 dark:text-slate-300">Memuat halaman...</div>
+    </div>
+  );
+
   if (currentPath === '/privacy-policy') {
     return (
-      <LegalPages
-        page="privacy"
-        billingConfig={billingConfig}
-        onNavigate={navigateTo}
-      />
+      <Suspense fallback={renderLazyFallback}>
+        <LegalPages
+          page="privacy"
+          billingConfig={billingConfig}
+          onNavigate={navigateTo}
+        />
+      </Suspense>
     );
   }
 
   if (currentPath === '/terms-of-service') {
     return (
-      <LegalPages
-        page="terms"
-        billingConfig={billingConfig}
-        onNavigate={navigateTo}
-      />
+      <Suspense fallback={renderLazyFallback}>
+        <LegalPages
+          page="terms"
+          billingConfig={billingConfig}
+          onNavigate={navigateTo}
+        />
+      </Suspense>
     );
   }
 
   if (currentPath === '/hapus-akun' || currentPath === '/delete-account') {
     return (
-      <LegalPages
-        page="delete-account"
-        billingConfig={billingConfig}
-        onNavigate={navigateTo}
-        onOpenInAppDelete={() => {
-          setActiveTab('hapus_akun');
-          navigateTo('/');
-        }}
-      />
+      <Suspense fallback={renderLazyFallback}>
+        <LegalPages
+          page="delete-account"
+          billingConfig={billingConfig}
+          onNavigate={navigateTo}
+          onOpenInAppDelete={() => {
+            setActiveTab('hapus_akun');
+            navigateTo('/');
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -613,6 +673,40 @@ function TenantPortal() {
         <div className="w-full max-w-md space-y-4">
           <div className="h-8 w-40 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse mx-auto" />
           <div className="h-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse" />
+          {loadingStuck && (
+            <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-center space-y-3">
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Koneksi membutuhkan waktu lebih lama dari biasanya. Silakan muat ulang halaman atau coba sinkronisasi ulang.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                >
+                  Muat Ulang
+                </button>
+                {user && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void refreshProfile()}
+                      className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+                    >
+                      Coba Lagi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void signOutUser()}
+                      className="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg cursor-pointer"
+                    >
+                      Keluar Akun
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -623,13 +717,48 @@ function TenantPortal() {
   }
 
   if (mapping.role === 'super_admin') {
-    return <SuperAdminPanel />;
+    return (
+      <Suspense fallback={renderLazyFallback}>
+        <SuperAdminPanel />
+      </Suspense>
+    );
   }
 
   if (!perumahan) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
-        <div className="text-sm text-slate-600 dark:text-slate-300">Memuat data lingkungan perumahan...</div>
+        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 text-center space-y-3">
+          <div className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            {perumahanNotFound
+              ? 'Data perumahan untuk akun Anda tidak ditemukan atau sudah tidak aktif.'
+              : 'Memuat data lingkungan perumahan...'}
+          </div>
+          {(perumahanNotFound || loadingStuck) && (
+            <>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                {perumahanNotFound
+                  ? 'Hubungi pengurus RT/RW untuk memastikan akun Anda terdaftar pada perumahan yang aktif, atau keluar untuk masuk dengan akun lain.'
+                  : 'Koneksi database tampak lambat di jaringan Anda. Anda dapat memuat ulang halaman atau keluar akun lalu login kembali.'}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                >
+                  Muat Ulang
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void signOutUser()}
+                  className="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg cursor-pointer"
+                >
+                  Keluar Akun
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     );
   }
@@ -843,6 +972,14 @@ function TenantPortal() {
           />
         )}
 
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+              Memuat menu...
+            </div>
+          }
+        >
+
         {activeTab === 'cctv' && (
           <TabCctv
             perumahan={perumahan}
@@ -1013,6 +1150,7 @@ function TenantPortal() {
             onNavigate={navigateTo}
           />
         )}
+        </Suspense>
       </main>
       </div>
 
@@ -1041,16 +1179,24 @@ function TenantPortal() {
               </button>
             </div>
 
-            <FormLaporanBug
-              compact
-              userUid={user.uid}
-              userEmail={user.email || undefined}
-              pelaporNama={currentWarga?.nama || user.displayName || 'Warga'}
-              perumahanId={perumahan.id}
-              namaPerumahan={perumahan.nama_perumahan}
-              noRumah={currentWarga?.no_rumah}
-              role={mapping.role}
-            />
+            <Suspense
+              fallback={
+                <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  Memuat formulir...
+                </div>
+              }
+            >
+              <FormLaporanBug
+                compact
+                userUid={user.uid}
+                userEmail={user.email || undefined}
+                pelaporNama={currentWarga?.nama || user.displayName || 'Warga'}
+                perumahanId={perumahan.id}
+                namaPerumahan={perumahan.nama_perumahan}
+                noRumah={currentWarga?.no_rumah}
+                role={mapping.role}
+              />
+            </Suspense>
           </div>
         </div>
       )}

@@ -36,6 +36,7 @@ interface FirebaseContextValue {
   dismissAutoRecovered: () => void;
   mapping: UserMapping | null;
   perumahan: Perumahan | null;
+  perumahanNotFound: boolean;
   currentWarga: WargaDirectoryUser | null;
   currentPii: WargaPrivatePii | null;
   billingConfig: PlatformBillingConfig;
@@ -58,6 +59,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [autoRecoveredBanner, setAutoRecoveredBanner] = useState(false);
   const [mapping, setMapping] = useState<UserMapping | null>(null);
   const [perumahan, setPerumahan] = useState<Perumahan | null>(null);
+  const [perumahanNotFound, setPerumahanNotFound] = useState(false);
   const [currentWarga, setCurrentWarga] = useState<WargaDirectoryUser | null>(null);
   const [currentPii, setCurrentPii] = useState<WargaPrivatePii | null>(null);
   const [billingConfig, setBillingConfig] = useState<PlatformBillingConfig>(DEFAULT_BILLING_CONFIG);
@@ -120,6 +122,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       if (!nextUser) {
         setMapping(null);
         setPerumahan(null);
+        setPerumahanNotFound(false);
         setCurrentWarga(null);
         setCurrentPii(null);
         setUnregisteredUser(false);
@@ -137,17 +140,23 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !mapping || mapping.role === 'super_admin' || mapping.perumahan_id === 'global_admin') {
       setPerumahan(null);
+      setPerumahanNotFound(false);
       setCurrentWarga(null);
       setCurrentPii(null);
       return;
     }
 
+    setPerumahanNotFound(false);
     const pId = mapping.perumahan_id;
     const unsubPerumahan = onSnapshot(
       doc(db, 'perumahan', pId),
       (snap) => {
         if (snap.exists()) {
+          setPerumahanNotFound(false);
           setPerumahan({ id: snap.id, ...(snap.data() as Omit<Perumahan, 'id'>) });
+        } else {
+          setPerumahan(null);
+          setPerumahanNotFound(true);
         }
       },
       (error) => {
@@ -231,6 +240,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       dismissAutoRecovered: () => setAutoRecoveredBanner(false),
       mapping,
       perumahan,
+      perumahanNotFound,
       currentWarga,
       currentPii,
       billingConfig,
@@ -250,6 +260,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       autoRecoveredBanner,
       mapping,
       perumahan,
+      perumahanNotFound,
       currentWarga,
       currentPii,
       billingConfig,
