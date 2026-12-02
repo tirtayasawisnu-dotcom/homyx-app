@@ -477,28 +477,7 @@ function TenantPortal() {
         )
       );
 
-      let tenantLogDocs: LogAktivitasAdmin[] = [];
-      let globalCmsLogDocs: LogAktivitasAdmin[] = [];
-      const mergeAuditLogs = () => {
-        const merged = [...tenantLogDocs, ...globalCmsLogDocs].sort((a, b) => {
-          const ta = a.created_at?.toMillis() ?? 0;
-          const tb = b.created_at?.toMillis() ?? 0;
-          return tb - ta;
-        });
-        // Deduplicate by actor_uid + jenis_aktivitas + target_info + timestamp second
-        const seen = new Set<string>();
-        const unique: LogAktivitasAdmin[] = [];
-        for (const item of merged) {
-          const sec = item.created_at ? Math.floor(item.created_at.toMillis() / 2000) : 0;
-          const key = `${item.actor_uid}|${item.jenis_aktivitas}|${item.target_info || ''}|${sec}`;
-          if (!seen.has(key)) {
-            seen.add(key);
-            unique.push(item);
-          }
-        }
-        setAdminLogs(unique);
-      };
-
+      // Strictly load audit logs scoped ONLY to this perumahan's pengurus (never global_admin or other perumahan)
       unsubs.push(
         onSnapshot(
           query(
@@ -507,39 +486,20 @@ function TenantPortal() {
             limit(100)
           ),
           (snap) => {
-            tenantLogDocs = snap.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<LogAktivitasAdmin, 'id'>),
-            }));
-            mergeAuditLogs();
-          },
-          (err) =>
-            handleFirestoreError(err, OperationType.LIST, `perumahan/${perumahanId}/log_aktivitas_admin`)
-        )
-      );
-
-      unsubs.push(
-        onSnapshot(
-          query(
-            collection(db, 'log_aktivitas_admin'),
-            orderBy('created_at', 'desc'),
-            limit(100)
-          ),
-          (snap) => {
-            globalCmsLogDocs = snap.docs
+            const scopedLogs = snap.docs
               .map((d) => ({
-                id: `global_${d.id}`,
+                id: d.id,
                 ...(d.data() as Omit<LogAktivitasAdmin, 'id'>),
               }))
               .filter(
                 (item) =>
-                  item.perumahan_id === perumahanId ||
-                  item.perumahan_id === 'global_admin' ||
-                  item.kategori === 'Kelola Konten (CMS)'
+                  (!item.perumahan_id || item.perumahan_id === perumahanId) &&
+                  item.actor_role !== 'super_admin'
               );
-            mergeAuditLogs();
+            setAdminLogs(scopedLogs);
           },
-          (err) => handleFirestoreError(err, OperationType.LIST, 'log_aktivitas_admin')
+          (err) =>
+            handleFirestoreError(err, OperationType.LIST, `perumahan/${perumahanId}/log_aktivitas_admin`)
         )
       );
     } else {

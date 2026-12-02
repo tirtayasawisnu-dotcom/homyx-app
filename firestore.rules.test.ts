@@ -91,10 +91,24 @@ function canModifyTerminalSubscription(existingStatus: string): 'ALLOW' | 'PERMI
   return existingStatus === 'menunggu_verifikasi' ? 'ALLOW' : 'PERMISSION_DENIED';
 }
 
+function canReadTenantAuditLog(auth: SimAuth | null, perumahanId: string, actorRole: Role): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (auth.perumahanId !== perumahanId) return 'PERMISSION_DENIED';
+  if (actorRole === 'super_admin') return 'PERMISSION_DENIED';
+  return auth.role === 'ketua_rt' || auth.role === 'sekretaris' || auth.role === 'bendahara' ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
+function canReadGlobalAuditLog(auth: SimAuth | null): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  return isSuperAdmin(auth) ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
 export function runDirtyDozenAudit(): { passed: number; total: number } {
   const wargaA: SimAuth = { uid: 'w1', email: 'w1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'warga' };
   const satpam: SimAuth = { uid: 's1', email: 's1@warga.app', emailVerified: false, perumahanId: 'p1', role: 'security' };
   const bendahara: SimAuth = { uid: 'b1', email: 'b1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'bendahara' };
+  const ketuaA: SimAuth = { uid: 'k1', email: 'k1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'ketua_rt' };
   const spoofAdmin: SimAuth = { uid: 'x1', email: 'tirtayasawisnu@gmail.com', emailVerified: false, perumahanId: 'p1', role: 'warga' };
 
   const checks: Array<[string, 'ALLOW' | 'PERMISSION_DENIED', 'ALLOW' | 'PERMISSION_DENIED']> = [
@@ -111,6 +125,9 @@ export function runDirtyDozenAudit(): { passed: number; total: number } {
     ['10. Warga forging lunas status on proof submit', canCreateWargaIuranProof(wargaA, { status: 'lunas', verified_by: 'auto' }), 'PERMISSION_DENIED'],
     ['11. Voiding kas without reason', canVoidTransaksiKas(bendahara, 'p1', NOW_MS - 1 * HOUR_MS, '  '), 'PERMISSION_DENIED'],
     ['12. Modifying terminal subscription payment', canModifyTerminalSubscription('lunas'), 'PERMISSION_DENIED'],
+    ['13a. Pengurus reading global audit log collection', canReadGlobalAuditLog(ketuaA), 'PERMISSION_DENIED'],
+    ['13b. Pengurus reading cross-tenant audit log', canReadTenantAuditLog(ketuaA, 'p2', 'ketua_rt'), 'PERMISSION_DENIED'],
+    ['13c. Pengurus viewing super_admin entry in tenant log', canReadTenantAuditLog(ketuaA, 'p1', 'super_admin'), 'PERMISSION_DENIED'],
   ];
 
   for (const [label, actual, expected] of checks) {

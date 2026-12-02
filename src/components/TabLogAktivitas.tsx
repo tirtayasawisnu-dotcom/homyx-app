@@ -56,9 +56,18 @@ export function TabLogAktivitas({
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'Semua' | AuditCategory>('Semua');
 
+  const scopedLogs = useMemo(() => {
+    if (role === 'super_admin') return logs;
+    return logs.filter(
+      (log) =>
+        (!log.perumahan_id || log.perumahan_id === perumahanId) &&
+        log.actor_role !== 'super_admin'
+    );
+  }, [logs, role, perumahanId]);
+
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return logs.filter((log) => {
+    return scopedLogs.filter((log) => {
       if (categoryFilter !== 'Semua' && log.kategori !== categoryFilter) {
         return false;
       }
@@ -66,13 +75,13 @@ export function TabLogAktivitas({
       const haystack = `${log.actor_nama} ${log.actor_email || ''} ${log.jenis_aktivitas} ${log.kategori} ${log.detail} ${log.target_info || ''}`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [logs, search, categoryFilter]);
+  }, [scopedLogs, search, categoryFilter]);
 
   const stats = useMemo(() => {
     let iuranDanKas = 0;
     let backupDanPengaturan = 0;
     let wargaDanSurat = 0;
-    for (const log of logs) {
+    for (const log of scopedLogs) {
       if (log.kategori === 'Tagihan & Iuran' || log.kategori === 'Keuangan Kas') {
         iuranDanKas++;
       } else if (log.kategori === 'Pengaturan & Backup') {
@@ -82,7 +91,7 @@ export function TabLogAktivitas({
       }
     }
     return { iuranDanKas, backupDanPengaturan, wargaDanSurat };
-  }, [logs]);
+  }, [scopedLogs]);
 
   if (!isPengurus) {
     return (
@@ -114,7 +123,7 @@ export function TabLogAktivitas({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-16 sm:pb-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -122,7 +131,7 @@ export function TabLogAktivitas({
             <span>Log Aktivitas Admin (Audit Trail)</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Rekam jejak otomatis dan permanen setiap perubahan penting pengurus di{' '}
+            Rekam jejak otomatis aktivitas pengurus di{' '}
             <span className="font-semibold text-slate-700 dark:text-slate-200">{namaPerumahan}</span>.
           </p>
         </div>
@@ -143,7 +152,7 @@ export function TabLogAktivitas({
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
           <p className="text-xs text-slate-500 dark:text-slate-400">Total Aktivitas Tercatat</p>
           <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-            {logs.length}
+            {scopedLogs.length}
           </p>
         </div>
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
@@ -186,8 +195,54 @@ export function TabLogAktivitas({
         </div>
       </div>
 
-      {/* Immutable Audit Trail Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+      {/* Mobile Card List (readable without horizontal scrolling) */}
+      <div className="md:hidden space-y-3">
+        {filteredLogs.length === 0 ? (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            Belum ada log aktivitas admin yang sesuai filter.
+          </div>
+        ) : (
+          filteredLogs.map((log) => (
+            <div
+              key={log.id}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="inline-block px-2 py-0.5 text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded">
+                  {log.kategori}
+                </span>
+                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                  {formatDateTimeId(log.created_at)}
+                </span>
+              </div>
+
+              <div>
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  {log.jenis_aktivitas}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">
+                  Oleh <span className="font-semibold text-slate-800 dark:text-slate-200">{log.actor_nama}</span>{' '}
+                  (<span className="text-emerald-700 dark:text-emerald-400 font-medium">{formatRoleLabel(log.actor_role)}</span>)
+                  {log.actor_email ? ` · ${log.actor_email}` : ''}
+                </p>
+              </div>
+
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed break-words">
+                {log.detail}
+              </p>
+
+              {log.target_info && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono break-all bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded border border-slate-200/70 dark:border-slate-700/70">
+                  Target: {log.target_info}
+                </p>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Immutable Audit Trail Table */}
+      <div className="hidden md:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400">

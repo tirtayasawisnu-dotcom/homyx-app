@@ -528,7 +528,7 @@
     },
     "/log_aktivitas_admin/{logId}": {
       "schema": { "$ref": "#/entities/LogAktivitasAdmin" },
-      "description": "Global immutable admin audit log for Super Admin and CMS operations."
+      "description": "Global immutable admin audit log readable strictly by Super Admin; perumahan pengurus read only /perumahan/{perumahanId}/log_aktivitas_admin."
     },
     "/cms_contents/{contentId}": {
       "schema": { "$ref": "#/entities/CmsContent" },

@@ -895,12 +895,15 @@ service cloud.firestore {
 
       // 6j. Immutable Admin Audit Trail (Pengurus & Super Admin ONLY)
       match /log_aktivitas_admin/{logId} {
-        allow get: if isSignedIn() && isValidId(logId) && (isSuperAdmin() || isPengurus(perumahanId));
+        allow get: if isSignedIn() && isValidId(logId) && (isSuperAdmin() || (isPengurus(perumahanId) && existing().perumahan_id == perumahanId && existing().actor_role != 'super_admin'));
         allow list: if isSignedIn() && (isSuperAdmin() || isPengurus(perumahanId));
         allow create: if isSignedIn()
           && isValidId(logId)
           && isValidLogAktivitasAdmin(incoming())
-          && (isPengurus(perumahanId) || isSuperAdmin())
+          && (
+            isSuperAdmin() ||
+            (isPengurus(perumahanId) && incoming().actor_role != 'super_admin')
+          )
           && incoming().perumahan_id == perumahanId
           && incoming().actor_uid == request.auth.uid
           && incoming().created_at == request.time;
@@ -938,14 +941,17 @@ service cloud.firestore {
       allow delete: if isSuperAdmin() && isValidId(bugId);
     }
 
-    // 9. Global Admin Audit Trail (Super Admin & Pengurus CMS Audit Logs)
+    // 9. Global Admin Audit Trail (Super Admin reads all; Pengurus may only append their own perumahan audit logs)
     match /log_aktivitas_admin/{logId} {
-      allow get: if isSignedIn() && isValidId(logId) && (isSuperAdmin() || isAnyPengurus());
-      allow list: if isSignedIn() && (isSuperAdmin() || isAnyPengurus());
+      allow get: if isSignedIn() && isValidId(logId) && isSuperAdmin();
+      allow list: if isSignedIn() && isSuperAdmin();
       allow create: if isSignedIn()
         && isValidId(logId)
         && isValidLogAktivitasAdmin(incoming())
-        && (isSuperAdmin() || isAnyPengurus())
+        && (
+          isSuperAdmin() ||
+          (isPengurus(incoming().perumahan_id) && incoming().actor_role != 'super_admin')
+        )
         && incoming().actor_uid == request.auth.uid
         && incoming().created_at == request.time;
       allow update, delete: if false;
