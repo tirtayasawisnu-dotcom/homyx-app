@@ -26,3 +26,5 @@
 12. **Terminal State Bypass on Subscription**: Pengurus attempting to modify `pembayaran_langganan` after `status == "lunas"`.
 13. **Security Alert & Login Telemetry Snooping**: Non-Super Admin (`warga` or `ketua_rt`) attempting to read `security_login_events` or `security_alerts`, or writing a pre-resolved `security_alerts` record (`status: "selesai"`).
 14. **Cross-Tenant / Cross-User Targeted Banner Snooping**: User from `perumahan_b` or a different resident in `perumahan_a` attempting to read or list a `targeted_banners` notice scoped exclusively to `perumahan_a` or a specific affected `target_uid`.
+15. **Cross-Tenant Invite Whitelist & Directory Tampering**: User from `perumahan_b` attempting to read/create/overwrite `invited_warga` belonging to `perumahan_a`, or a `warga` attempting to escalate `role` / alter `no_kk` inside `/perumahan/p1/users/{uid}`.
+16. **Neighbor Payment & Official Letter Snooping**: Resident `warga` attempting to read another household's `/perumahan/p1/pembayaran_iuran` or another resident's `/perumahan/p1/pengajuan_surat` record (while `ketua_rt`/`sekretaris`/`bendahara` of `p1` may read them and `security` is blocked).

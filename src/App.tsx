@@ -201,7 +201,14 @@ function TenantPortal() {
 
   const role = mapping?.role;
   const perumahanId = mapping?.perumahan_id;
-  const currentUserNoKk = (currentPii?.no_kk || currentWarga?.no_kk || currentWarga?.no_rumah || '').trim();
+  const userDirNoKk =
+    currentWarga?.no_kk && currentWarga.no_kk !== '-' ? currentWarga.no_kk.trim() : '';
+  const currentUserNoKk = (
+    userDirNoKk ||
+    (currentPii?.no_kk && currentPii.no_kk !== '-' ? currentPii.no_kk.trim() : '') ||
+    currentWarga?.no_rumah ||
+    ''
+  ).trim();
 
   // Subscribe to per-tenant collections strictly scoped to user's role & limit(50)
   useEffect(() => {
@@ -298,15 +305,15 @@ function TenantPortal() {
       )
     );
 
-    // 4. Warga Directory (Non-PII) - Strictly filtered by perumahan_id (and no_kk for role === 'warga')
+    // 4. Warga Directory (Non-PII) - Strictly filtered by perumahan_id (and directory no_kk for role === 'warga')
     if (isWarga) {
-      if (currentUserNoKk) {
+      if (userDirNoKk) {
         unsubs.push(
           onSnapshot(
             query(
               collection(db, 'perumahan', perumahanId, 'users'),
               where('perumahan_id', '==', perumahanId),
-              where('no_kk', '==', currentUserNoKk),
+              where('no_kk', '==', userDirNoKk),
               limit(20)
             ),
             (snap) => {
@@ -411,15 +418,15 @@ function TenantPortal() {
         )
       );
 
-      // Pembayaran Iuran: Strictly filter by perumahan_id (and no_kk for role === 'warga')
+      // Pembayaran Iuran: Strictly filter by perumahan_id (and owner no_kk or uid_warga for role === 'warga')
       if (isWarga) {
-        if (currentUserNoKk) {
+        if (userDirNoKk) {
           unsubs.push(
             onSnapshot(
               query(
                 collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'),
                 where('perumahan_id', '==', perumahanId),
-                where('no_kk', '==', currentUserNoKk),
+                where('no_kk', '==', userDirNoKk),
                 limit(50)
               ),
               (snap) => {
@@ -430,8 +437,40 @@ function TenantPortal() {
                   }))
                   .filter((item) => {
                     const itemNoKk = (item.no_kk || item.no_rumah || '').trim();
-                    return item.perumahan_id === perumahanId && itemNoKk === currentUserNoKk;
+                    return (
+                      item.perumahan_id === perumahanId &&
+                      (itemNoKk === userDirNoKk || item.uid_warga === user.uid)
+                    );
                   })
+                  .sort((a, b) => {
+                    const ta = a.created_at?.toMillis() ?? 0;
+                    const tb = b.created_at?.toMillis() ?? 0;
+                    return tb - ta;
+                  });
+                setIuranList(scoped);
+              },
+              (err) =>
+                handleFirestoreError(err, OperationType.LIST, `perumahan/${perumahanId}/pembayaran_iuran`)
+            )
+          );
+        } else if (currentWarga) {
+          unsubs.push(
+            onSnapshot(
+              query(
+                collection(db, 'perumahan', perumahanId, 'pembayaran_iuran'),
+                where('perumahan_id', '==', perumahanId),
+                where('uid_warga', '==', user.uid),
+                limit(50)
+              ),
+              (snap) => {
+                const scoped = snap.docs
+                  .map((d) => ({
+                    id: d.id,
+                    ...(d.data() as Omit<PembayaranIuran, 'id'>),
+                  }))
+                  .filter(
+                    (item) => item.perumahan_id === perumahanId && item.uid_warga === user.uid
+                  )
                   .sort((a, b) => {
                     const ta = a.created_at?.toMillis() ?? 0;
                     const tb = b.created_at?.toMillis() ?? 0;
@@ -567,7 +606,7 @@ function TenantPortal() {
     return () => {
       for (const u of unsubs) u();
     };
-  }, [user, perumahanId, role, currentUserNoKk, currentWarga]);
+  }, [user, perumahanId, role, userDirNoKk, currentWarga]);
 
   const navTabs = useMemo(() => {
     if (!role) return [];

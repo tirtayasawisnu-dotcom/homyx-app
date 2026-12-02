@@ -228,7 +228,9 @@ export function TabIuran({
 
   // Resolve current resident's No. KK (falling back to no_rumah if no_kk wasn't filled separately)
   const currentUserNoKk = useMemo(() => {
-    return (currentPii?.no_kk || currentWarga?.no_kk || currentWarga?.no_rumah || '').trim();
+    const dirKk = currentWarga?.no_kk && currentWarga.no_kk !== '-' ? currentWarga.no_kk.trim() : '';
+    const piiKk = currentPii?.no_kk && currentPii.no_kk !== '-' ? currentPii.no_kk.trim() : '';
+    return (dirKk || piiKk || currentWarga?.no_rumah || '').trim();
   }, [currentPii, currentWarga]);
 
   const getResidentNoKk = (w: WargaDirectoryUser): string => {
@@ -272,9 +274,9 @@ export function TabIuran({
       if (p.perumahan_id !== perumahan.id) return false;
       if (!isWarga) return true;
       const pNoKk = (p.no_kk || p.no_rumah || '').trim();
-      return Boolean(currentUserNoKk && pNoKk === currentUserNoKk);
+      return Boolean((currentUserNoKk && pNoKk === currentUserNoKk) || p.uid_warga === userUid);
     });
-  }, [iuranList, isWarga, currentUserNoKk, perumahan.id]);
+  }, [iuranList, isWarga, currentUserNoKk, perumahan.id, userUid]);
 
   // Strict RBAC & tenant isolation on tagihanList (tagihan_iuran with deterministic IDs)
   const scopedTagihanList = useMemo(() => {

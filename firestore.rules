@@ -32,10 +32,10 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data;
     }
 
-    // Bootstrapped Super Admin; also checks user_mappings role ('super_admin' or 'superadmin')
+    // Bootstrapped Super Admin (email_verified required); also checks user_mappings role ('super_admin' or 'superadmin')
     function isSuperAdmin() {
       return isSignedIn() && (
-        request.auth.token.email == 'tirtayasawisnu@gmail.com' ||
+        (request.auth.token.email == 'tirtayasawisnu@gmail.com' && request.auth.token.email_verified == true) ||
         (hasMapping() && mappingData().role in ['super_admin', 'superadmin'])
       );
     }
@@ -76,6 +76,21 @@ service cloud.firestore {
 
     function isVerifiedGoogleOrVerifiedEmail() {
       return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPhoneAuthEmail() {
+      return isSignedIn()
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[0-9]+@(warga\\.app|phone\\.guyubyuk\\.id)$');
+    }
+
+    function isInvitedOwner(data) {
+      return isSignedIn() && (
+        ('activated_uid' in data && data.activated_uid == request.auth.uid) ||
+        (isPhoneAuthEmail() && 'no_hp' in data && data.no_hp == request.auth.token.email.split('@')[0]) ||
+        (!isPhoneAuthEmail() && 'email' in request.auth.token && request.auth.token.email is string && 'email' in data && data.email == request.auth.token.email.lower())
+      );
     }
 
     // Validation Blueprints
@@ -693,10 +708,74 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 4. Invited Warga Whitelist (Permanent delete allowed only by Super Admin or Pimpinan on archived records of same perumahan_id)
+    // 4. Invited Warga Whitelist (Strictly scoped to Super Admin, Pengurus of same perumahan_id, new Perumahan creator, or matching invite owner)
     match /invited_warga/{identifier} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null;
+      allow get: if isSignedIn()
+        && isValidId(identifier)
+        && (
+          resource == null ||
+          isSuperAdmin() ||
+          isPengurus(existing().perumahan_id) ||
+          isInvitedOwner(existing())
+        );
+      allow list: if isSignedIn()
+        && (
+          isSuperAdmin() ||
+          (isAnyPengurus() && resource.data.perumahan_id == mappingData().perumahan_id) ||
+          resource.data.activated_uid == request.auth.uid ||
+          (
+            resource.data.status == 'pending' &&
+            (
+              (isPhoneAuthEmail() && resource.data.no_hp == request.auth.token.email.split('@')[0]) ||
+              (!isPhoneAuthEmail() && 'email' in request.auth.token && request.auth.token.email is string && resource.data.email == request.auth.token.email.lower())
+            )
+          )
+        );
+      allow create: if isSignedIn()
+        && isValidId(identifier)
+        && isValidInvitedWarga(incoming())
+        && incoming().created_at == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            isPengurus(incoming().perumahan_id) &&
+            incoming().role != 'super_admin' &&
+            incoming().status == 'pending'
+          ) ||
+          (
+            !hasMapping() &&
+            incoming().activated_uid == request.auth.uid &&
+            incoming().role == 'ketua_rt' &&
+            incoming().status == 'active' &&
+            incoming().is_deleted == false &&
+            !exists(/databases/$(database)/documents/perumahan/$(incoming().perumahan_id)) &&
+            existsAfter(/databases/$(database)/documents/perumahan/$(incoming().perumahan_id)) &&
+            getAfter(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data.perumahan_id == incoming().perumahan_id &&
+            getAfter(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data.role == 'ketua_rt'
+          )
+        );
+      allow update: if isSignedIn()
+        && isValidId(identifier)
+        && isValidInvitedWarga(incoming())
+        && incoming().perumahan_id == existing().perumahan_id
+        && (
+          isSuperAdmin() ||
+          (
+            isPengurus(existing().perumahan_id) &&
+            incoming().role != 'super_admin' &&
+            (incoming().created_at == existing().created_at || incoming().created_at == request.time)
+          ) ||
+          (
+            isInvitedOwner(existing()) &&
+            incoming().role == existing().role &&
+            incoming().created_at == existing().created_at &&
+            incoming().activated_uid == request.auth.uid &&
+            incoming().status == 'active' &&
+            incoming().is_deleted == false &&
+            (!('activated_uid' in existing()) || existing().activated_uid == null || existing().activated_uid == '' || existing().activated_uid == request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'activated_uid', 'is_deleted', 'deleted_at', 'deleted_by', 'updated_at'])
+          )
+        );
       allow delete: if isSignedIn()
         && isValidId(identifier)
         && (
@@ -759,7 +838,8 @@ service cloud.firestore {
 
     // 6. Perumahan Master Tenant Documents
     match /perumahan/{perumahanId} {
-      allow read: if request.auth != null;
+      allow get: if isSignedIn() && isValidId(perumahanId) && (isSuperAdmin() || isMemberOf(perumahanId));
+      allow list: if isSignedIn() && isSuperAdmin();
       allow create: if isSignedIn()
         && isValidId(perumahanId)
         && isValidPerumahan(incoming())
@@ -778,10 +858,110 @@ service cloud.firestore {
         );
       allow delete: if false;
 
-      // 6a. Resident Directory (Non-PII, safe for security directory & soft-delete)
+      // 6a. Resident Directory (Non-PII, safe for security directory & household No. KK scoping)
       match /users/{userId} {
-        allow read: if request.auth != null;
-        allow create, update: if request.auth != null && (request.auth.uid == userId || true);
+        allow get: if isSignedIn()
+          && isValidId(perumahanId)
+          && isValidId(userId)
+          && (
+            (resource == null && userId == request.auth.uid) ||
+            isSuperAdmin() ||
+            isPengurus(perumahanId) ||
+            isSecurity(perumahanId) ||
+            (
+              isMemberOf(perumahanId) &&
+              (
+                userId == request.auth.uid ||
+                (
+                  resource != null &&
+                  hasLocalUser(perumahanId) &&
+                  'no_kk' in localUserData(perumahanId) &&
+                  localUserData(perumahanId).no_kk is string &&
+                  localUserData(perumahanId).no_kk.size() > 0 &&
+                  'no_kk' in resource.data &&
+                  resource.data.no_kk == localUserData(perumahanId).no_kk
+                )
+              )
+            )
+          );
+        allow list: if isSignedIn()
+          && isValidId(perumahanId)
+          && (
+            isSuperAdmin() ||
+            isPengurus(perumahanId) ||
+            isSecurity(perumahanId) ||
+            (
+              isMemberOf(perumahanId) &&
+              resource.data.perumahan_id == perumahanId &&
+              (
+                resource.data.uid == request.auth.uid ||
+                (
+                  hasLocalUser(perumahanId) &&
+                  'no_kk' in localUserData(perumahanId) &&
+                  localUserData(perumahanId).no_kk is string &&
+                  localUserData(perumahanId).no_kk.size() > 0 &&
+                  resource.data.no_kk == localUserData(perumahanId).no_kk
+                )
+              )
+            )
+          );
+        allow create: if isSignedIn()
+          && isValidId(perumahanId)
+          && isValidId(userId)
+          && isValidWargaDirectory(incoming(), userId)
+          && incoming().perumahan_id == perumahanId
+          && incoming().created_at == request.time
+          && incoming().updated_at == request.time
+          && (
+            isSuperAdmin() ||
+            (isPimpinan(perumahanId) && incoming().role != 'super_admin') ||
+            (
+              request.auth.uid == userId &&
+              incoming().role != 'super_admin' &&
+              getAfter(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data.perumahan_id == perumahanId &&
+              getAfter(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data.role == incoming().role
+            )
+          );
+        allow update: if isSignedIn()
+          && isValidId(perumahanId)
+          && isValidId(userId)
+          && isValidWargaDirectory(incoming(), userId)
+          && incoming().updated_at == request.time
+          && (
+            (
+              isSuperAdmin() &&
+              (!('perumahan_id' in incoming()) || incoming().perumahan_id == perumahanId) &&
+              incoming().created_at == existing().created_at
+            ) ||
+            (
+              isPimpinan(perumahanId) &&
+              incoming().role != 'super_admin' &&
+              (!('perumahan_id' in incoming()) || incoming().perumahan_id == perumahanId) &&
+              incoming().created_at == existing().created_at
+            ) ||
+            (
+              request.auth.uid == userId &&
+              incoming().perumahan_id == perumahanId &&
+              incoming().role == existing().role &&
+              incoming().status_hunian == existing().status_hunian &&
+              incoming().nama == existing().nama &&
+              incoming().no_rumah == existing().no_rumah &&
+              (!('no_kk' in existing()) || existing().no_kk == '' || existing().no_kk == '-' || incoming().no_kk == existing().no_kk) &&
+              incoming().created_at == existing().created_at &&
+              (
+                existing().is_deleted == true ||
+                !('perumahan_id' in existing()) ||
+                !('no_kk' in existing()) ||
+                existing().no_kk == '' ||
+                existing().no_kk == '-'
+              ) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['is_deleted', 'deleted_at', 'deleted_by', 'perumahan_id', 'no_kk', 'updated_at']) &&
+              (
+                isMemberOf(perumahanId) ||
+                getAfter(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data.perumahan_id == perumahanId
+              )
+            )
+          );
         allow delete: if isSignedIn()
           && isValidId(userId)
           && (
@@ -836,15 +1016,59 @@ service cloud.firestore {
 
       // 6c. One-off Fees (Hidden from security)
       match /iuran_sekali_bayar/{tagihanId} {
-        allow read: if request.auth != null;
+        allow get: if isSignedIn() && isValidId(perumahanId) && isValidId(tagihanId) && (isSuperAdmin() || (isMemberOf(perumahanId) && !isSecurity(perumahanId)));
+        allow list: if isSignedIn() && isValidId(perumahanId) && (isSuperAdmin() || (isMemberOf(perumahanId) && !isSecurity(perumahanId)));
         allow create: if isSignedIn() && isValidId(tagihanId) && isValidIuranSekaliBayar(incoming()) && (isSuperAdmin() || isPengurus(perumahanId)) && incoming().perumahan_id == perumahanId && incoming().created_at == request.time;
         allow update: if isSignedIn() && isValidId(tagihanId) && isValidIuranSekaliBayar(incoming()) && (isSuperAdmin() || isPengurus(perumahanId)) && incoming().created_at == existing().created_at;
         allow delete: if isSignedIn() && isValidId(tagihanId) && (isSuperAdmin() || isPengurus(perumahanId));
       }
 
-      // 6d. Dues Payments (Hidden from security; supports voiding with reason)
+      // 6d. Dues Payments (Hidden from security; warga only reads/submits own or household No. KK records)
       match /pembayaran_iuran/{bayarId} {
-        allow read: if request.auth != null;
+        allow get: if isSignedIn()
+          && isValidId(perumahanId)
+          && isValidId(bayarId)
+          && (
+            isSuperAdmin() ||
+            isPengurus(perumahanId) ||
+            (
+              isMemberOf(perumahanId) &&
+              !isSecurity(perumahanId) &&
+              (
+                resource == null ||
+                existing().uid_warga == request.auth.uid ||
+                (
+                  hasLocalUser(perumahanId) &&
+                  'no_kk' in localUserData(perumahanId) &&
+                  localUserData(perumahanId).no_kk is string &&
+                  localUserData(perumahanId).no_kk.size() > 0 &&
+                  'no_kk' in existing() &&
+                  existing().no_kk == localUserData(perumahanId).no_kk
+                )
+              )
+            )
+          );
+        allow list: if isSignedIn()
+          && isValidId(perumahanId)
+          && (
+            isSuperAdmin() ||
+            isPengurus(perumahanId) ||
+            (
+              isMemberOf(perumahanId) &&
+              !isSecurity(perumahanId) &&
+              resource.data.perumahan_id == perumahanId &&
+              (
+                resource.data.uid_warga == request.auth.uid ||
+                (
+                  hasLocalUser(perumahanId) &&
+                  'no_kk' in localUserData(perumahanId) &&
+                  localUserData(perumahanId).no_kk is string &&
+                  localUserData(perumahanId).no_kk.size() > 0 &&
+                  resource.data.no_kk == localUserData(perumahanId).no_kk
+                )
+              )
+            )
+          );
         allow create: if isSignedIn()
           && isValidId(bayarId)
           && isValidPembayaranIuran(incoming())
@@ -854,7 +1078,13 @@ service cloud.firestore {
           && (
             isSuperAdmin() ||
             isPengurus(perumahanId) ||
-            (isMemberOf(perumahanId) && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
+            (
+              isMemberOf(perumahanId) &&
+              !isSecurity(perumahanId) &&
+              incoming().uid_warga == request.auth.uid &&
+              incoming().status == 'menunggu_verifikasi' &&
+              !('verified_by' in incoming())
+            )
           );
         allow update: if isSignedIn()
           && isValidId(bayarId)
@@ -864,14 +1094,33 @@ service cloud.firestore {
           && (
             isSuperAdmin() ||
             isPengurus(perumahanId) ||
-            (isMemberOf(perumahanId) && existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
+            (
+              isMemberOf(perumahanId) &&
+              !isSecurity(perumahanId) &&
+              (
+                existing().uid_warga == request.auth.uid ||
+                (
+                  hasLocalUser(perumahanId) &&
+                  'no_kk' in localUserData(perumahanId) &&
+                  localUserData(perumahanId).no_kk is string &&
+                  localUserData(perumahanId).no_kk.size() > 0 &&
+                  'no_kk' in existing() &&
+                  existing().no_kk == localUserData(perumahanId).no_kk
+                )
+              ) &&
+              incoming().uid_warga == request.auth.uid &&
+              existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] &&
+              incoming().status == 'menunggu_verifikasi' &&
+              !('verified_by' in incoming())
+            )
           );
         allow delete: if isSignedIn() && isValidId(bayarId) && (isSuperAdmin() || isPengurus(perumahanId));
       }
 
       // 6e. Cash Ledger (Hidden from security; Bendahara 24h edit/void lock)
       match /transaksi_kas/{kasId} {
-        allow read: if request.auth != null;
+        allow get: if isSignedIn() && isValidId(perumahanId) && isValidId(kasId) && (isSuperAdmin() || (isMemberOf(perumahanId) && !isSecurity(perumahanId)));
+        allow list: if isSignedIn() && isValidId(perumahanId) && (isSuperAdmin() || (isMemberOf(perumahanId) && !isSecurity(perumahanId)));
         allow create: if isSignedIn()
           && isValidId(kasId)
           && isValidTransaksiKas(incoming())
@@ -901,7 +1150,8 @@ service cloud.firestore {
 
       // 6f. Neighborhood Announcements
       match /pengumuman/{infoId} {
-        allow read: if request.auth != null;
+        allow get: if isSignedIn() && isValidId(perumahanId) && isValidId(infoId) && (isSuperAdmin() || isMemberOf(perumahanId));
+        allow list: if isSignedIn() && isValidId(perumahanId) && (isSuperAdmin() || isMemberOf(perumahanId));
         allow create: if isSignedIn() && isValidId(infoId) && isValidPengumuman(incoming()) && (isSuperAdmin() || isPengurus(perumahanId)) && incoming().created_at == request.time;
         allow update: if isSignedIn() && isValidId(infoId) && isValidPengumuman(incoming()) && (isSuperAdmin() || isPengurus(perumahanId)) && incoming().created_at == existing().created_at;
         allow delete: if isSignedIn() && isValidId(infoId) && (isSuperAdmin() || isPengurus(perumahanId));
@@ -909,10 +1159,12 @@ service cloud.firestore {
 
       // 6g. Resident Reports / Complaints
       match /laporan/{laporanId} {
-        allow read: if request.auth != null;
+        allow get: if isSignedIn() && isValidId(perumahanId) && isValidId(laporanId) && (isSuperAdmin() || isMemberOf(perumahanId));
+        allow list: if isSignedIn() && isValidId(perumahanId) && (isSuperAdmin() || isMemberOf(perumahanId));
         allow create: if isSignedIn()
           && isValidId(laporanId)
           && isValidLaporan(incoming())
+          && (isSuperAdmin() || isMemberOf(perumahanId))
           && incoming().pelapor_uid == request.auth.uid
           && incoming().status == 'baru'
           && incoming().created_at == request.time
@@ -926,17 +1178,32 @@ service cloud.firestore {
             // Pengurus or Security can update status & response
             ((isPengurus(perumahanId) || isSecurity(perumahanId)) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'tanggapan_pengurus', 'updated_at'])) ||
             // Resident can edit their own complaint ONLY while status is still "baru"
-            (existing().pelapor_uid == request.auth.uid && existing().status == 'baru' && incoming().status == 'baru' && incoming().diff(existing()).affectedKeys().hasOnly(['kategori', 'judul', 'deskripsi', 'foto_url', 'updated_at']))
+            (isMemberOf(perumahanId) && existing().pelapor_uid == request.auth.uid && existing().status == 'baru' && incoming().status == 'baru' && incoming().diff(existing()).affectedKeys().hasOnly(['kategori', 'judul', 'deskripsi', 'foto_url', 'updated_at']))
           );
-        allow delete: if isSignedIn() && isValidId(laporanId) && (isPimpinan(perumahanId) || (existing().pelapor_uid == request.auth.uid && existing().status == 'baru'));
+        allow delete: if isSignedIn() && isValidId(laporanId) && (isPimpinan(perumahanId) || (isMemberOf(perumahanId) && existing().pelapor_uid == request.auth.uid && existing().status == 'baru'));
       }
 
-      // 6h. Official Letter Requests (Hidden from security; terminal state lock on disetujui/ditolak)
+      // 6h. Official Letter Requests (Hidden from security; warga only reads own requests)
       match /pengajuan_surat/{suratId} {
-        allow read: if request.auth != null;
+        allow get: if isSignedIn()
+          && isValidId(perumahanId)
+          && isValidId(suratId)
+          && (
+            isSuperAdmin() ||
+            isPengurus(perumahanId) ||
+            (isMemberOf(perumahanId) && !isSecurity(perumahanId) && existing().pemohon_uid == request.auth.uid)
+          );
+        allow list: if isSignedIn()
+          && isValidId(perumahanId)
+          && (
+            isSuperAdmin() ||
+            isPengurus(perumahanId) ||
+            (isMemberOf(perumahanId) && !isSecurity(perumahanId) && resource.data.pemohon_uid == request.auth.uid)
+          );
         allow create: if isSignedIn()
           && isValidId(suratId)
           && isValidSurat(incoming())
+          && (isSuperAdmin() || (isMemberOf(perumahanId) && !isSecurity(perumahanId)))
           && incoming().pemohon_uid == request.auth.uid
           && incoming().status == 'menunggu'
           && incoming().created_at == request.time;
@@ -947,15 +1214,17 @@ service cloud.firestore {
           && existing().status == 'menunggu'
           && incoming().status in ['menunggu', 'disetujui', 'ditolak']
           && incoming().created_at == existing().created_at;
-        allow delete: if isSignedIn() && isValidId(suratId) && existing().pemohon_uid == request.auth.uid && existing().status == 'menunggu';
+        allow delete: if isSignedIn() && isValidId(suratId) && isMemberOf(perumahanId) && existing().pemohon_uid == request.auth.uid && existing().status == 'menunggu';
       }
 
       // 6i. SOS Emergency Alerts
       match /sinyal_darurat/{alertId} {
-        allow read: if request.auth != null;
+        allow get: if isSignedIn() && isValidId(perumahanId) && isValidId(alertId) && (isSuperAdmin() || isMemberOf(perumahanId));
+        allow list: if isSignedIn() && isValidId(perumahanId) && (isSuperAdmin() || isMemberOf(perumahanId));
         allow create: if isSignedIn()
           && isValidId(alertId)
           && isValidSinyalDarurat(incoming())
+          && (isSuperAdmin() || isMemberOf(perumahanId))
           && incoming().pengirim_uid == request.auth.uid
           && incoming().status == 'aktif'
           && incoming().created_at == request.time
@@ -1048,7 +1317,13 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           (isAnyPengurus() && resource.data.perumahan_id == mappingData().perumahan_id) ||
-          resource.data.status == 'published'
+          (
+            resource.data.status == 'published' &&
+            (
+              resource.data.perumahan_id == 'ALL' ||
+              (hasMapping() && resource.data.perumahan_id == mappingData().perumahan_id)
+            )
+          )
         );
       allow create: if isSignedIn()
         && isValidId(contentId)
@@ -1123,12 +1398,12 @@ service cloud.firestore {
         && (
           resource == null ||
           isSuperAdmin() ||
-          isMemberOf(existing().perumahan_id)
+          (isMemberOf(existing().perumahan_id) && !isSecurity(existing().perumahan_id))
         );
       allow list: if isSignedIn()
         && (
           isSuperAdmin() ||
-          isMemberOf(resource.data.perumahan_id)
+          (hasMapping() && mappingData().perumahan_id == resource.data.perumahan_id && !(mappingData().role in ['security', 'satpam']))
         );
       allow create: if isSignedIn()
         && isValidId(tagihanId)
@@ -1138,7 +1413,7 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           isPengurus(incoming().perumahan_id) ||
-          (isMemberOf(incoming().perumahan_id) && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
+          (isMemberOf(incoming().perumahan_id) && !isSecurity(incoming().perumahan_id) && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
         );
       allow update: if isSignedIn()
         && isValidId(tagihanId)
@@ -1149,7 +1424,7 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           isPengurus(existing().perumahan_id) ||
-          (isMemberOf(existing().perumahan_id) && existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] && incoming().status == 'menunggu_verifikasi')
+          (isMemberOf(existing().perumahan_id) && !isSecurity(existing().perumahan_id) && existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] && incoming().status == 'menunggu_verifikasi')
         );
       allow delete: if isSignedIn() && isValidId(tagihanId) && (isSuperAdmin() || isPengurus(existing().perumahan_id));
     }

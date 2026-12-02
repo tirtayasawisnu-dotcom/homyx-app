@@ -311,11 +311,21 @@ export async function loginWithPhoneAndPin(rawIdentifier: string, pin: string): 
         ? (inviteSnap.data() as InvitedWarga)
         : null;
 
-      // Fallback search if admin registered both phone & email under a single invite doc
+      // Fallback search if admin registered both phone & email under a single pending invite doc
       if (!inviteData) {
         const fallbackQuery = isEmailInput
-          ? query(collection(db, 'invited_warga'), where('email', '==', authEmail), limit(1))
-          : query(collection(db, 'invited_warga'), where('no_hp', '==', normalizedPhone), limit(1));
+          ? query(
+              collection(db, 'invited_warga'),
+              where('email', '==', authEmail),
+              where('status', '==', 'pending'),
+              limit(1)
+            )
+          : query(
+              collection(db, 'invited_warga'),
+              where('no_hp', '==', normalizedPhone),
+              where('status', '==', 'pending'),
+              limit(1)
+            );
         const fallbackSnap = await getDocs(fallbackQuery);
         if (!fallbackSnap.empty) {
           inviteSnap = fallbackSnap.docs[0];
@@ -414,7 +424,9 @@ export async function syncWargaProfile(user: User): Promise<SyncProfileResult> {
       ]);
       const piiNoKk = (piiSnap?.exists() ? piiSnap.data()?.no_kk : '') || '';
       const userData = userSnap.exists() ? userSnap.data() : null;
-      const effectiveNoKk = userData?.no_kk || piiNoKk || userData?.no_rumah || '';
+      const rawDirKk = userData?.no_kk && userData.no_kk !== '-' ? String(userData.no_kk).trim() : '';
+      const rawPiiKk = piiNoKk && piiNoKk !== '-' ? String(piiNoKk).trim() : '';
+      const effectiveNoKk = rawDirKk || rawPiiKk || userData?.no_rumah || '';
 
       if (userSnap.exists() && userData?.is_deleted === true) {
         const batch = writeBatch(db);
@@ -427,11 +439,25 @@ export async function syncWargaProfile(user: User): Promise<SyncProfileResult> {
           updated_at: serverTimestamp(),
         });
 
-        // Also restore invited_warga entry if matching
+        // Also restore invited_warga entry if matching (direct ID or activated_uid fallback)
         const phoneFromEmail = syntheticEmailToPhone(email);
         const inviteKey = toInviteDocId(phoneFromEmail || email);
-        const inviteRef = doc(db, 'invited_warga', inviteKey);
-        const inviteSnap = await getDoc(inviteRef);
+        let inviteRef = doc(db, 'invited_warga', inviteKey);
+        let inviteSnap = await getDoc(inviteRef);
+        if (!inviteSnap.exists()) {
+          const recoverySnap = await getDocs(
+            query(
+              collection(db, 'invited_warga'),
+              where('perumahan_id', '==', mapping.perumahan_id),
+              where('activated_uid', '==', user.uid),
+              limit(1)
+            )
+          ).catch(() => null);
+          if (recoverySnap && !recoverySnap.empty) {
+            inviteSnap = recoverySnap.docs[0];
+            inviteRef = doc(db, 'invited_warga', inviteSnap.id);
+          }
+        }
         if (inviteSnap.exists() && inviteSnap.data()?.is_deleted === true) {
           batch.update(inviteRef, {
             is_deleted: false,
@@ -446,7 +472,7 @@ export async function syncWargaProfile(user: User): Promise<SyncProfileResult> {
         recovered = true;
       } else if (
         userSnap.exists() &&
-        (!userData?.perumahan_id || (!userData?.no_kk && effectiveNoKk))
+        (!userData?.perumahan_id || (!rawDirKk && effectiveNoKk))
       ) {
         await setDoc(
           userDocRef,
@@ -493,16 +519,34 @@ export async function syncWargaProfile(user: User): Promise<SyncProfileResult> {
     }
   }
 
-  // Fallback query if admin entered both phone & email on a single invite doc
+  // Fallback query if admin entered both phone & email on a single pending invite doc (or existing activated_uid)
   if (!matchedInviteData && (phoneFromEmail || email)) {
     try {
       const fallbackQ = phoneFromEmail
-        ? query(collection(db, 'invited_warga'), where('no_hp', '==', phoneFromEmail), limit(1))
-        : query(collection(db, 'invited_warga'), where('email', '==', email), limit(1));
+        ? query(
+            collection(db, 'invited_warga'),
+            where('no_hp', '==', phoneFromEmail),
+            where('status', '==', 'pending'),
+            limit(1)
+          )
+        : query(
+            collection(db, 'invited_warga'),
+            where('email', '==', email),
+            where('status', '==', 'pending'),
+            limit(1)
+          );
       const fallbackSnap = await getDocs(fallbackQ);
       if (!fallbackSnap.empty) {
         matchedInviteRef = doc(db, 'invited_warga', fallbackSnap.docs[0].id);
         matchedInviteData = fallbackSnap.docs[0].data() as InvitedWarga;
+      } else {
+        const uidSnap = await getDocs(
+          query(collection(db, 'invited_warga'), where('activated_uid', '==', user.uid), limit(1))
+        );
+        if (!uidSnap.empty) {
+          matchedInviteRef = doc(db, 'invited_warga', uidSnap.docs[0].id);
+          matchedInviteData = uidSnap.docs[0].data() as InvitedWarga;
+        }
       }
     } catch {
       // ignore fallback query error

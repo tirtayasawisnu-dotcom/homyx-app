@@ -131,12 +131,9 @@ export function TabBeranda({
   const currentPeriodeStr = formatPeriodeBulan(currentYear, currentMonth);
 
   const currentHouse = currentWarga?.no_rumah || '';
-  const currentUserNoKk = (
-    currentPii?.no_kk ||
-    currentWarga?.no_kk ||
-    currentWarga?.no_rumah ||
-    ''
-  ).trim();
+  const dirNoKk = currentWarga?.no_kk && currentWarga.no_kk !== '-' ? currentWarga.no_kk.trim() : '';
+  const piiNoKk = currentPii?.no_kk && currentPii.no_kk !== '-' ? currentPii.no_kk.trim() : '';
+  const currentUserNoKk = (dirNoKk || piiNoKk || currentWarga?.no_rumah || '').trim();
 
   const currentMonthTagihan = useMemo(() => {
     const deterministicId = buildTagihanDocId(

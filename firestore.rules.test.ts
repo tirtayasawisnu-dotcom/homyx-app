@@ -134,6 +134,71 @@ function canReadTargetedBanner(
   return auth.perumahanId === banner.perumahan_id ? 'ALLOW' : 'PERMISSION_DENIED';
 }
 
+function canReadInvitedWarga(
+  auth: SimAuth | null,
+  invite: { perumahan_id: string; email?: string; no_hp?: string; activated_uid?: string; status: 'pending' | 'active' }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (
+    auth.perumahanId === invite.perumahan_id &&
+    (auth.role === 'ketua_rt' || auth.role === 'sekretaris' || auth.role === 'bendahara')
+  ) {
+    return 'ALLOW';
+  }
+  if (invite.activated_uid && invite.activated_uid === auth.uid) return 'ALLOW';
+  if (invite.status === 'pending' && invite.email && invite.email === auth.email.toLowerCase()) {
+    return 'ALLOW';
+  }
+  return 'PERMISSION_DENIED';
+}
+
+function canResidentTamperDirectory(
+  auth: SimAuth | null,
+  targetUid: string,
+  oldRole: Role,
+  newRole: Role,
+  oldNoKk: string,
+  newNoKk: string
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth || auth.uid !== targetUid) return 'PERMISSION_DENIED';
+  if (oldRole !== newRole) return 'PERMISSION_DENIED';
+  if (oldNoKk && newNoKk !== oldNoKk) return 'PERMISSION_DENIED';
+  return 'ALLOW';
+}
+
+function canReadPembayaranIuran(
+  auth: (SimAuth & { noKk?: string }) | null,
+  perumahanId: string,
+  doc: { uid_warga?: string; no_kk?: string }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (auth.perumahanId !== perumahanId) return 'PERMISSION_DENIED';
+  if (auth.role === 'security') return 'PERMISSION_DENIED';
+  if (auth.role === 'ketua_rt' || auth.role === 'sekretaris' || auth.role === 'bendahara') {
+    return 'ALLOW';
+  }
+  if (doc.uid_warga === auth.uid) return 'ALLOW';
+  if (auth.noKk && doc.no_kk && doc.no_kk === auth.noKk) return 'ALLOW';
+  return 'PERMISSION_DENIED';
+}
+
+function canReadPengajuanSurat(
+  auth: SimAuth | null,
+  perumahanId: string,
+  doc: { pemohon_uid: string }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (auth.perumahanId !== perumahanId) return 'PERMISSION_DENIED';
+  if (auth.role === 'security') return 'PERMISSION_DENIED';
+  if (auth.role === 'ketua_rt' || auth.role === 'sekretaris' || auth.role === 'bendahara') {
+    return 'ALLOW';
+  }
+  return doc.pemohon_uid === auth.uid ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
 export function runDirtyDozenAudit(): { passed: number; total: number } {
   const wargaA: SimAuth = { uid: 'w1', email: 'w1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'warga' };
   const satpam: SimAuth = { uid: 's1', email: 's1@warga.app', emailVerified: false, perumahanId: 'p1', role: 'security' };
@@ -164,6 +229,13 @@ export function runDirtyDozenAudit(): { passed: number; total: number } {
     ['15a. Cross-tenant reading perumahan-scoped targeted_banners', canReadTargetedBanner(wargaA, { aktif: true, scope: 'perumahan', perumahan_id: 'p2' }), 'PERMISSION_DENIED'],
     ['15b. Other resident reading user-scoped targeted_banners', canReadTargetedBanner(wargaA, { aktif: true, scope: 'user', perumahan_id: 'p1', target_uid: 'w2' }), 'PERMISSION_DENIED'],
     ['15c. Target resident reading own user-scoped targeted_banners', canReadTargetedBanner(wargaA, { aktif: true, scope: 'user', perumahan_id: 'p1', target_uid: 'w1' }), 'ALLOW'],
+    ['16a. Cross-tenant pengurus reading other perumahan invited_warga', canReadInvitedWarga(ketuaA, { perumahan_id: 'p2', email: 'w2@gmail.com', status: 'pending' }), 'PERMISSION_DENIED'],
+    ['16b. Resident tampering role or no_kk in users directory', canResidentTamperDirectory(wargaA, 'w1', 'warga', 'warga', '32750101', '32750999'), 'PERMISSION_DENIED'],
+    ['16c. Warga reading neighbor household pembayaran_iuran', canReadPembayaranIuran({ ...wargaA, noKk: '32750101' }, 'p1', { uid_warga: 'w2', no_kk: '32750999' }), 'PERMISSION_DENIED'],
+    ['16d. Warga reading own household pembayaran_iuran by no_kk', canReadPembayaranIuran({ ...wargaA, noKk: '32750101' }, 'p1', { uid_warga: 'kk_32750101', no_kk: '32750101' }), 'ALLOW'],
+    ['16e. Warga reading another resident pengajuan_surat', canReadPengajuanSurat(wargaA, 'p1', { pemohon_uid: 'w2' }), 'PERMISSION_DENIED'],
+    ['16f. Pengurus reading resident pengajuan_surat in same perumahan', canReadPengajuanSurat(ketuaA, 'p1', { pemohon_uid: 'w2' }), 'ALLOW'],
+    ['16g. Security reading pengajuan_surat in same perumahan', canReadPengajuanSurat(satpam, 'p1', { pemohon_uid: 'w1' }), 'PERMISSION_DENIED'],
   ];
 
   for (const [label, actual, expected] of checks) {
