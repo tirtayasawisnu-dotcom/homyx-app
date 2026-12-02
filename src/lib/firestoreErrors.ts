@@ -26,13 +26,41 @@ export interface FirestoreErrorInfo {
   };
 }
 
+type QuotaErrorListener = (info: {
+  message: string;
+  operationType: OperationType;
+  path: string | null;
+  userId?: string | null;
+  email?: string | null;
+}) => void;
+
+let quotaErrorListener: QuotaErrorListener | null = null;
+
+export function setQuotaErrorListener(listener: QuotaErrorListener | null): void {
+  quotaErrorListener = listener;
+}
+
+export function isQuotaExceededError(error: unknown): boolean {
+  const raw = error instanceof Error ? error.message : String(error);
+  const code = typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code?: unknown }).code || '')
+    : '';
+  const combined = `${code} ${raw}`.toLowerCase();
+  return (
+    combined.includes('resource-exhausted') ||
+    combined.includes('quota exceeded') ||
+    combined.includes('quota_exceeded')
+  );
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
+  const message = error instanceof Error ? error.message : String(error);
   const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    error: message,
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,
@@ -48,6 +76,19 @@ export function handleFirestoreError(
     operationType,
     path,
   };
+  if (isQuotaExceededError(error) && quotaErrorListener) {
+    try {
+      quotaErrorListener({
+        message,
+        operationType,
+        path,
+        userId: auth.currentUser?.uid,
+        email: auth.currentUser?.email,
+      });
+    } catch {
+      // ignore listener errors
+    }
+  }
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }

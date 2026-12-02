@@ -32,11 +32,30 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data;
     }
 
+    function isBootstrappedSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'tirtayasawisnu@gmail.com' && request.auth.token.email_verified == true;
+    }
+
+    function isAccountNotRestricted() {
+      return isSignedIn() && (
+        isBootstrappedSuperAdmin() ||
+        !exists(/databases/$(database)/documents/security_account_controls/$(request.auth.uid)) ||
+        (
+          get(/databases/$(database)/documents/security_account_controls/$(request.auth.uid)).data.is_blocked == false &&
+          (
+            !('revoked_after_epoch_sec' in get(/databases/$(database)/documents/security_account_controls/$(request.auth.uid)).data) ||
+            get(/databases/$(database)/documents/security_account_controls/$(request.auth.uid)).data.revoked_after_epoch_sec <= 0 ||
+            ('auth_time' in request.auth.token && request.auth.token.auth_time >= get(/databases/$(database)/documents/security_account_controls/$(request.auth.uid)).data.revoked_after_epoch_sec)
+          )
+        )
+      );
+    }
+
     // Bootstrapped Super Admin (email_verified required); also checks user_mappings role ('super_admin' or 'superadmin')
     function isSuperAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email == 'tirtayasawisnu@gmail.com' && request.auth.token.email_verified == true) ||
-        (hasMapping() && mappingData().role in ['super_admin', 'superadmin'])
+        isBootstrappedSuperAdmin() ||
+        (isAccountNotRestricted() && hasMapping() && mappingData().role in ['super_admin', 'superadmin'])
       );
     }
 
@@ -49,7 +68,7 @@ service cloud.firestore {
     }
 
     function isMemberOf(perumahanId) {
-      return (hasMapping() && mappingData().perumahan_id == perumahanId) || hasLocalUser(perumahanId);
+      return isAccountNotRestricted() && ((hasMapping() && mappingData().perumahan_id == perumahanId) || hasLocalUser(perumahanId));
     }
 
     function memberRole(perumahanId) {
@@ -516,7 +535,7 @@ service cloud.firestore {
     }
 
     function isAnyPengurus() {
-      return hasMapping() && mappingData().role in ['ketua_rt', 'sekretaris', 'bendahara', 'pengurus'];
+      return isAccountNotRestricted() && hasMapping() && mappingData().role in ['ketua_rt', 'sekretaris', 'bendahara', 'pengurus'];
     }
 
     function isValidLogAktivitasAdmin(data) {
@@ -629,7 +648,7 @@ service cloud.firestore {
           'status', 'catatan_admin', 'reviewed_by', 'created_at', 'updated_at'
         ])
         && data.ref_key is string && data.ref_key.size() >= 1 && data.ref_key.size() <= 160
-        && data.source is string && data.source in ['activity_audit', 'login_guard', 'deletion_monitor', 'manual']
+        && data.source is string && data.source in ['activity_audit', 'login_guard', 'deletion_monitor', 'quota_monitor', 'manual']
         && data.category is string && data.category in [
           'Aktivitas Sensitif Pengurus',
           'Aksi Super Admin',
@@ -637,7 +656,8 @@ service cloud.firestore {
           'Login Tidak Wajar',
           'Percobaan Gagal Berulang',
           'Akses Akun Tak Terdaftar',
-          'Permohonan Hapus Akun / PDP'
+          'Permohonan Hapus Akun / PDP',
+          'Kuota & Infrastruktur'
         ]
         && data.severity is string && data.severity in ['kritis', 'tinggi', 'sedang', 'rendah']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
@@ -668,6 +688,50 @@ service cloud.firestore {
         && (!('target_label' in data) || (data.target_label is string && data.target_label.size() <= 200))
         && data.aktif is bool
         && data.dibuat_oleh is string && data.dibuat_oleh.size() >= 1 && data.dibuat_oleh.size() <= 120
+        && data.created_at is timestamp;
+    }
+
+    function isValidSecurityAccountControl(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'perumahan_id', 'target_label', 'is_blocked',
+          'revoked_after_epoch_sec', 'reason', 'action_by', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'perumahan_id', 'target_label', 'is_blocked',
+          'revoked_after_epoch_sec', 'reason', 'action_by', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.uid) && data.uid == uid
+        && isValidId(data.perumahan_id)
+        && data.target_label is string && data.target_label.size() >= 1 && data.target_label.size() <= 200
+        && data.is_blocked is bool
+        && data.revoked_after_epoch_sec is number && data.revoked_after_epoch_sec >= 0
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500
+        && data.action_by is string && data.action_by.size() >= 1 && data.action_by.size() <= 160
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidUsageTelemetrySnapshot(data) {
+      return data.keys().hasAll([
+          'captured_by', 'firestore_tenants_count', 'firestore_users_count', 'firestore_logs_count', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'captured_by', 'cloudinary_plan', 'cloudinary_storage_bytes', 'cloudinary_bandwidth_bytes',
+          'cloudinary_credits_pct', 'cloudflare_requests_24h', 'cloudflare_threats_24h',
+          'cloudflare_bandwidth_bytes', 'firestore_tenants_count', 'firestore_users_count',
+          'firestore_logs_count', 'created_at'
+        ])
+        && data.captured_by is string && data.captured_by.size() >= 1 && data.captured_by.size() <= 160
+        && (!('cloudinary_plan' in data) || (data.cloudinary_plan is string && data.cloudinary_plan.size() <= 64))
+        && (!('cloudinary_storage_bytes' in data) || (data.cloudinary_storage_bytes is number && data.cloudinary_storage_bytes >= 0))
+        && (!('cloudinary_bandwidth_bytes' in data) || (data.cloudinary_bandwidth_bytes is number && data.cloudinary_bandwidth_bytes >= 0))
+        && (!('cloudinary_credits_pct' in data) || (data.cloudinary_credits_pct is number && data.cloudinary_credits_pct >= 0))
+        && (!('cloudflare_requests_24h' in data) || (data.cloudflare_requests_24h is number && data.cloudflare_requests_24h >= 0))
+        && (!('cloudflare_threats_24h' in data) || (data.cloudflare_threats_24h is number && data.cloudflare_threats_24h >= 0))
+        && (!('cloudflare_bandwidth_bytes' in data) || (data.cloudflare_bandwidth_bytes is number && data.cloudflare_bandwidth_bytes >= 0))
+        && data.firestore_tenants_count is number && data.firestore_tenants_count >= 0
+        && data.firestore_users_count is number && data.firestore_users_count >= 0
+        && data.firestore_logs_count is number && data.firestore_logs_count >= 0
         && data.created_at is timestamp;
     }
 
@@ -711,6 +775,7 @@ service cloud.firestore {
     // 4. Invited Warga Whitelist (Strictly scoped to Super Admin, Pengurus of same perumahan_id, new Perumahan creator, or matching invite owner)
     match /invited_warga/{identifier} {
       allow get: if isSignedIn()
+        && isAccountNotRestricted()
         && isValidId(identifier)
         && (
           resource == null ||
@@ -719,6 +784,7 @@ service cloud.firestore {
           isInvitedOwner(existing())
         );
       allow list: if isSignedIn()
+        && isAccountNotRestricted()
         && (
           isSuperAdmin() ||
           (isAnyPengurus() && resource.data.perumahan_id == mappingData().perumahan_id) ||
@@ -801,7 +867,7 @@ service cloud.firestore {
     match /user_mappings/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isSuperAdmin());
       allow list: if isSuperAdmin();
-      allow create: if isSignedIn()
+      allow create: if isAccountNotRestricted()
         && isValidId(uid)
         && isValidUserMapping(incoming())
         && incoming().updated_at == request.time
@@ -809,7 +875,7 @@ service cloud.firestore {
           isSuperAdmin() ||
           (request.auth.uid == uid && incoming().role != 'super_admin')
         );
-      allow update: if isSignedIn()
+      allow update: if isAccountNotRestricted()
         && isValidId(uid)
         && isValidUserMapping(incoming())
         && incoming().updated_at == request.time
@@ -818,7 +884,7 @@ service cloud.firestore {
           (isPimpinan(existing().perumahan_id) && incoming().perumahan_id == existing().perumahan_id && incoming().role != 'super_admin') ||
           (request.auth.uid == uid && incoming().perumahan_id == existing().perumahan_id && incoming().role == existing().role)
         );
-      allow delete: if isSignedIn()
+      allow delete: if isAccountNotRestricted()
         && isValidId(uid)
         && (
           resource == null ||
@@ -860,7 +926,7 @@ service cloud.firestore {
 
       // 6a. Resident Directory (Non-PII, safe for security directory & household No. KK scoping)
       match /users/{userId} {
-        allow get: if isSignedIn()
+        allow get: if isAccountNotRestricted()
           && isValidId(perumahanId)
           && isValidId(userId)
           && (
@@ -905,7 +971,7 @@ service cloud.firestore {
               )
             )
           );
-        allow create: if isSignedIn()
+        allow create: if isAccountNotRestricted()
           && isValidId(perumahanId)
           && isValidId(userId)
           && isValidWargaDirectory(incoming(), userId)
@@ -922,7 +988,7 @@ service cloud.firestore {
               getAfter(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data.role == incoming().role
             )
           );
-        allow update: if isSignedIn()
+        allow update: if isAccountNotRestricted()
           && isValidId(perumahanId)
           && isValidId(userId)
           && isValidWargaDirectory(incoming(), userId)
@@ -962,7 +1028,7 @@ service cloud.firestore {
               )
             )
           );
-        allow delete: if isSignedIn()
+        allow delete: if isAccountNotRestricted()
           && isValidId(userId)
           && (
             isSuperAdmin() ||
@@ -978,8 +1044,8 @@ service cloud.firestore {
 
       // 6b. Isolated Resident PII (NIK, No. KK, phone, email) - Owner + Pengurus + Super Admin
       match /users_pii/{uid} {
-        allow read: if isSignedIn() && (isSuperAdmin() || isPengurus(perumahanId) || request.auth.uid == uid);
-        allow create: if isSignedIn()
+        allow read: if isAccountNotRestricted() && (isSuperAdmin() || isPengurus(perumahanId) || request.auth.uid == uid);
+        allow create: if isAccountNotRestricted()
           && isValidId(uid)
           && isValidWargaPii(incoming(), uid)
           && incoming().updated_at == request.time
@@ -988,7 +1054,7 @@ service cloud.firestore {
             isPimpinan(perumahanId) ||
             request.auth.uid == uid
           );
-        allow update: if isSignedIn()
+        allow update: if isAccountNotRestricted()
           && isValidId(uid)
           && isValidWargaPii(incoming(), uid)
           && incoming().updated_at == request.time
@@ -997,7 +1063,7 @@ service cloud.firestore {
             isPimpinan(perumahanId) ||
             request.auth.uid == uid
           );
-        allow delete: if isSignedIn()
+        allow delete: if isAccountNotRestricted()
           && isValidId(uid)
           && (
             resource == null ||
@@ -1268,9 +1334,9 @@ service cloud.firestore {
 
     // 8. Bug Reports (Warga & Pengurus create/read own; Super Admin manages all)
     match /laporan_bug/{bugId} {
-      allow get: if isSignedIn() && isValidId(bugId) && (isSuperAdmin() || existing().pelapor_uid == request.auth.uid);
-      allow list: if isSignedIn() && (isSuperAdmin() || resource.data.pelapor_uid == request.auth.uid);
-      allow create: if isSignedIn()
+      allow get: if isAccountNotRestricted() && isValidId(bugId) && (isSuperAdmin() || existing().pelapor_uid == request.auth.uid);
+      allow list: if isAccountNotRestricted() && (isSuperAdmin() || resource.data.pelapor_uid == request.auth.uid);
+      allow create: if isAccountNotRestricted()
         && isValidId(bugId)
         && isValidLaporanBug(incoming())
         && incoming().pelapor_uid == request.auth.uid
@@ -1353,13 +1419,13 @@ service cloud.firestore {
 
     // 11. Official Letter Templates (template_surat) - Scoped by perumahan_id
     match /template_surat/{templateId} {
-      allow get: if isSignedIn()
+      allow get: if isAccountNotRestricted()
         && isValidId(templateId)
         && (
           isSuperAdmin() ||
           (hasMapping() && existing().perumahan_id == mappingData().perumahan_id)
         );
-      allow list: if isSignedIn()
+      allow list: if isAccountNotRestricted()
         && (
           isSuperAdmin() ||
           (hasMapping() && resource.data.perumahan_id == mappingData().perumahan_id)
@@ -1477,7 +1543,7 @@ service cloud.firestore {
     // 14. Security Login Telemetry (Self-write by authenticated UID, read/delete strictly by Super Admin)
     match /security_login_events/{eventId} {
       allow get, list: if isSignedIn() && isSuperAdmin();
-      allow create: if isSignedIn()
+      allow create: if isAccountNotRestricted()
         && isValidId(eventId)
         && isValidSecurityLoginEvent(incoming())
         && incoming().uid == request.auth.uid
@@ -1486,7 +1552,7 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(eventId) && isSuperAdmin();
     }
 
-    // 15. Super Admin Security Alerts (Read/Review strictly by Super Admin; login_guard self-report allowed only with status 'baru')
+    // 15. Super Admin Security Alerts (Read/Review strictly by Super Admin; login_guard & quota_monitor self-report allowed only with status 'baru')
     match /security_alerts/{alertId} {
       allow get, list: if isSignedIn() && isSuperAdmin();
       allow create: if isSignedIn()
@@ -1497,9 +1563,10 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           (
-            incoming().source == 'login_guard'
-            && incoming().actor_uid == request.auth.uid
-            && incoming().status == 'baru'
+            isAccountNotRestricted() &&
+            incoming().source in ['login_guard', 'quota_monitor'] &&
+            incoming().actor_uid == request.auth.uid &&
+            incoming().status == 'baru'
           )
         );
       allow update: if isSignedIn()
@@ -1518,6 +1585,7 @@ service cloud.firestore {
     // 16. Targeted Security / Privacy Banners (Strictly scoped to 1 housing complex OR 1 specific user UID)
     match /targeted_banners/{bannerId} {
       allow get: if isSignedIn()
+        && isAccountNotRestricted()
         && isValidId(bannerId)
         && (
           isSuperAdmin() ||
@@ -1530,6 +1598,7 @@ service cloud.firestore {
           )
         );
       allow list: if isSignedIn()
+        && isAccountNotRestricted()
         && (
           isSuperAdmin() ||
           (
@@ -1551,6 +1620,35 @@ service cloud.firestore {
         && incoming().perumahan_id == existing().perumahan_id
         && incoming().created_at == existing().created_at;
       allow delete: if isSuperAdmin() && isValidId(bannerId);
+    }
+
+    // 17. Security Account Controls (Super Admin account suspension & session revocation fence)
+    match /security_account_controls/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isSuperAdmin() || request.auth.uid == uid);
+      allow list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidId(uid)
+        && isValidSecurityAccountControl(incoming(), uid)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isSuperAdmin()
+        && isValidId(uid)
+        && isValidSecurityAccountControl(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time;
+      allow delete: if isSuperAdmin() && isValidId(uid);
+    }
+
+    // 18. Infrastructure Usage Telemetry Snapshots (Super Admin only)
+    match /usage_telemetry_snapshots/{snapshotId} {
+      allow get, list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidId(snapshotId)
+        && isValidUsageTelemetrySnapshot(incoming())
+        && incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isSuperAdmin() && isValidId(snapshotId);
     }
   }
 }

@@ -509,7 +509,12 @@ export interface SecurityLoginEvent {
   created_at: Timestamp | null;
 }
 
-export type SecurityAlertSource = 'activity_audit' | 'login_guard' | 'deletion_monitor' | 'manual';
+export type SecurityAlertSource =
+  | 'activity_audit'
+  | 'login_guard'
+  | 'deletion_monitor'
+  | 'quota_monitor'
+  | 'manual';
 export type SecurityAlertCategory =
   | 'Aktivitas Sensitif Pengurus'
   | 'Aksi Super Admin'
@@ -517,7 +522,8 @@ export type SecurityAlertCategory =
   | 'Login Tidak Wajar'
   | 'Percobaan Gagal Berulang'
   | 'Akses Akun Tak Terdaftar'
-  | 'Permohonan Hapus Akun / PDP';
+  | 'Permohonan Hapus Akun / PDP'
+  | 'Kuota & Infrastruktur';
 export type SecurityAlertSeverity = 'kritis' | 'tinggi' | 'sedang' | 'rendah';
 export type SecurityAlertStatus = 'baru' | 'ditinjau' | 'selesai' | 'diabaikan';
 
@@ -538,4 +544,102 @@ export interface SecurityAlert {
   created_at: Timestamp | null;
   updated_at: Timestamp | null;
 }
+
+export interface SecurityAccountControl {
+  uid: string;
+  perumahan_id: string;
+  target_label: string;
+  is_blocked: boolean;
+  revoked_after_epoch_sec: number;
+  reason: string;
+  action_by: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+
+export interface UsageTelemetrySnapshot {
+  id: string;
+  captured_by: string;
+  cloudinary_plan?: string;
+  cloudinary_storage_bytes?: number;
+  cloudinary_bandwidth_bytes?: number;
+  cloudinary_credits_pct?: number;
+  cloudflare_requests_24h?: number;
+  cloudflare_threats_24h?: number;
+  cloudflare_bandwidth_bytes?: number;
+  firestore_tenants_count: number;
+  firestore_users_count: number;
+  firestore_logs_count: number;
+  created_at: Timestamp | null;
+}
+
+export interface CloudinaryTelemetryData {
+  configured: boolean;
+  cloudName: string | null;
+  missingVars: string[];
+  error: string | null;
+  plan?: string;
+  lastUpdated?: string | null;
+  storageBytes?: number | null;
+  storageLimitBytes?: number | null;
+  bandwidthBytes?: number | null;
+  bandwidthLimitBytes?: number | null;
+  transformationsUsage?: number | null;
+  transformationsLimit?: number | null;
+  objectsUsage?: number | null;
+  objectsLimit?: number | null;
+  creditsUsage?: number | null;
+  creditsLimit?: number | null;
+  creditsUsedPercent?: number | null;
+  resourcesCount?: number | null;
+  derivedResourcesCount?: number | null;
+}
+
+export interface CloudflareTelemetryData {
+  configured: boolean;
+  zoneId: string | null;
+  missingVars: string[];
+  error: string | null;
+  windowLabel?: string;
+  requestsTotal?: number;
+  cachedRequestsTotal?: number;
+  bytesTotal?: number;
+  cachedBytesTotal?: number;
+  threatsTotal?: number;
+  pageViewsTotal?: number;
+  uniquesTotal?: number;
+  wafAvailable?: boolean;
+  wafNote?: string | null;
+  wafEvents?: Array<{ action: string; count: number }>;
+}
+
+export interface InfraTelemetryResponse {
+  endpointAvailable: boolean;
+  endpointMessage?: string;
+  fetchedAt?: string;
+  cloudinary?: CloudinaryTelemetryData;
+  cloudflare?: CloudflareTelemetryData;
+}
+
+export interface FirestoreCapacityMetrics {
+  fetchedAt: string;
+  tenantsCount: number;
+  totalResidentDirCount: number;
+  invitedWargaCount: number;
+  tagihanCount: number;
+  pembayaranCount: number;
+  adminLogsCount: number;
+  loginEventsCount: number;
+  securityAlertsCount: number;
+  bugReportsCount: number;
+  deletionRequestsCount: number;
+  totalEstimatedDocs: number;
+  tenantBreakdown: Array<{
+    perumahanId: string;
+    namaPerumahan: string;
+    usersCount: number;
+    pembayaranCount: number;
+  }>;
+}
+
 

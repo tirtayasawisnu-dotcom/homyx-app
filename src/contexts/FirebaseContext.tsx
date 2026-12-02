@@ -4,13 +4,18 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db, testConnection } from '../firebase';
-import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import {
+  handleFirestoreError,
+  OperationType,
+  setQuotaErrorListener,
+} from '../lib/firestoreErrors';
 import {
   loginWithGoogle,
   loginWithPhoneAndPin,
@@ -18,10 +23,14 @@ import {
   syncWargaProfile,
 } from '../services/authService';
 import { DEFAULT_BILLING_CONFIG } from '../services/billingService';
-import { recordAuthenticatedLoginEvent } from '../services/securityAlertService';
+import {
+  recordAuthenticatedLoginEvent,
+  reportQuotaIncident,
+} from '../services/securityAlertService';
 import type {
   Perumahan,
   PlatformBillingConfig,
+  SecurityAccountControl,
   UserMapping,
   WargaDirectoryUser,
   WargaPrivatePii,
@@ -42,7 +51,9 @@ interface FirebaseContextValue {
   currentPii: WargaPrivatePii | null;
   billingConfig: PlatformBillingConfig;
   authError: string | null;
+  accountRestrictionNotice: string | null;
   clearAuthError: () => void;
+  clearAccountRestrictionNotice: () => void;
   signInGoogle: () => Promise<void>;
   signInPhonePin: (phone: string, pin: string) => Promise<void>;
   signOutUser: () => Promise<void>;
@@ -65,6 +76,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [currentPii, setCurrentPii] = useState<WargaPrivatePii | null>(null);
   const [billingConfig, setBillingConfig] = useState<PlatformBillingConfig>(DEFAULT_BILLING_CONFIG);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [accountRestrictionNotice, setAccountRestrictionNotice] = useState<string | null>(null);
+  const perumahanIdRef = useRef<string | undefined>(undefined);
+  perumahanIdRef.current = mapping?.perumahan_id;
 
   const runProfileSync = useCallback(async (firebaseUser: User) => {
     setIsSyncingProfile(true);
@@ -103,10 +117,21 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Load public platform_config/billing
+  // Load public platform_config/billing + register quota exceeded monitor
   useEffect(() => {
     void testConnection().then((res) => {
       if (res.offline) setIsOffline(true);
+    });
+
+    setQuotaErrorListener((info) => {
+      void reportQuotaIncident({
+        operationType: info.operationType,
+        path: info.path,
+        message: info.message,
+        perumahanId: perumahanIdRef.current || 'global_admin',
+        actorUid: info.userId,
+        actorLabel: info.email,
+      });
     });
 
     const unsubBilling = onSnapshot(
@@ -124,7 +149,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    return () => unsubBilling();
+    return () => {
+      unsubBilling();
+      setQuotaErrorListener(null);
+    };
   }, []);
 
   useEffect(() => {
@@ -148,6 +176,61 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
     return () => unsub();
   }, [runProfileSync]);
+
+  // Real-time enforcement of Super Admin Account Block & Session Revocation
+  useEffect(() => {
+    if (!user) return;
+    const isBootstrapAdmin =
+      user.email?.toLowerCase() === 'tirtayasawisnu@gmail.com' && user.emailVerified;
+    if (isBootstrapAdmin) return;
+
+    let cancelled = false;
+    const unsubControl = onSnapshot(
+      doc(db, 'security_account_controls', user.uid),
+      async (snap) => {
+        if (!snap.exists() || cancelled) return;
+        const data = snap.data() as SecurityAccountControl;
+
+        if (data.is_blocked) {
+          setAccountRestrictionNotice(
+            `Akun Anda sedang dinonaktifkan sementara oleh Admin Pusat. Alasan: ${data.reason}`
+          );
+          await logoutAccount();
+          return;
+        }
+
+        if (data.revoked_after_epoch_sec > 0) {
+          try {
+            const tokenRes = await user.getIdTokenResult();
+            const authTimeMs = tokenRes.authTime ? Date.parse(tokenRes.authTime) : 0;
+            const authTimeSec = Number.isFinite(authTimeMs) ? Math.floor(authTimeMs / 1000) : 0;
+            if (authTimeSec > 0 && authTimeSec < data.revoked_after_epoch_sec && !cancelled) {
+              setAccountRestrictionNotice(
+                `Sesi login Anda telah dicabut oleh Admin Pusat (${data.reason}). Silakan login kembali untuk melanjutkan.`
+              );
+              await logoutAccount();
+            }
+          } catch {
+            // Fallback force sign out if token metadata cannot be inspected
+            if (!cancelled) {
+              setAccountRestrictionNotice(
+                `Sesi login Anda telah dicabut oleh Admin Pusat (${data.reason}). Silakan login kembali.`
+              );
+              await logoutAccount();
+            }
+          }
+        }
+      },
+      () => {
+        // Ignore if user signed out during teardown
+      }
+    );
+
+    return () => {
+      cancelled = true;
+      unsubControl();
+    };
+  }, [user]);
 
   // Real-time onSnapshot on parent perumahan/{perumahanId} and current user doc (Quota-friendly!)
   useEffect(() => {
@@ -212,6 +295,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const signInGoogle = useCallback(async () => {
     setAuthError(null);
+    setAccountRestrictionNotice(null);
     try {
       await loginWithGoogle();
     } catch (error) {
@@ -222,6 +306,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const signInPhonePin = useCallback(async (phone: string, pin: string) => {
     setAuthError(null);
+    setAccountRestrictionNotice(null);
     try {
       await loginWithPhoneAndPin(phone, pin);
     } catch (error) {
@@ -258,7 +343,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       currentPii,
       billingConfig,
       authError,
+      accountRestrictionNotice,
       clearAuthError: () => setAuthError(null),
+      clearAccountRestrictionNotice: () => setAccountRestrictionNotice(null),
       signInGoogle,
       signInPhonePin,
       signOutUser,
@@ -278,6 +365,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       currentPii,
       billingConfig,
       authError,
+      accountRestrictionNotice,
       signInGoogle,
       signInPhonePin,
       signOutUser,

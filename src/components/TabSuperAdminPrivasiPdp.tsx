@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   collection,
   deleteDoc,
   doc,
+  onSnapshot,
   updateDoc,
 } from 'firebase/firestore';
 import {
@@ -34,11 +35,13 @@ import {
   createTargetedBanner,
 } from '../services/billingService';
 import type {
+  InvitedWarga,
   LogAktivitasAdmin,
   Perumahan,
   PlatformAnnouncement,
   TargetedBanner,
   WargaDirectoryUser,
+  WargaPrivatePii,
 } from '../types/guyub';
 import { formatDateTimeId } from '../utils/imageCompressor';
 
@@ -47,6 +50,7 @@ import type { EscalatedIncidentPayload } from './TabSuperAdminSecurityAlerts';
 interface TabSuperAdminPrivasiPdpProps {
   perumahanList: Perumahan[];
   dirUsersByPerumahan: Record<string, WargaDirectoryUser[]>;
+  invitedList?: InvitedWarga[];
   announcements: PlatformAnnouncement[];
   targetedBanners: TargetedBanner[];
   adminLogs: LogAktivitasAdmin[];
@@ -77,6 +81,7 @@ function getCurrentIdDateTimeLabel(): string {
 export function TabSuperAdminPrivasiPdp({
   perumahanList,
   dirUsersByPerumahan,
+  invitedList = [],
   announcements,
   targetedBanners,
   adminLogs,
@@ -91,6 +96,9 @@ export function TabSuperAdminPrivasiPdp({
   const [targetPerumahanId, setTargetPerumahanId] = useState<string>('');
   const [targetUid, setTargetUid] = useState<string>('');
   const [escalatedTargetLabel, setEscalatedTargetLabel] = useState<string>('');
+  const [piiMap, setPiiMap] = useState<Record<string, WargaPrivatePii>>({});
+  const hasAutoInitRef = useRef(false);
+  const waEditedByUserRef = useRef(false);
 
   // Incident fields
   const [waktuTerdeteksi, setWaktuTerdeteksi] = useState<string>(() =>
@@ -147,10 +155,129 @@ export function TabSuperAdminPrivasiPdp({
     setRingkasanKejadian(escalatedIncident.summary);
   }, [escalatedIncident, perumahanList]);
 
+  useEffect(() => {
+    if (targetScope === 'all' || !targetPerumahanId) {
+      setPiiMap({});
+      return;
+    }
+    const unsub = onSnapshot(
+      collection(db, 'perumahan', targetPerumahanId, 'users_pii'),
+      (snap) => {
+        const nextMap: Record<string, WargaPrivatePii> = {};
+        snap.docs.forEach((d) => {
+          nextMap[d.id] = d.data() as WargaPrivatePii;
+        });
+        setPiiMap(nextMap);
+      },
+      (err) =>
+        handleFirestoreError(err, OperationType.LIST, `perumahan/${targetPerumahanId}/users_pii`)
+    );
+    return () => unsub();
+  }, [targetPerumahanId, targetScope]);
+
   const selectedPerumahan = useMemo(
     () => perumahanList.find((p) => p.id === targetPerumahanId) || null,
     [perumahanList, targetPerumahanId]
   );
+
+  const resolvedPengurusRecipient = useMemo(() => {
+    if (targetScope === 'all' || !targetPerumahanId) return null;
+
+    const roleLabelMap: Record<string, string> = {
+      ketua_rt: 'Ketua RT',
+      pengurus: 'Pengurus Utama',
+      sekretaris: 'Sekretaris',
+      bendahara: 'Bendahara',
+    };
+
+    const dirUsers = (dirUsersByPerumahan[targetPerumahanId] || []).filter(
+      (u) => !u.is_deleted && u.status_hunian !== 'alumni'
+    );
+    const tenantInvites = invitedList.filter(
+      (inv) =>
+        inv.perumahan_id === targetPerumahanId &&
+        !inv.is_deleted &&
+        inv.status_hunian !== 'alumni'
+    );
+
+    const resolveDirPhone = (u: WargaDirectoryUser): string => {
+      const fromPii = normalizeWaPhone628(piiMap[u.uid]?.no_hp || '');
+      if (fromPii.length >= 9) return fromPii;
+      const matchedInv = tenantInvites.find(
+        (inv) =>
+          inv.activated_uid === u.uid ||
+          (u.nama && inv.nama && inv.nama.trim().toLowerCase() === u.nama.trim().toLowerCase())
+      );
+      const fromInv = normalizeWaPhone628(matchedInv?.no_hp || '');
+      return fromInv.length >= 9 ? fromInv : '';
+    };
+
+    const priorityRoles = ['ketua_rt', 'pengurus', 'sekretaris', 'bendahara'] as const;
+
+    for (const r of priorityRoles) {
+      for (const u of dirUsers.filter((x) => x.role === r)) {
+        const digits = resolveDirPhone(u);
+        if (digits) {
+          return {
+            nama: u.nama,
+            roleLabel: roleLabelMap[r] || 'Pengurus',
+            digits,
+            source: 'Direktori & PII Pengurus',
+          };
+        }
+      }
+      for (const inv of tenantInvites.filter((x) => x.role === r)) {
+        const digits = normalizeWaPhone628(inv.no_hp || '');
+        if (digits.length >= 9) {
+          return {
+            nama: inv.nama,
+            roleLabel: roleLabelMap[r] || 'Pengurus',
+            digits,
+            source: 'Daftar Undangan Pengurus',
+          };
+        }
+      }
+    }
+
+    const fallbackLeaderName =
+      dirUsers.find((u) => u.role === 'ketua_rt')?.nama ||
+      tenantInvites.find((inv) => inv.role === 'ketua_rt')?.nama ||
+      dirUsers.find((u) => ['pengurus', 'sekretaris', 'bendahara'].includes(u.role))?.nama ||
+      'Pengurus Lingkungan';
+
+    const kontakDigits = normalizeWaPhone628(selectedPerumahan?.kontak_pengurus || '');
+    if (kontakDigits.length >= 9) {
+      return {
+        nama: fallbackLeaderName,
+        roleLabel: 'Ketua RT / Pengurus Utama',
+        digits: kontakDigits,
+        source: 'Kontak Pengurus Perumahan',
+      };
+    }
+
+    const importantPengurus = (selectedPerumahan?.nomor_penting || []).find(
+      (n) => (n.kategori === 'Pengurus' || n.isWa) && normalizeWaPhone628(n.nomor || '').length >= 9
+    );
+    if (importantPengurus) {
+      return {
+        nama: importantPengurus.nama || fallbackLeaderName,
+        roleLabel: 'Pengurus Lingkungan',
+        digits: normalizeWaPhone628(importantPengurus.nomor || ''),
+        source: 'Nomor Penting Perumahan',
+      };
+    }
+
+    if (fallbackLeaderName !== 'Pengurus Lingkungan') {
+      return {
+        nama: fallbackLeaderName,
+        roleLabel: 'Ketua RT / Pengurus Utama',
+        digits: '',
+        source: '',
+      };
+    }
+
+    return null;
+  }, [targetScope, targetPerumahanId, dirUsersByPerumahan, invitedList, piiMap, selectedPerumahan]);
 
   const availableUsersInPerumahan = useMemo(() => {
     if (!targetPerumahanId) {
@@ -191,7 +318,7 @@ export function TabSuperAdminPrivasiPdp({
     return 'Seluruh Perumahan Terdaftar (Platform Homyx)';
   }, [targetScope, targetUserDisplayLabel, selectedPerumahan]);
 
-  const handleApplyTemplate = (selectedMode: PdpTemplateMode = mode) => {
+  const handleApplyTemplate = useCallback((selectedMode: PdpTemplateMode = mode) => {
     setLocalError(null);
     const contactEmail = adminEmail || 'halo@homyx.id';
 
@@ -259,9 +386,14 @@ export function TabSuperAdminPrivasiPdp({
         ].join('\n')
       );
 
+      const waGreeting = resolvedPengurusRecipient?.nama
+        ? `Yth. Bapak/Ibu ${resolvedPengurusRecipient.nama} (${resolvedPengurusRecipient.roleLabel}),`
+        : 'Yth. Pengurus Lingkungan,';
+
       setWaBody(
         [
           `*PEMBERITAHUAN RESMI KEAMANAN DATA HOMYX (UU PDP)*`,
+          waGreeting,
           `Lingkungan: ${targetLabel}`,
           `Waktu Terdeteksi: ${detectedAt}`,
           ``,
@@ -306,9 +438,14 @@ export function TabSuperAdminPrivasiPdp({
         ].join('\n')
       );
 
+      const waGreeting = resolvedPengurusRecipient?.nama
+        ? `Yth. Bapak/Ibu ${resolvedPengurusRecipient.nama} (${resolvedPengurusRecipient.roleLabel}),`
+        : 'Yth. Pengurus Lingkungan,';
+
       setWaBody(
         [
           `*INFO PEMBARUAN KEBIJAKAN PRIVASI HOMYX*`,
+          waGreeting,
           `Berlaku efektif: ${effectiveDate}`,
           ``,
           `Ringkasan pembaruan: ${changesSummary}`,
@@ -318,7 +455,42 @@ export function TabSuperAdminPrivasiPdp({
         ].join('\n')
       );
     }
-  };
+    waEditedByUserRef.current = false;
+  }, [
+    mode,
+    adminEmail,
+    ringkasanKejadian,
+    dataTerdampak,
+    langkahMitigasi,
+    waktuTerdeteksi,
+    targetScope,
+    selectedPerumahan,
+    targetUserDisplayLabel,
+    targetLabel,
+    resolvedPengurusRecipient,
+    tanggalBerlaku,
+    ringkasanPerubahan,
+  ]);
+
+  useEffect(() => {
+    if (!hasAutoInitRef.current && perumahanList.length > 0 && targetPerumahanId) {
+      hasAutoInitRef.current = true;
+      handleApplyTemplate('insiden');
+    }
+  }, [perumahanList.length, targetPerumahanId, handleApplyTemplate]);
+
+  useEffect(() => {
+    if (hasAutoInitRef.current && !waEditedByUserRef.current) {
+      handleApplyTemplate(mode);
+    }
+  }, [resolvedPengurusRecipient, targetPerumahanId, targetScope, mode, handleApplyTemplate]);
+
+  useEffect(() => {
+    if (escalatedIncident) {
+      waEditedByUserRef.current = false;
+      handleApplyTemplate('insiden');
+    }
+  }, [escalatedIncident, resolvedPengurusRecipient, handleApplyTemplate]);
 
   const handleSwitchMode = (nextMode: PdpTemplateMode) => {
     setMode(nextMode);
@@ -521,11 +693,9 @@ export function TabSuperAdminPrivasiPdp({
   const totalBannerCount = targetedBanners.length + policyAnnouncements.length;
 
   const pengurusWaHref = useMemo(() => {
-    if (!selectedPerumahan?.kontak_pengurus || !waBody.trim()) return '';
-    const digits = normalizeWaPhone628(selectedPerumahan.kontak_pengurus);
-    if (!digits) return '';
-    return `https://wa.me/${digits}?text=${encodeURIComponent(waBody)}`;
-  }, [selectedPerumahan, waBody]);
+    if (!resolvedPengurusRecipient?.digits || !waBody.trim()) return '';
+    return `https://wa.me/${resolvedPengurusRecipient.digits}?text=${encodeURIComponent(waBody)}`;
+  }, [resolvedPengurusRecipient, waBody]);
 
   const mailtoHref = useMemo(() => {
     const subj = emailSubject.trim() || 'Pemberitahuan Resmi Privasi & Data Homyx';
@@ -958,7 +1128,7 @@ export function TabSuperAdminPrivasiPdp({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 min-w-0">
                   <MessageCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                  <span>Draf WhatsApp ke Pengurus Lingkungan</span>
+                  <span>Draf WhatsApp ke Ketua RT / Pengurus Utama</span>
                 </h4>
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   <button
@@ -981,20 +1151,37 @@ export function TabSuperAdminPrivasiPdp({
                       className="min-h-[40px] sm:min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-md"
                     >
                       <MessageCircle className="w-3 h-3" />
-                      <span>Kirim WA Pengurus</span>
+                      <span>Kirim via WhatsApp</span>
                     </a>
                   )}
                 </div>
               </div>
-              {selectedPerumahan && !pengurusWaHref && (
+              {targetScope === 'all' ? (
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-md px-2.5 py-1.5">
+                  Mode Global (Semua Perumahan): pilih cakupan 1 perumahan spesifik jika ingin mengaktifkan tombol pintasan <strong>Kirim via WhatsApp</strong> ke Ketua RT terdampak.
+                </p>
+              ) : resolvedPengurusRecipient?.digits ? (
+                <div className="text-[11px] bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 rounded-md px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Penerima Otomatis: <strong>{resolvedPengurusRecipient.nama}</strong> ({resolvedPengurusRecipient.roleLabel}) ·{' '}
+                    <span className="font-mono font-semibold">+{resolvedPengurusRecipient.digits}</span>
+                  </span>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                    Sumber: {resolvedPengurusRecipient.source}
+                  </span>
+                </div>
+              ) : (
                 <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                  Kontak WhatsApp pengurus perumahan ini belum diisi. Gunakan tombol Salin WA untuk mengirim manual.
+                  Nomor HP Ketua RT / Pengurus utama pada perumahan ini belum ditemukan di data PII, undangan, atau kontak pengurus. Gunakan tombol Salin WA untuk kirim manual.
                 </p>
               )}
               <textarea
                 rows={9}
                 value={waBody}
-                onChange={(e) => setWaBody(e.target.value)}
+                onChange={(e) => {
+                  waEditedByUserRef.current = true;
+                  setWaBody(e.target.value);
+                }}
                 className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-200 leading-relaxed"
               />
             </div>

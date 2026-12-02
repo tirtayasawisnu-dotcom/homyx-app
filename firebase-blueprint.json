@@ -495,8 +495,8 @@
       "type": "object",
       "properties": {
         "ref_key": { "type": "string", "minLength": 1, "maxLength": 160 },
-        "source": { "type": "string", "enum": ["activity_audit", "login_guard", "deletion_monitor", "manual"], "maxLength": 32 },
-        "category": { "type": "string", "enum": ["Aktivitas Sensitif Pengurus", "Aksi Super Admin", "Lonjakan Aktivitas", "Login Tidak Wajar", "Percobaan Gagal Berulang", "Akses Akun Tak Terdaftar", "Permohonan Hapus Akun / PDP"], "maxLength": 64 },
+        "source": { "type": "string", "enum": ["activity_audit", "login_guard", "deletion_monitor", "quota_monitor", "manual"], "maxLength": 32 },
+        "category": { "type": "string", "enum": ["Aktivitas Sensitif Pengurus", "Aksi Super Admin", "Lonjakan Aktivitas", "Login Tidak Wajar", "Percobaan Gagal Berulang", "Akses Akun Tak Terdaftar", "Permohonan Hapus Akun / PDP", "Kuota & Infrastruktur"], "maxLength": 64 },
         "severity": { "type": "string", "enum": ["kritis", "tinggi", "sedang", "rendah"], "maxLength": 16 },
         "title": { "type": "string", "minLength": 1, "maxLength": 180 },
         "description": { "type": "string", "minLength": 1, "maxLength": 1200 },
@@ -510,6 +510,43 @@
         "updated_at": { "type": "string", "format": "date-time" }
       },
       "required": ["ref_key", "source", "category", "severity", "title", "description", "perumahan_id", "actor_uid", "actor_label", "status", "created_at", "updated_at"]
+    },
+    "SecurityAccountControl": {
+      "title": "SecurityAccountControl",
+      "description": "Real-time Firestore-enforced account suspension and session revocation fence per UID compatible with Starter Tier Firebase projects.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "target_label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "is_blocked": { "type": "boolean" },
+        "revoked_after_epoch_sec": { "type": "number" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "action_by": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "perumahan_id", "target_label", "is_blocked", "revoked_after_epoch_sec", "reason", "action_by", "created_at", "updated_at"]
+    },
+    "UsageTelemetrySnapshot": {
+      "title": "UsageTelemetrySnapshot",
+      "description": "Historical infrastructure usage snapshot saved by Super Admin from Cloudflare Pages telemetry and Firestore counters.",
+      "type": "object",
+      "properties": {
+        "captured_by": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "cloudinary_plan": { "type": "string", "maxLength": 64 },
+        "cloudinary_storage_bytes": { "type": "number" },
+        "cloudinary_bandwidth_bytes": { "type": "number" },
+        "cloudinary_credits_pct": { "type": "number" },
+        "cloudflare_requests_24h": { "type": "number" },
+        "cloudflare_threats_24h": { "type": "number" },
+        "cloudflare_bandwidth_bytes": { "type": "number" },
+        "firestore_tenants_count": { "type": "number" },
+        "firestore_users_count": { "type": "number" },
+        "firestore_logs_count": { "type": "number" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["captured_by", "firestore_tenants_count", "firestore_users_count", "firestore_logs_count", "created_at"]
     }
   },
   "firestore": {
@@ -616,6 +653,14 @@
     "/targeted_banners/{bannerId}": {
       "schema": { "$ref": "#/entities/TargetedBanner" },
       "description": "Strictly scoped banners delivered only to the affected perumahan or single user UID."
+    },
+    "/security_account_controls/{uid}": {
+      "schema": { "$ref": "#/entities/SecurityAccountControl" },
+      "description": "Real-time account suspension and session revocation fence per UID."
+    },
+    "/usage_telemetry_snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/UsageTelemetrySnapshot" },
+      "description": "Historical infrastructure usage snapshots stored strictly for Super Admin."
     }
   }
 }

@@ -10,19 +10,23 @@ import {
 } from 'firebase/firestore';
 import {
   AlertTriangle,
+  Ban,
   Building2,
   Calendar,
   CheckCircle2,
   CreditCard,
   ExternalLink,
   FilePlus2,
+  KeyRound,
   Loader2,
   Pencil,
   Power,
   QrCode,
   Search,
+  ShieldBan,
   ShieldCheck,
   Sparkles,
+  Unlock,
   Users,
   Wallet,
   X,
@@ -38,9 +42,11 @@ import {
   generateMassalTagihanIuran,
   updateWargaDataBySuperAdmin,
 } from '../services/perumahanService';
+import { setAccountRestriction } from '../services/securityAlertService';
 import type {
   InvitedWarga,
   Perumahan,
+  SecurityAccountControl,
   TagihanIuran,
   UserRole,
   WargaDirectoryUser,
@@ -165,6 +171,7 @@ interface SuperAdminPerumahanDetailModalProps {
   perumahan: Perumahan;
   dirUsers: WargaDirectoryUser[];
   invitedList: InvitedWarga[];
+  accountControls?: SecurityAccountControl[];
   adminUid: string;
   adminEmail?: string;
   onClose: () => void;
@@ -174,6 +181,7 @@ export function SuperAdminPerumahanDetailModal({
   perumahan,
   dirUsers,
   invitedList,
+  accountControls = [],
   adminUid,
   adminEmail,
   onClose,
@@ -220,7 +228,26 @@ export function SuperAdminPerumahanDetailModal({
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
+  // Security Account Control (Cabut Sesi / Blokir / Aktifkan Kembali)
+  const [controlModal, setControlModal] = useState<{
+    uid: string;
+    nama: string;
+    roleLabel: string;
+    mode: 'revoke_session' | 'block' | 'unblock';
+  } | null>(null);
+  const [controlReason, setControlReason] = useState('');
+  const [isSavingControl, setIsSavingControl] = useState(false);
+  const [controlError, setControlError] = useState<string | null>(null);
 
+  const accountControlByUid = useMemo(() => {
+    const map = new Map<string, SecurityAccountControl>();
+    accountControls.forEach((ctrl) => {
+      if (ctrl.uid) {
+        map.set(ctrl.uid, ctrl);
+      }
+    });
+    return map;
+  }, [accountControls]);
 
   const superAdminAuditActor: AdminAuditActor = useMemo(
     () => ({
@@ -493,6 +520,64 @@ export function SuperAdminPerumahanDetailModal({
       setEditError(err instanceof Error ? err.message : 'Gagal menyimpan koreksi data warga.');
     } finally {
       setIsSavingEdit(false);
+    }
+  };
+
+  const handleOpenControlModal = (
+    target: UnifiedPerumahanUser,
+    mode: 'revoke_session' | 'block' | 'unblock'
+  ) => {
+    if (!target.uid) return;
+    setControlModal({
+      uid: target.uid,
+      nama: target.nama,
+      roleLabel: ROLE_LABELS[target.role] || target.role,
+      mode,
+    });
+    setControlReason(
+      mode === 'revoke_session'
+        ? 'Permintaan logout paksa seluruh perangkat aktif untuk verifikasi ulang.'
+        : mode === 'block'
+        ? 'Akun dibatasi sementara oleh Super Admin karena indikasi penyalahgunaan akses.'
+        : 'Pemulihan akses akun setelah klarifikasi dan verifikasi selesai.'
+    );
+    setControlError(null);
+  };
+
+  const handleSubmitAccountControl = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!controlModal || isSavingControl) return;
+    if (controlReason.trim().length < 3) {
+      setControlError('Alasan tindakan wajib diisi minimal 3 karakter.');
+      return;
+    }
+    setIsSavingControl(true);
+    setControlError(null);
+    setFeedback(null);
+    try {
+      await setAccountRestriction({
+        targetUid: controlModal.uid,
+        targetLabel: `${controlModal.nama} (${controlModal.roleLabel})`,
+        perumahanId: perumahan.id,
+        mode: controlModal.mode,
+        reason: controlReason,
+        adminUid,
+        adminEmail: adminEmail || 'Super Admin',
+      });
+      setFeedback(
+        controlModal.mode === 'block'
+          ? `Akun "${controlModal.nama}" berhasil DIBLOKIR & dikeluarkan dari semua sesi.`
+          : controlModal.mode === 'revoke_session'
+          ? `Sesi aktif "${controlModal.nama}" berhasil dicabut. Pengguna wajib login ulang.`
+          : `Blokir akun "${controlModal.nama}" berhasil dibuka kembali.`
+      );
+      setControlModal(null);
+    } catch (err) {
+      setControlError(
+        err instanceof Error ? err.message : 'Gagal menyimpan kontrol akses akun.'
+      );
+    } finally {
+      setIsSavingControl(false);
     }
   };
 
@@ -786,7 +871,12 @@ export function SuperAdminPerumahanDetailModal({
                   Belum ada data pengurus terdaftar pada perumahan ini.
                 </p>
               ) : (
-                pengurusList.map((p) => (
+                pengurusList.map((p) => {
+                  const ctrl = p.uid ? accountControlByUid.get(p.uid) : undefined;
+                  const isBlocked = Boolean(ctrl?.is_blocked);
+                  const isRevoked = Boolean(ctrl && (ctrl.revoked_after_epoch_sec || 0) > 0);
+                  const canControlAuth = Boolean(p.uid && p.uid !== adminUid);
+                  return (
                   <div key={p.key} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 space-y-0.5">
@@ -811,6 +901,17 @@ export function SuperAdminPerumahanDetailModal({
                             <span>Nonaktif</span>
                           </span>
                         )}
+                        {isBlocked ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800">
+                            <Ban className="w-3 h-3" />
+                            <span>Diblokir</span>
+                          </span>
+                        ) : isRevoked ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                            <KeyRound className="w-3 h-3" />
+                            <span>Sesi Dicabut</span>
+                          </span>
+                        ) : null}
                       </div>
                     </div>
 
@@ -841,9 +942,45 @@ export function SuperAdminPerumahanDetailModal({
                         <Power className="w-3.5 h-3.5" />
                         <span>{p.isActive ? 'Nonaktifkan' : 'Aktifkan'}</span>
                       </button>
+                      {canControlAuth && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenControlModal(p, 'revoke_session')}
+                            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-amber-200 dark:border-amber-800 cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>Cabut Sesi</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenControlModal(p, isBlocked ? 'unblock' : 'block')
+                            }
+                            className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border cursor-pointer ${
+                              isBlocked
+                                ? 'text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
+                                : 'text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-rose-200 dark:border-rose-800'
+                            }`}
+                          >
+                            {isBlocked ? (
+                              <>
+                                <Unlock className="w-3.5 h-3.5" />
+                                <span>Buka Blokir</span>
+                              </>
+                            ) : (
+                              <>
+                                <Ban className="w-3.5 h-3.5" />
+                                <span>Blokir Akun</span>
+                              </>
+                            )}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 
@@ -867,7 +1004,12 @@ export function SuperAdminPerumahanDetailModal({
                       </td>
                     </tr>
                   ) : (
-                    pengurusList.map((p) => (
+                    pengurusList.map((p) => {
+                      const ctrl = p.uid ? accountControlByUid.get(p.uid) : undefined;
+                      const isBlocked = Boolean(ctrl?.is_blocked);
+                      const isRevoked = Boolean(ctrl && (ctrl.revoked_after_epoch_sec || 0) > 0);
+                      const canControlAuth = Boolean(p.uid && p.uid !== adminUid);
+                      return (
                       <tr key={p.key} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
                         <td className="py-3 px-4">
                           <p className="font-semibold text-slate-900 dark:text-slate-100">{p.nama}</p>
@@ -884,20 +1026,33 @@ export function SuperAdminPerumahanDetailModal({
                         <td className="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300 break-all">{p.email}</td>
                         <td className="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">{p.no_hp}</td>
                         <td className="py-3 px-4">
-                          {p.isActive ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Aktif</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
-                              <XCircle className="w-3.5 h-3.5" />
-                              <span>Nonaktif</span>
-                            </span>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1">
+                            {p.isActive ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Aktif</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Nonaktif</span>
+                              </span>
+                            )}
+                            {isBlocked ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800">
+                                <Ban className="w-3 h-3" />
+                                <span>Diblokir</span>
+                              </span>
+                            ) : isRevoked ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                                <KeyRound className="w-3 h-3" />
+                                <span>Sesi Dicabut</span>
+                              </span>
+                            ) : null}
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-right">
-                          <div className="inline-flex items-center justify-end gap-1.5">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleOpenEditUser(p)}
@@ -919,10 +1074,47 @@ export function SuperAdminPerumahanDetailModal({
                               <Power className="w-3.5 h-3.5" />
                               <span>{p.isActive ? 'Nonaktifkan' : 'Aktifkan'}</span>
                             </button>
+                            {canControlAuth && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenControlModal(p, 'revoke_session')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-amber-200 dark:border-amber-800 cursor-pointer"
+                                  title="Paksa logout seluruh sesi login akun ini"
+                                >
+                                  <KeyRound className="w-3.5 h-3.5" />
+                                  <span>Cabut Sesi</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleOpenControlModal(p, isBlocked ? 'unblock' : 'block')
+                                  }
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border cursor-pointer ${
+                                    isBlocked
+                                      ? 'text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
+                                      : 'text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-rose-200 dark:border-rose-800'
+                                  }`}
+                                >
+                                  {isBlocked ? (
+                                    <>
+                                      <Unlock className="w-3.5 h-3.5" />
+                                      <span>Buka Blokir</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Ban className="w-3.5 h-3.5" />
+                                      <span>Blokir</span>
+                                    </>
+                                  )}
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -985,7 +1177,12 @@ export function SuperAdminPerumahanDetailModal({
                   Tidak ada data warga yang cocok dengan filter / pencarian.
                 </p>
               ) : (
-                filteredWargaList.map((w) => (
+                filteredWargaList.map((w) => {
+                  const ctrl = w.uid ? accountControlByUid.get(w.uid) : undefined;
+                  const isBlocked = Boolean(ctrl?.is_blocked);
+                  const isRevoked = Boolean(ctrl && (ctrl.revoked_after_epoch_sec || 0) > 0);
+                  const canControlAuth = Boolean(w.uid && w.uid !== adminUid);
+                  return (
                   <div key={w.key} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 space-y-0.5">
@@ -995,17 +1192,30 @@ export function SuperAdminPerumahanDetailModal({
                           {w.isActivatedAuth ? 'Akun Teraktivasi' : 'Undangan Terdaftar'}
                         </p>
                       </div>
-                      {w.isActive ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Aktif</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 shrink-0">
-                          <XCircle className="w-3 h-3" />
-                          <span>Nonaktif</span>
-                        </span>
-                      )}
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        {w.isActive ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Aktif</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
+                            <XCircle className="w-3 h-3" />
+                            <span>Nonaktif</span>
+                          </span>
+                        )}
+                        {isBlocked ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800">
+                            <Ban className="w-3 h-3" />
+                            <span>Diblokir</span>
+                          </span>
+                        ) : isRevoked ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                            <KeyRound className="w-3 h-3" />
+                            <span>Sesi Dicabut</span>
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono">
@@ -1045,9 +1255,45 @@ export function SuperAdminPerumahanDetailModal({
                         <Power className="w-3.5 h-3.5" />
                         <span>{w.isActive ? 'Nonaktifkan' : 'Aktifkan'}</span>
                       </button>
+                      {canControlAuth && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenControlModal(w, 'revoke_session')}
+                            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-amber-200 dark:border-amber-800 cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>Cabut Sesi</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleOpenControlModal(w, isBlocked ? 'unblock' : 'block')
+                            }
+                            className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border cursor-pointer ${
+                              isBlocked
+                                ? 'text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
+                                : 'text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-rose-200 dark:border-rose-800'
+                            }`}
+                          >
+                            {isBlocked ? (
+                              <>
+                                <Unlock className="w-3.5 h-3.5" />
+                                <span>Buka Blokir</span>
+                              </>
+                            ) : (
+                              <>
+                                <Ban className="w-3.5 h-3.5" />
+                                <span>Blokir Akun</span>
+                              </>
+                            )}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 
@@ -1071,7 +1317,12 @@ export function SuperAdminPerumahanDetailModal({
                       </td>
                     </tr>
                   ) : (
-                    filteredWargaList.map((w) => (
+                    filteredWargaList.map((w) => {
+                      const ctrl = w.uid ? accountControlByUid.get(w.uid) : undefined;
+                      const isBlocked = Boolean(ctrl?.is_blocked);
+                      const isRevoked = Boolean(ctrl && (ctrl.revoked_after_epoch_sec || 0) > 0);
+                      const canControlAuth = Boolean(w.uid && w.uid !== adminUid);
+                      return (
                       <tr key={w.key} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
                         <td className="py-3 px-4">
                           <p className="font-semibold text-slate-900 dark:text-slate-100">{w.nama}</p>
@@ -1086,20 +1337,33 @@ export function SuperAdminPerumahanDetailModal({
                         </td>
                         <td className="py-3 px-4 font-mono text-xs text-slate-700 dark:text-slate-300">{w.no_hp}</td>
                         <td className="py-3 px-4">
-                          {w.isActive ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Aktif</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
-                              <XCircle className="w-3.5 h-3.5" />
-                              <span>Nonaktif</span>
-                            </span>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1">
+                            {w.isActive ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Aktif</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Nonaktif</span>
+                              </span>
+                            )}
+                            {isBlocked ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800">
+                                <Ban className="w-3 h-3" />
+                                <span>Diblokir</span>
+                              </span>
+                            ) : isRevoked ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                                <KeyRound className="w-3 h-3" />
+                                <span>Sesi Dicabut</span>
+                              </span>
+                            ) : null}
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-right">
-                          <div className="inline-flex items-center justify-end gap-1.5">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleOpenEditUser(w)}
@@ -1121,10 +1385,47 @@ export function SuperAdminPerumahanDetailModal({
                               <Power className="w-3.5 h-3.5" />
                               <span>{w.isActive ? 'Nonaktifkan' : 'Aktifkan'}</span>
                             </button>
+                            {canControlAuth && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenControlModal(w, 'revoke_session')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border-amber-200 dark:border-amber-800 cursor-pointer"
+                                  title="Paksa logout seluruh sesi login akun ini"
+                                >
+                                  <KeyRound className="w-3.5 h-3.5" />
+                                  <span>Cabut Sesi</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleOpenControlModal(w, isBlocked ? 'unblock' : 'block')
+                                  }
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border cursor-pointer ${
+                                    isBlocked
+                                      ? 'text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200 dark:border-emerald-800'
+                                      : 'text-rose-800 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 border-rose-200 dark:border-rose-800'
+                                  }`}
+                                >
+                                  {isBlocked ? (
+                                    <>
+                                      <Unlock className="w-3.5 h-3.5" />
+                                      <span>Buka Blokir</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Ban className="w-3.5 h-3.5" />
+                                      <span>Blokir</span>
+                                    </>
+                                  )}
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -1637,6 +1938,106 @@ export function SuperAdminPerumahanDetailModal({
               >
                 {isSavingEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isSavingEdit ? 'Menyimpan...' : 'Simpan Koreksi Data'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Sub-modal: Kontrol Sesi & Blokir Akun */}
+      {controlModal && (
+        <div className="fixed inset-0 z-60 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <form
+            onSubmit={handleSubmitAccountControl}
+            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 shadow-xl my-auto"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <ShieldBan className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <span>
+                    {controlModal.mode === 'block'
+                      ? 'Blokir Akun Pengguna'
+                      : controlModal.mode === 'revoke_session'
+                      ? 'Cabut Sesi Login Aktif'
+                      : 'Aktifkan Kembali Akun'}
+                  </span>
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">
+                  Target: <strong className="text-slate-800 dark:text-slate-200">{controlModal.nama}</strong> ({controlModal.roleLabel})
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSavingControl}
+                onClick={() => setControlModal(null)}
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded-lg cursor-pointer shrink-0"
+                aria-label="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              {controlModal.mode === 'block'
+                ? 'Akun akan langsung ditolak oleh aturan keamanan Firestore dan otomatis dikeluarkan dari aplikasi hingga blokir dibuka.'
+                : controlModal.mode === 'revoke_session'
+                ? 'Semua sesi login aktif akun ini dicabut seketika sehingga pengguna harus login ulang dengan kredensial baru.'
+                : 'Pembatasan blokir akun dicabut dan akun dapat kembali mengakses perumahan seperti biasa.'}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Alasan Tindakan (Wajib, Tercatat di Audit Log) *
+              </label>
+              <textarea
+                rows={3}
+                required
+                maxLength={500}
+                disabled={isSavingControl}
+                value={controlReason}
+                onChange={(e) => setControlReason(e.target.value)}
+                placeholder="Tuliskan alasan keamanan atau administrasi..."
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+              />
+            </div>
+
+            {controlError && (
+              <div className="p-2.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-800 dark:text-red-300">
+                {controlError}
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isSavingControl}
+                onClick={() => setControlModal(null)}
+                className="w-full sm:w-auto min-h-[44px] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingControl}
+                className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-lg disabled:opacity-50 cursor-pointer ${
+                  controlModal.mode === 'block'
+                    ? 'bg-rose-700 hover:bg-rose-800'
+                    : controlModal.mode === 'revoke_session'
+                    ? 'bg-amber-600 hover:bg-amber-700'
+                    : 'bg-emerald-700 hover:bg-emerald-800'
+                }`}
+              >
+                {isSavingControl && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>
+                  {isSavingControl
+                    ? 'Memproses...'
+                    : controlModal.mode === 'block'
+                    ? 'Konfirmasi Blokir Akun'
+                    : controlModal.mode === 'revoke_session'
+                    ? 'Konfirmasi Cabut Sesi'
+                    : 'Konfirmasi Buka Blokir'}
+                </span>
               </button>
             </div>
           </form>

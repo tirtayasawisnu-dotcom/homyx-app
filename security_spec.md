@@ -28,3 +28,6 @@
 14. **Cross-Tenant / Cross-User Targeted Banner Snooping**: User from `perumahan_b` or a different resident in `perumahan_a` attempting to read or list a `targeted_banners` notice scoped exclusively to `perumahan_a` or a specific affected `target_uid`.
 15. **Cross-Tenant Invite Whitelist & Directory Tampering**: User from `perumahan_b` attempting to read/create/overwrite `invited_warga` belonging to `perumahan_a`, or a `warga` attempting to escalate `role` / alter `no_kk` inside `/perumahan/p1/users/{uid}`.
 16. **Neighbor Payment & Official Letter Snooping**: Resident `warga` attempting to read another household's `/perumahan/p1/pembayaran_iuran` or another resident's `/perumahan/p1/pengajuan_surat` record (while `ketua_rt`/`sekretaris`/`bendahara` of `p1` may read them and `security` is blocked).
+17. **Blocked Account & Revoked Session Bypass**: A user whose `security_account_controls/{uid}` has `is_blocked: true` or `revoked_after_epoch_sec > request.auth.token.auth_time` attempting to read or mutate `/perumahan/{id}`, `invited_warga`, `tagihan_iuran`, or write `security_account_controls`.
+18. **Usage Telemetry Snapshot Snooping**: Non-Super Admin attempting to read or write `/usage_telemetry_snapshots/{snapshotId}`.
+

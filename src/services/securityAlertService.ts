@@ -8,8 +8,9 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import { recordAdminActivity } from './auditService';
 import type {
   LogAktivitasAdmin,
   PermohonanHapusAkun,
@@ -693,3 +694,155 @@ export async function bulkMarkAlertsReviewed(
     handleFirestoreError(err, OperationType.WRITE, 'security_alerts/batch_review');
   }
 }
+
+const QUOTA_THROTTLE_PREFIX = 'homyx_quota_alert_';
+
+export async function reportQuotaIncident(params: {
+  operationType: string;
+  path: string | null;
+  message: string;
+  perumahanId?: string;
+  actorUid?: string | null;
+  actorLabel?: string | null;
+}): Promise<void> {
+  const uid = params.actorUid || auth.currentUser?.uid;
+  if (!uid) return;
+
+  const cleanPath = (params.path || 'firestore').slice(0, 80);
+  const throttleKey = `${QUOTA_THROTTLE_PREFIX}${safeIdToken(cleanPath, 40)}`;
+  const now = Date.now();
+  try {
+    const prev = Number(localStorage.getItem(throttleKey) || '0');
+    if (prev && now - prev < 30 * 60 * 1000) {
+      return;
+    }
+    localStorage.setItem(throttleKey, String(now));
+  } catch {
+    // ignore storage limits
+  }
+
+  const safeUid = safeIdToken(uid, 128);
+  const safePerumahan = safeIdToken(params.perumahanId || 'global_admin', 128);
+  const label = (params.actorLabel || auth.currentUser?.email || uid).trim().slice(0, 180);
+  const bucket = Math.floor(now / (30 * 60 * 1000));
+  const alertId = `qm_${safeIdToken(cleanPath, 40)}_${bucket}`;
+
+  try {
+    await setDoc(doc(db, 'security_alerts', alertId), {
+      ref_key: `quota_${cleanPath}_${bucket}`.slice(0, 160),
+      source: 'quota_monitor',
+      category: 'Kuota & Infrastruktur',
+      severity: 'kritis',
+      title: `Kuota Firestore Terlampaui (${params.operationType})`,
+      description: `Terdeteksi error quota/resource-exhausted pada path "${cleanPath}": ${params.message.slice(0, 700)}`,
+      perumahan_id: safePerumahan,
+      actor_uid: safeUid,
+      actor_label: label,
+      status: 'baru',
+      created_at: serverTimestamp(),
+      updated_at: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn('Gagal mencatat alert kuota Firestore:', err);
+  }
+}
+
+export async function setAccountRestriction(params: {
+  targetUid: string;
+  targetLabel: string;
+  perumahanId: string;
+  mode: 'revoke_session' | 'block' | 'unblock';
+  reason: string;
+  adminUid: string;
+  adminEmail: string;
+}): Promise<void> {
+  const cleanUid = params.targetUid.trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+    throw new Error('UID akun target tidak valid untuk kontrol sesi/blokir.');
+  }
+  const cleanReason = params.reason.trim().slice(0, 500);
+  if (cleanReason.length < 3) {
+    throw new Error('Alasan tindakan wajib diisi minimal 3 karakter.');
+  }
+
+  const cleanPerumId = safeIdToken(params.perumahanId || 'global_admin', 128);
+  const cleanTargetLabel = (params.targetLabel || cleanUid).trim().slice(0, 200);
+  const cleanAdmin = (params.adminEmail || params.adminUid || 'Super Admin').trim().slice(0, 160);
+  const ref = doc(db, 'security_account_controls', cleanUid);
+  const nowEpochSec = Math.floor(Date.now() / 1000) + 1;
+
+  try {
+    const existingSnap = await getDoc(ref);
+    const existingData = existingSnap.exists()
+      ? (existingSnap.data() as {
+          is_blocked?: boolean;
+          revoked_after_epoch_sec?: number;
+        })
+      : null;
+
+    let isBlocked = false;
+    let revokedAfter = existingData?.revoked_after_epoch_sec ?? 0;
+
+    if (params.mode === 'block') {
+      isBlocked = true;
+      revokedAfter = Math.max(revokedAfter, nowEpochSec);
+    } else if (params.mode === 'revoke_session') {
+      isBlocked = Boolean(existingData?.is_blocked);
+      revokedAfter = nowEpochSec;
+    } else {
+      // unblock
+      isBlocked = false;
+      revokedAfter = existingData?.revoked_after_epoch_sec ?? 0;
+    }
+
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        perumahan_id: cleanPerumId,
+        target_label: cleanTargetLabel,
+        is_blocked: isBlocked,
+        revoked_after_epoch_sec: revokedAfter,
+        reason: cleanReason,
+        action_by: cleanAdmin,
+        updated_at: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        uid: cleanUid,
+        perumahan_id: cleanPerumId,
+        target_label: cleanTargetLabel,
+        is_blocked: isBlocked,
+        revoked_after_epoch_sec: revokedAfter,
+        reason: cleanReason,
+        action_by: cleanAdmin,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp(),
+      });
+    }
+
+    const actionTitle =
+      params.mode === 'block'
+        ? 'Blokir Akun Pengguna (Security Control)'
+        : params.mode === 'revoke_session'
+        ? 'Cabut Sesi Login Akun (Force Re-Auth)'
+        : 'Aktifkan Kembali Akun Terblokir';
+
+    await recordAdminActivity(
+      cleanPerumId,
+      {
+        uid: params.adminUid,
+        nama: cleanAdmin,
+        email: params.adminEmail,
+        role: 'super_admin',
+      },
+      {
+        kategori: 'Data Warga',
+        jenis_aktivitas: actionTitle,
+        detail: `${actionTitle} untuk ${cleanTargetLabel} (UID: ${cleanUid}). Alasan: ${cleanReason}`,
+        target_info: `${cleanTargetLabel} (${cleanUid})`,
+      }
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `security_account_controls/${cleanUid}`);
+  }
+}
+

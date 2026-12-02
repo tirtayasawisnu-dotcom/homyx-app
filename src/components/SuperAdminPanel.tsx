@@ -60,10 +60,12 @@ import type {
   Perumahan,
   PlatformAnnouncement,
   PlatformBillingConfig,
+  SecurityAccountControl,
   SecurityAlert,
   SecurityLoginEvent,
   StatusPermohonanHapusAkun,
   TargetedBanner,
+  UsageTelemetrySnapshot,
   WargaDirectoryUser,
 } from '../types/guyub';
 import { uploadToCloudinary } from '../utils/cloudinaryUploader';
@@ -118,6 +120,8 @@ export function SuperAdminPanel() {
   const [adminLogs, setAdminLogs] = useState<LogAktivitasAdmin[]>([]);
   const [loginEvents, setLoginEvents] = useState<SecurityLoginEvent[]>([]);
   const [storedSecurityAlerts, setStoredSecurityAlerts] = useState<SecurityAlert[]>([]);
+  const [accountControls, setAccountControls] = useState<SecurityAccountControl[]>([]);
+  const [usageSnapshots, setUsageSnapshots] = useState<UsageTelemetrySnapshot[]>([]);
   const [escalatedIncident, setEscalatedIncident] = useState<EscalatedIncidentPayload | null>(null);
   const [bugNotes, setBugNotes] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -245,6 +249,33 @@ export function SuperAdminPanel() {
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'targeted_banners')
     );
+    const u12 = onSnapshot(
+      collection(db, 'security_account_controls'),
+      (snap) => {
+        setAccountControls(
+          snap.docs.map((d) => {
+            const data = d.data() as SecurityAccountControl;
+            return {
+              ...data,
+              uid: data.uid || d.id,
+            };
+          })
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'security_account_controls')
+    );
+    const u13 = onSnapshot(
+      query(collection(db, 'usage_telemetry_snapshots'), orderBy('created_at', 'desc'), limit(30)),
+      (snap) => {
+        setUsageSnapshots(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<UsageTelemetrySnapshot, 'id'>),
+          }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'usage_telemetry_snapshots')
+    );
     return () => {
       u1();
       u2();
@@ -257,6 +288,8 @@ export function SuperAdminPanel() {
       u9();
       u10();
       u11();
+      u12();
+      u13();
     };
   }, []);
 
@@ -1230,6 +1263,10 @@ export function SuperAdminPanel() {
             loginEvents={loginEvents}
             deletionRequests={deletionRequests}
             storedAlerts={storedSecurityAlerts}
+            accountControls={accountControls}
+            usageSnapshots={usageSnapshots}
+            currentUser={user}
+            adminUid={user.uid}
             adminEmail={user.email || 'Super Admin'}
             onFeedback={(msg) => setFeedback(msg)}
             onEscalateToPdp={(payload) => {
@@ -1244,6 +1281,7 @@ export function SuperAdminPanel() {
           <TabSuperAdminPrivasiPdp
             perumahanList={perumahanList}
             dirUsersByPerumahan={dirUsersByPerumahan}
+            invitedList={invitedList}
             announcements={announcements}
             targetedBanners={targetedBanners}
             adminLogs={adminLogs}
@@ -1663,6 +1701,7 @@ export function SuperAdminPanel() {
               perumahan={selectedPerumahan}
               dirUsers={dirUsersByPerumahan[selectedPerumahan.id] || []}
               invitedList={invitedList}
+              accountControls={accountControls}
               adminUid={user?.uid || 'super_admin'}
               adminEmail={user?.email || undefined}
               onClose={() => setSelectedPerumahanId(null)}

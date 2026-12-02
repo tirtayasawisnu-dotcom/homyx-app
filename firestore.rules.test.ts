@@ -199,6 +199,25 @@ function canReadPengajuanSurat(
   return doc.pemohon_uid === auth.uid ? 'ALLOW' : 'PERMISSION_DENIED';
 }
 
+function canBypassAccountControl(
+  auth: (SimAuth & { authTimeSec?: number }) | null,
+  control?: { is_blocked: boolean; revoked_after_epoch_sec: number }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (!control) return 'ALLOW';
+  if (control.is_blocked) return 'PERMISSION_DENIED';
+  if (control.revoked_after_epoch_sec > 0 && (auth.authTimeSec ?? 0) < control.revoked_after_epoch_sec) {
+    return 'PERMISSION_DENIED';
+  }
+  return 'ALLOW';
+}
+
+function canMutateAccountControl(auth: SimAuth | null): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  return isSuperAdmin(auth) ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
 export function runDirtyDozenAudit(): { passed: number; total: number } {
   const wargaA: SimAuth = { uid: 'w1', email: 'w1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'warga' };
   const satpam: SimAuth = { uid: 's1', email: 's1@warga.app', emailVerified: false, perumahanId: 'p1', role: 'security' };
@@ -236,6 +255,11 @@ export function runDirtyDozenAudit(): { passed: number; total: number } {
     ['16e. Warga reading another resident pengajuan_surat', canReadPengajuanSurat(wargaA, 'p1', { pemohon_uid: 'w2' }), 'PERMISSION_DENIED'],
     ['16f. Pengurus reading resident pengajuan_surat in same perumahan', canReadPengajuanSurat(ketuaA, 'p1', { pemohon_uid: 'w2' }), 'ALLOW'],
     ['16g. Security reading pengajuan_surat in same perumahan', canReadPengajuanSurat(satpam, 'p1', { pemohon_uid: 'w1' }), 'PERMISSION_DENIED'],
+    ['17a. Blocked resident accessing tenant resources', canBypassAccountControl({ ...wargaA, authTimeSec: 2000 }, { is_blocked: true, revoked_after_epoch_sec: 1000 }), 'PERMISSION_DENIED'],
+    ['17b. Revoked session (older auth_time) accessing tenant resources', canBypassAccountControl({ ...wargaA, authTimeSec: 1500 }, { is_blocked: false, revoked_after_epoch_sec: 1800 }), 'PERMISSION_DENIED'],
+    ['17c. Freshly re-authenticated session after revocation accessing tenant resources', canBypassAccountControl({ ...wargaA, authTimeSec: 2100 }, { is_blocked: false, revoked_after_epoch_sec: 1800 }), 'ALLOW'],
+    ['17d. Non-Super Admin modifying security_account_controls', canMutateAccountControl(ketuaA), 'PERMISSION_DENIED'],
+    ['18a. Non-Super Admin reading usage_telemetry_snapshots', canReadSecurityTelemetry(ketuaA), 'PERMISSION_DENIED'],
   ];
 
   for (const [label, actual, expected] of checks) {
