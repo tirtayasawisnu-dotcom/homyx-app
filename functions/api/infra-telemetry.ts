@@ -166,8 +166,12 @@ async function fetchCloudinaryTelemetry(env: Env) {
 }
 
 async function fetchCloudflareTelemetry(env: Env) {
-  const token = (env.CLOUDFLARE_API_TOKEN || '').trim();
-  const zoneId = (env.CLOUDFLARE_ZONE_ID || '').trim();
+  const token = (env.CLOUDFLARE_API_TOKEN || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+  const zoneId = (env.CLOUDFLARE_ZONE_ID || '').trim().replace(/^["']|["']$/g, '');
 
   const missingVars: string[] = [];
   if (!token) missingVars.push('CLOUDFLARE_API_TOKEN');
@@ -233,11 +237,14 @@ async function fetchCloudflareTelemetry(env: Env) {
 
     if (!trafficRes.ok) {
       const errText = await trafficRes.text();
+      const friendlyHint = errText.includes('9106')
+        ? ' Pastikan CLOUDFLARE_API_TOKEN diisi Scoped API Token (bukan Global API Key / bukan Token ID) dari My Profile → API Tokens dengan izin Zone → Analytics → Read untuk domain homyx.id.'
+        : '';
       return {
         configured: true,
         zoneId,
         missingVars: [],
-        error: `Cloudflare API error (${trafficRes.status}): ${errText.slice(0, 180)}`,
+        error: `Cloudflare API error (${trafficRes.status}): ${errText.slice(0, 180)}${friendlyHint}`,
       };
     }
 
