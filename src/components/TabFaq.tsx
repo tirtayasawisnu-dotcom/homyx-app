@@ -225,14 +225,14 @@ export function TabFaq({
         </p>
       </div>
 
-      <div className="inline-flex flex-wrap gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg w-full sm:w-fit">
         <button
           type="button"
           onClick={() => {
             setRoleTab('warga');
             setOpenId(null);
           }}
-          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+          className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors text-center ${
             roleTab === 'warga'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -246,7 +246,7 @@ export function TabFaq({
             setRoleTab('satpam');
             setOpenId(null);
           }}
-          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+          className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors text-center ${
             roleTab === 'satpam'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -260,7 +260,7 @@ export function TabFaq({
             setRoleTab('pengurus');
             setOpenId(null);
           }}
-          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+          className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors text-center ${
             roleTab === 'pengurus'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -274,7 +274,7 @@ export function TabFaq({
             setRoleTab('admin_guyub');
             setOpenId(null);
           }}
-          className={`px-3.5 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
+          className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors text-center ${
             roleTab === 'admin_guyub'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -295,11 +295,11 @@ export function TabFaq({
                 <button
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : item.id)}
-                  className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                  className="w-full min-h-[44px] px-4 sm:px-5 py-4 flex items-center justify-between gap-3 sm:gap-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{item.kategori}</p>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5">{item.pertanyaan}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5 break-words">{item.pertanyaan}</p>
                   </div>
                   <ChevronDown
                     className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
@@ -308,7 +308,7 @@ export function TabFaq({
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                  <div className="px-4 sm:px-5 pb-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
                     {item.jawaban}
                   </div>
                 )}
@@ -331,7 +331,7 @@ export function TabFaq({
       )}
 
       {/* Kartu Bantuan WhatsApp Dinamis */}
-      <section className="bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-5 sm:p-6 space-y-4">
+      <section className="bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -353,7 +353,7 @@ export function TabFaq({
                 href={pengurusWaUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors text-center"
               >
                 <Users className="w-4 h-4 shrink-0" />
                 <span>Hubungi Pengurus Lingkungan</span>
@@ -364,7 +364,7 @@ export function TabFaq({
                 )}
               </a>
             ) : (
-              <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
+              <div className="w-full sm:w-auto inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
                 <Users className="w-4 h-4 text-slate-400 shrink-0" />
                 <span>
                   Nomor WhatsApp Pengurus Lingkungan belum diatur di menu Pengaturan / Data Warga.
@@ -378,7 +378,7 @@ export function TabFaq({
               href={adminPusatWaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold rounded-lg shadow-xs transition-colors ${
+              className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 text-sm font-semibold rounded-lg shadow-xs transition-colors text-center ${
                 isPengurus
                   ? 'text-white bg-emerald-700 hover:bg-emerald-800'
                   : 'text-white bg-green-600 hover:bg-green-700'
@@ -390,7 +390,7 @@ export function TabFaq({
               </span>
             </a>
           ) : (
-            <div className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
+            <div className="w-full sm:w-auto inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
               <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
               <span>
                 Nomor WhatsApp Admin Pusat belum diatur oleh Super Admin di Konsol Super Admin.
@@ -403,7 +403,7 @@ export function TabFaq({
       {/* Tautan Dokumen Legal Resmi */}
       <footer className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
         <span>Dokumen Legal Resmi Homyx · Berlaku untuk Warga, Pengurus &amp; Satpam</span>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <a
             href="/privacy-policy"
             onClick={(e) => {
@@ -415,7 +415,7 @@ export function TabFaq({
                 window.dispatchEvent(new PopStateEvent('popstate'));
               }
             }}
-            className="font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
+            className="inline-flex items-center min-h-[36px] py-1 font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
           >
             Kebijakan Privasi
           </a>
@@ -431,7 +431,7 @@ export function TabFaq({
                 window.dispatchEvent(new PopStateEvent('popstate'));
               }
             }}
-            className="font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
+            className="inline-flex items-center min-h-[36px] py-1 font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
           >
             Syarat &amp; Ketentuan
           </a>
@@ -447,7 +447,7 @@ export function TabFaq({
                 window.dispatchEvent(new PopStateEvent('popstate'));
               }
             }}
-            className="font-medium text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-400 hover:underline whitespace-nowrap"
+            className="inline-flex items-center min-h-[36px] py-1 font-medium text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-400 hover:underline whitespace-nowrap"
           >
             Hapus Akun
           </a>

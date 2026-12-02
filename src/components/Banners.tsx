@@ -62,45 +62,45 @@ export function Banners({
   const isExpiringSoon = daysLeft > 0 && daysLeft <= 7;
 
   return (
-    <div className="space-y-2 no-print">
+    <div className="space-y-2 max-w-full no-print">
       {/* Banner 1: Perumahan Lock Banner */}
-      <div className="bg-slate-900 dark:bg-slate-900/90 dark:border-b dark:border-slate-800 text-white px-4 sm:px-6 py-2.5">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-          <div className="flex items-center gap-2 min-w-0">
+      <div className="bg-slate-900 dark:bg-slate-900/90 dark:border-b dark:border-slate-800 text-white px-3 sm:px-6 py-2.5">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs sm:text-sm">
+          <div className="flex items-center gap-2 min-w-0 max-w-full">
             <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span className="font-semibold truncate">{perumahan.nama_perumahan}</span>
-            <span aria-hidden="true" className="text-slate-400">·</span>
+            <span aria-hidden="true" className="text-slate-400 shrink-0">·</span>
             <span className="text-slate-300 shrink-0">{perumahan.rt_rw}</span>
             <span aria-hidden="true" className="hidden sm:inline text-slate-400">·</span>
             <span className="hidden sm:inline font-mono text-xs text-slate-400">
               ID: {perumahan.id}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-200 shrink-0">
-            <span>{currentWarga?.nama || 'Pengguna'}</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-200 min-w-0 max-w-full">
+            <span className="truncate max-w-[160px] sm:max-w-none">{currentWarga?.nama || 'Pengguna'}</span>
             {currentWarga?.no_rumah && (
               <>
                 <span aria-hidden="true" className="text-slate-500">·</span>
-                <span>Rumah {currentWarga.no_rumah}</span>
+                <span className="shrink-0">Rumah {currentWarga.no_rumah}</span>
               </>
             )}
             <span aria-hidden="true" className="text-slate-500">·</span>
-            <span className="font-semibold text-emerald-300">{ROLE_LABELS[role]}</span>
+            <span className="font-semibold text-emerald-300 shrink-0">{ROLE_LABELS[role]}</span>
           </div>
         </div>
       </div>
 
       {/* Warning / Security & Privacy Notice Banner (All Users) */}
       {warningPlatform.length > 0 && (
-        <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800/80 px-4 sm:px-6 py-2.5">
+        <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800/80 px-3 sm:px-6 py-2.5">
           <div className="max-w-7xl mx-auto space-y-1.5">
             {warningPlatform.slice(0, 2).map((pa) => (
               <div
                 key={pa.id}
-                className="flex items-start gap-2.5 text-xs sm:text-sm text-amber-950 dark:text-amber-100"
+                className="flex items-start gap-2.5 text-xs sm:text-sm text-amber-950 dark:text-amber-100 min-w-0"
               >
                 <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-                <p className="leading-snug">
+                <p className="leading-snug min-w-0 break-words">
                   <span className="font-semibold">Peringatan Sistem Homyx — {pa.judul}:</span>{' '}
                   <span>{pa.isi}</span>
                 </p>
@@ -112,21 +112,21 @@ export function Banners({
 
       {/* Banner 2: Non-Billing Information Banner (All Warga, Security, Pengurus) */}
       {(importantPengumuman.length > 0 || nonBillingPlatform.length > 0) && (
-        <div className="bg-sky-50 dark:bg-sky-950/60 border-b border-sky-200 dark:border-sky-800/80 px-4 sm:px-6 py-2.5">
+        <div className="bg-sky-50 dark:bg-sky-950/60 border-b border-sky-200 dark:border-sky-800/80 px-3 sm:px-6 py-2.5">
           <div className="max-w-7xl mx-auto space-y-1.5">
             {importantPengumuman.slice(0, 2).map((info) => (
-              <div key={info.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950 dark:text-sky-100">
+              <div key={info.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950 dark:text-sky-100 min-w-0">
                 <Megaphone className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
-                <p className="leading-snug">
+                <p className="leading-snug min-w-0 break-words">
                   <span className="font-semibold">Pengumuman Penting — {info.judul}:</span>{' '}
                   <span>{info.isi}</span>
                 </p>
               </div>
             ))}
             {nonBillingPlatform.slice(0, 2).map((pa) => (
-              <div key={pa.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950 dark:text-sky-100">
+              <div key={pa.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950 dark:text-sky-100 min-w-0">
                 <AlertCircle className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
-                <p className="leading-snug">
+                <p className="leading-snug min-w-0 break-words">
                   <span className="font-semibold">Info Homyx — {pa.judul}:</span>{' '}
                   <span>{pa.isi}</span>
                 </p>
@@ -139,7 +139,7 @@ export function Banners({
       {/* Banner 3: Billing Perumahan & Active Period Banner (STRICTLY Pengurus Only; hidden in Play Store Companion mode) */}
       {isPengurus && !hideBilling && (
         <div
-          className={`border-b px-4 sm:px-6 py-2.5 ${
+          className={`border-b px-3 sm:px-6 py-2.5 ${
             isExpired
               ? 'bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800/80 text-red-950 dark:text-red-100'
               : isExpiringSoon
@@ -147,10 +147,10 @@ export function Banners({
               : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/80 text-emerald-950 dark:text-emerald-100'
           }`}
         >
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
-            <div className="flex items-start sm:items-center gap-2.5">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
               <CreditCard className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
-              <div>
+              <div className="min-w-0 break-words">
                 <span>
                   Status Paket:{' '}
                   <span className="font-semibold uppercase">{perumahan.paket_langganan}</span>
@@ -170,7 +170,7 @@ export function Banners({
                   )}
                 </span>
                 {billingPlatform.length > 0 && (
-                  <p className="mt-0.5 text-xs opacity-90">
+                  <p className="mt-0.5 text-xs opacity-90 break-words">
                     Pembaruan Tarif Admin Homyx: <span className="font-semibold">{billingPlatform[0].judul}</span> — {billingPlatform[0].isi}
                   </p>
                 )}
@@ -179,7 +179,7 @@ export function Banners({
             <button
               type="button"
               onClick={onGoToLangganan}
-              className="self-start sm:self-auto px-3 py-1.5 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-current/25 rounded-lg hover:bg-white/80 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-current/25 rounded-lg hover:bg-white/80 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer text-center"
             >
               Kelola Langganan
             </button>

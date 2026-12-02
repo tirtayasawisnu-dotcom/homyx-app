@@ -174,19 +174,19 @@ export function TabKas({
 
       {/* Summary Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+        <div className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Total Kas Masuk (Sah)</p>
           <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
             {formatRupiah(totalMasuk)}
           </p>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+        <div className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Total Kas Keluar (Sah)</p>
           <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-red-700 dark:text-red-400">
             {formatRupiah(totalKeluar)}
           </p>
         </div>
-        <div className="bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 text-white rounded-xl p-5">
+        <div className="min-w-0 bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 text-white rounded-xl p-4 sm:p-5">
           <p className="text-xs text-slate-300">Saldo Kas Akhir</p>
           <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums">
             {formatRupiah(saldoAkhir)}
@@ -195,7 +195,7 @@ export function TabKas({
       </div>
 
       {feedback && (
-        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm text-emerald-900 dark:text-emerald-100">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm text-emerald-900 dark:text-emerald-100 break-words">
           {feedback}
         </div>
       )}
@@ -204,7 +204,7 @@ export function TabKas({
       {isPengurus && (
         <form
           onSubmit={handleSubmitKas}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-4"
         >
           <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {editingKas ? 'Edit Transaksi Kas' : 'Catat Kas Masuk / Keluar Manual'}
@@ -213,7 +213,7 @@ export function TabKas({
             <select
               value={jenis}
               onChange={(e) => setJenis(e.target.value as 'masuk' | 'keluar')}
-              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+              className="w-full min-w-0 min-h-[44px] sm:min-h-[42px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               <option value="keluar">Kas Keluar (Pengeluaran)</option>
               <option value="masuk">Kas Masuk (Donasi / Lainnya)</option>
@@ -224,7 +224,7 @@ export function TabKas({
               value={kategori}
               onChange={(e) => setKategori(e.target.value)}
               placeholder="Kategori (misal: Honor Satpam)"
-              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-w-0 min-h-[44px] sm:min-h-[42px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="number"
@@ -233,7 +233,7 @@ export function TabKas({
               value={nominal}
               onChange={(e) => setNominal(e.target.value)}
               placeholder="Nominal (Rp)"
-              className="px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-w-0 min-h-[44px] sm:min-h-[42px] px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="text"
@@ -241,12 +241,12 @@ export function TabKas({
               value={keterangan}
               onChange={(e) => setKeterangan(e.target.value)}
               placeholder="Keterangan transaksi..."
-              className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-w-0 min-h-[44px] sm:min-h-[42px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <input
                 type="file"
                 id="nota-kas-input"
@@ -273,7 +273,7 @@ export function TabKas({
               />
               <label
                 htmlFor="nota-kas-input"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
               >
                 {isUploadingNota && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />}
                 <span>
@@ -289,7 +289,7 @@ export function TabKas({
               )}
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse sm:flex-row flex-wrap justify-end gap-2">
               {editingKas && (
                 <button
                   type="button"
@@ -299,7 +299,7 @@ export function TabKas({
                     setNominal('');
                     setNotaFileBase64('');
                   }}
-                  className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                 >
                   Batal Edit
                 </button>
@@ -307,7 +307,7 @@ export function TabKas({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>{editingKas ? 'Simpan Perubahan' : 'Simpan Catatan Kas'}</span>
@@ -317,8 +317,126 @@ export function TabKas({
         </form>
       )}
 
-      {/* Ledger Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+      {/* Ledger: Mobile Cards + Desktop Table */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        {/* Mobile Cards */}
+        <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+          {kasList.length === 0 ? (
+            <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              Belum ada catatan transaksi kas.
+            </div>
+          ) : (
+            kasList.map((k) => {
+              const isVoid = k.status === 'dibatalkan';
+              const mod = canModifyKas(k);
+              return (
+                <div
+                  key={k.id}
+                  className={`p-4 space-y-2 ${isVoid ? 'bg-slate-50/70 dark:bg-slate-800/30' : ''}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                        {formatDateTimeId(k.created_at)}
+                      </p>
+                      <p className="text-xs mt-0.5 break-words">
+                        <span
+                          className={`font-semibold ${
+                            isVoid
+                              ? 'line-through text-slate-400 dark:text-slate-500'
+                              : k.jenis === 'masuk'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-red-700 dark:text-red-400'
+                          }`}
+                        >
+                          {k.jenis === 'masuk' ? 'Masuk' : 'Keluar'}
+                        </span>
+                        <span className="text-slate-400 dark:text-slate-500 mx-1.5">·</span>
+                        <span className={isVoid ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-300 font-medium'}>
+                          {k.kategori}
+                        </span>
+                      </p>
+                    </div>
+                    <span
+                      className={`font-mono tabular-nums font-bold text-sm whitespace-nowrap shrink-0 ${
+                        isVoid
+                          ? 'line-through text-slate-400 dark:text-slate-500'
+                          : k.jenis === 'masuk'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-red-700 dark:text-red-400'
+                      }`}
+                    >
+                      {k.jenis === 'masuk' ? '+' : '-'}
+                      {formatRupiah(k.nominal)}
+                    </span>
+                  </div>
+
+                  <p className={`text-sm break-words ${isVoid ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'}`}>
+                    {k.keterangan}
+                  </p>
+                  {isVoid && (
+                    <p className="text-xs text-red-700 dark:text-red-400 break-words">
+                      Dibatalkan oleh {k.dibatalkan_oleh} — Alasan: {k.alasan_batal}
+                    </p>
+                  )}
+
+                  <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="truncate">Oleh: {k.created_by_nama}</span>
+                    {isPengurus && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isVoid ? (
+                          <span className="text-xs text-slate-400 dark:text-slate-500">Voided</span>
+                        ) : mod.allowed ? (
+                          <>
+                            {k.sumber === 'manual' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingKas(k);
+                                  setJenis(k.jenis);
+                                  setKategori(k.kategori);
+                                  setKeterangan(k.keterangan);
+                                  setNominal(String(k.nominal));
+                                }}
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
+                                title="Edit transaksi"
+                                aria-label="Edit transaksi"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setVoidTarget(k);
+                                setVoidReason('');
+                              }}
+                              className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              <span>Batalkan</span>
+                            </button>
+                          </>
+                        ) : mod.lockedReason ? (
+                          <span
+                            className="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500"
+                            title={mod.lockedReason}
+                          >
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>&gt;24j</span>
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400">
@@ -439,16 +557,17 @@ export function TabKas({
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Void Modal */}
       {voidTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md my-auto max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4">
             <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Batalkan (Void) Catatan Kas
             </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-slate-600 dark:text-slate-300 break-words">
               Catatan <span className="font-semibold text-slate-900 dark:text-slate-100">{voidTarget.keterangan}</span> senilai{' '}
               <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{formatRupiah(voidTarget.nominal)}</span> akan ditandai dibatalkan untuk transparansi audit.
             </p>
@@ -462,14 +581,14 @@ export function TabKas({
                 value={voidReason}
                 onChange={(e) => setVoidReason(e.target.value)}
                 placeholder="Contoh: Salah ketik nominal / duplikat input"
-                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="w-full min-h-[44px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setVoidTarget(null)}
-                className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -477,7 +596,7 @@ export function TabKas({
                 type="button"
                 disabled={voidReason.trim().length < 3 || isSaving}
                 onClick={() => void handleConfirmVoid()}
-                className="px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 cursor-pointer"
               >
                 Konfirmasi Void
               </button>

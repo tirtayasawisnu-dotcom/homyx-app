@@ -135,14 +135,14 @@ export function LegalPages({
   return (
     <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
-            className="inline-flex items-center whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
+            className="inline-flex items-center min-h-[44px] sm:min-h-[36px] whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
           >
-            <HomyxLogo size={26} wordmarkClassName="text-lg font-bold tracking-tight text-slate-900 dark:text-white hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors" />
+            <HomyxLogo size={24} wordmarkClassName="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors" />
           </a>
           <span aria-hidden="true" className="hidden sm:inline text-slate-300 dark:text-slate-700">
             /
@@ -184,12 +184,12 @@ export function LegalPages({
           </nav>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <ThemeToggleButton variant="compact" />
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-[40px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span className="sm:hidden">Beranda</span>
@@ -199,11 +199,11 @@ export function LegalPages({
       </header>
 
       {/* Mobile Document Switcher */}
-      <div className="sm:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center gap-1.5 overflow-x-auto">
+      <div className="sm:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center gap-1.5 overflow-x-auto">
         <a
           href="/privacy-policy"
           onClick={(e) => handleLinkClick(e, '/privacy-policy')}
-          className={`flex-1 text-center py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+          className={`flex-1 min-h-[44px] inline-flex items-center justify-center text-center py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
             page === 'privacy'
               ? 'bg-slate-900 dark:bg-emerald-600 text-white'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -214,7 +214,7 @@ export function LegalPages({
         <a
           href="/terms-of-service"
           onClick={(e) => handleLinkClick(e, '/terms-of-service')}
-          className={`flex-1 text-center py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+          className={`flex-1 min-h-[44px] inline-flex items-center justify-center text-center py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
             page === 'terms'
               ? 'bg-slate-900 dark:bg-emerald-600 text-white'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -225,7 +225,7 @@ export function LegalPages({
         <a
           href="/hapus-akun"
           onClick={(e) => handleLinkClick(e, '/hapus-akun')}
-          className={`flex-1 text-center py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+          className={`flex-1 min-h-[44px] inline-flex items-center justify-center text-center py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
             page === 'delete-account'
               ? 'bg-slate-900 dark:bg-emerald-600 text-white'
               : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -236,9 +236,9 @@ export function LegalPages({
       </div>
 
       {/* Main Document Body */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-12">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-8 py-6 sm:py-12 min-w-0">
         {page === 'privacy' ? (
-          <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-10 space-y-8">
+          <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-10 space-y-8 min-w-0">
             {/* Document Header */}
             <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
@@ -251,9 +251,9 @@ export function LegalPages({
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                 Kebijakan ini menjelaskan bagaimana Homyx mengumpulkan, menyimpan, mengisolasi, dan melindungi data pribadi warga maupun pengurus lingkungan sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
                 Terakhir diperbarui: Desember 2026 · Pengembang: Homyx · Kontak Resmi Privasi:{' '}
-                <span className="font-mono text-slate-700 dark:text-slate-300">{adminEmail}</span> · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx
+                <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span> · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx
               </p>
             </header>
 
@@ -400,21 +400,21 @@ export function LegalPages({
               </div>
 
               {/* Action Card with Delete Account Link & WhatsApp/Email Admin Pusat */}
-              <div className="bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
+              <div className="bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
                   <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
                     Ajukan Pemeriksaan, Koreksi, atau Penghapusan Data
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl break-words">
                     Anda dapat menghubungi Pengurus Lingkungan (RT/RW) setempat, membuka halaman penghapusan akun resmi, atau menghubungi langsung Admin Pusat Homyx melalui WhatsApp maupun email{' '}
-                    <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{adminEmail}</span>.
+                    <span className="font-mono text-xs text-slate-800 dark:text-slate-100 break-all">{adminEmail}</span>.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
                   <a
                     href="/hapus-akun"
                     onClick={(e) => handleLinkClick(e, '/hapus-akun')}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                    className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                   >
                     <UserX className="w-4 h-4 shrink-0" />
                     <span>Halaman Hapus Akun</span>
@@ -424,7 +424,7 @@ export function LegalPages({
                       href={waPrivacyDeleteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                      className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                     >
                       <MessageCircle className="w-4 h-4 shrink-0" />
                       <span>WhatsApp Admin Pusat</span>
@@ -432,7 +432,7 @@ export function LegalPages({
                   ) : (
                     <a
                       href={`mailto:${adminEmail}?subject=Permohonan%20Privasi%20atau%20Hapus%20Akun%20Homyx`}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                      className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Mail className="w-4 h-4 shrink-0" />
                       <span>Email Admin Pusat</span>
@@ -461,7 +461,7 @@ export function LegalPages({
             </section>
           </article>
         ) : page === 'terms' ? (
-          <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-10 space-y-8">
+          <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-10 space-y-8 min-w-0">
             {/* Document Header */}
             <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
@@ -569,16 +569,16 @@ export function LegalPages({
               </div>
 
               <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <p className="text-xs text-slate-600 dark:text-slate-300">
+                <p className="text-xs text-slate-600 dark:text-slate-300 min-w-0 break-words">
                   Ada pertanyaan mengenai Syarat &amp; Ketentuan atau kerja sama lingkungan? Hubungi kami di{' '}
-                  <span className="font-mono text-slate-800 dark:text-slate-100">{adminEmail}</span>.
+                  <span className="font-mono text-slate-800 dark:text-slate-100 break-all">{adminEmail}</span>.
                 </p>
                 {waSupportUrl && (
                   <a
                     href={waSupportUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                   >
                     <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                     <span>Tanya Admin Pusat via WhatsApp</span>
@@ -588,7 +588,7 @@ export function LegalPages({
             </section>
           </article>
         ) : (
-          <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-10 space-y-8">
+          <article className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-10 space-y-8 min-w-0">
             {/* Document Header (Google Play Account Deletion Compliance) */}
             <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-red-700 dark:text-red-400 uppercase tracking-wider">
@@ -601,8 +601,8 @@ export function LegalPages({
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
                 Halaman ini disediakan secara resmi oleh pengembang aplikasi <strong>Homyx</strong> untuk memfasilitasi warga, petugas keamanan (satpam), maupun pengurus RT/RW yang ingin menghapus akun atau data pribadi mereka sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) dan kebijakan Keamanan Data Google Play.
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Pengembang: Homyx · Kontak Resmi Privasi: <span className="font-mono text-slate-700 dark:text-slate-300">{adminEmail}</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
+                Pengembang: Homyx · Kontak Resmi Privasi: <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span>
               </p>
             </header>
 
@@ -627,7 +627,7 @@ export function LegalPages({
                       <button
                         type="button"
                         onClick={onOpenInAppDelete}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                        className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
                       >
                         <UserX className="w-3.5 h-3.5" />
                         <span>Buka Menu Hapus Akun di Aplikasi</span>
@@ -716,11 +716,11 @@ export function LegalPages({
               {isLoggedInMember ? (
                 <form
                   onSubmit={handleLoggedInSubmit}
-                  className="border border-slate-200 dark:border-slate-700 rounded-xl p-5 bg-slate-50/70 dark:bg-slate-800/50 space-y-4"
+                  className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 sm:p-5 bg-slate-50/70 dark:bg-slate-800/50 space-y-4"
                 >
-                  <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200">
+                  <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 break-words">
                     Anda sedang login sebagai{' '}
-                    <strong>{currentWarga?.nama || user?.email}</strong> (
+                    <strong className="break-all">{currentWarga?.nama || user?.email}</strong> (
                     {perumahan?.nama_perumahan || mapping?.perumahan_id}). Permohonan dari formulir ini akan tercatat langsung ke sistem Homyx.
                   </div>
 
@@ -733,7 +733,7 @@ export function LegalPages({
                       onChange={(e) =>
                         setReqJenis(e.target.value as JenisPermohonanHapusAkun)
                       }
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
                     >
                       <option value="hapus_akun_permanen">
                         Hapus Akun Login &amp; Seluruh Data Pribadi Permanen
@@ -754,16 +754,16 @@ export function LegalPages({
                       value={reqAlasan}
                       onChange={(e) => setReqAlasan(e.target.value)}
                       placeholder="Contoh: Sudah pindah domisili / ingin menghapus data pribadi dari sistem..."
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
                     {onOpenInAppDelete && (
                       <button
                         type="button"
                         onClick={onOpenInAppDelete}
-                        className="text-xs font-semibold text-red-700 dark:text-red-400 hover:underline cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[36px] inline-flex items-center text-left text-xs font-semibold text-red-700 dark:text-red-400 hover:underline cursor-pointer"
                       >
                         Ingin hapus akun secara instan? Buka Menu Hapus Akun Mandiri →
                       </button>
@@ -771,7 +771,7 @@ export function LegalPages({
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer disabled:opacity-50 ml-auto"
+                      className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer disabled:opacity-50 sm:ml-auto"
                     >
                       {isSubmitting ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -783,13 +783,13 @@ export function LegalPages({
                   </div>
                 </form>
               ) : (
-                <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-5 bg-slate-50/70 dark:bg-slate-800/50 space-y-4">
+                <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 sm:p-5 bg-slate-50/70 dark:bg-slate-800/50 space-y-4">
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     Lengkapi data akun yang ingin dihapus di bawah ini, lalu kirimkan permohonan langsung melalui WhatsApp atau Email resmi Admin Pusat Homyx. (Jika Anda masih bisa login, Anda juga dapat menghapus akun secara instan dari menu <strong>Hapus Akun</strong> di dalam aplikasi).
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Nama Lengkap Terdaftar
                       </label>
@@ -798,10 +798,10 @@ export function LegalPages({
                         value={reqNama}
                         onChange={(e) => setReqNama(e.target.value)}
                         placeholder="Contoh: Budi Santoso"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                        className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Email atau Nomor HP / WhatsApp Terdaftar
                       </label>
@@ -810,13 +810,13 @@ export function LegalPages({
                         value={reqKontak}
                         onChange={(e) => setReqKontak(e.target.value)}
                         placeholder="Contoh: 0812xxxx atau nama@gmail.com"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                        className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Nama Perumahan / RT-RW
                       </label>
@@ -825,10 +825,10 @@ export function LegalPages({
                         value={reqPerumahan}
                         onChange={(e) => setReqPerumahan(e.target.value)}
                         placeholder="Contoh: Griya Harmoni Asri RT 04"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                        className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Jenis Permohonan
                       </label>
@@ -837,7 +837,7 @@ export function LegalPages({
                         onChange={(e) =>
                           setReqJenis(e.target.value as JenisPermohonanHapusAkun)
                         }
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                        className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
                       >
                         <option value="hapus_akun_permanen">
                           Hapus Akun &amp; Seluruh Data Pribadi Permanen
@@ -859,11 +859,11 @@ export function LegalPages({
                       value={reqAlasan}
                       onChange={(e) => setReqAlasan(e.target.value)}
                       placeholder="Contoh: Sudah pindah domisili / tidak lagi menggunakan aplikasi..."
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 pt-1">
                     {(() => {
                       const waCustomUrl = buildWhatsAppUrl(
                         billingConfig.whatsapp_admin_pusat,
@@ -879,7 +879,7 @@ export function LegalPages({
                               href={waCustomUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg text-center break-words transition-colors"
                             >
                               <MessageCircle className="w-4 h-4 shrink-0" />
                               <span>Kirim via WhatsApp Admin Pusat</span>
@@ -887,7 +887,7 @@ export function LegalPages({
                           )}
                           <a
                             href={mailtoHref}
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-center break-all transition-colors"
                           >
                             <Mail className="w-4 h-4 shrink-0" />
                             <span>Kirim via Email ({adminEmail})</span>
@@ -906,10 +906,10 @@ export function LegalPages({
       {/* Public Legal Footer */}
       <footer className="mt-auto bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 sm:px-8 py-7">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="font-semibold text-slate-900 dark:text-slate-100">Homyx</span>
             <span aria-hidden="true">·</span>
-            <span>{adminEmail}</span>
+            <span className="break-all">{adminEmail}</span>
             <span aria-hidden="true">·</span>
             <span>© {new Date().getFullYear()} Homyx</span>
           </div>
@@ -917,7 +917,7 @@ export function LegalPages({
             <a
               href="/privacy-policy"
               onClick={(e) => handleLinkClick(e, '/privacy-policy')}
-              className="font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
+              className="inline-flex items-center min-h-[44px] sm:min-h-[36px] py-1 font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
             >
               Kebijakan Privasi
             </a>
@@ -927,7 +927,7 @@ export function LegalPages({
             <a
               href="/terms-of-service"
               onClick={(e) => handleLinkClick(e, '/terms-of-service')}
-              className="font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
+              className="inline-flex items-center min-h-[44px] sm:min-h-[36px] py-1 font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
             >
               Syarat &amp; Ketentuan
             </a>
@@ -937,7 +937,7 @@ export function LegalPages({
             <a
               href="/hapus-akun"
               onClick={(e) => handleLinkClick(e, '/hapus-akun')}
-              className="font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
+              className="inline-flex items-center min-h-[44px] sm:min-h-[36px] py-1 font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:underline whitespace-nowrap"
             >
               Hapus Akun
             </a>

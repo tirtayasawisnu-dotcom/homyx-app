@@ -479,10 +479,10 @@ export function TabKelolaCms({
         {/* Form Tambah / Edit Konten CMS */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4"
+          className="lg:col-span-5 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 min-w-0">
               {editingItem
                 ? 'Edit Konten'
                 : isSuperAdmin
@@ -493,7 +493,7 @@ export function TabKelolaCms({
               <button
                 type="button"
                 onClick={resetForm}
-                className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="min-h-[36px] px-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer shrink-0"
               >
                 Batal Edit
               </button>
@@ -509,7 +509,7 @@ export function TabKelolaCms({
               <select
                 value={targetPerumahanId}
                 onChange={(e) => setTargetPerumahanId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="ALL">Semua Perumahan (Global)</option>
                 {perumahanList.map((p) => (
@@ -520,9 +520,9 @@ export function TabKelolaCms({
               </select>
             </div>
           ) : (
-            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg flex items-center justify-between text-xs">
+            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-wrap items-center justify-between gap-1.5 text-xs">
               <span className="text-slate-500 dark:text-slate-400 font-medium">Lingkup Perumahan:</span>
-              <span className="font-semibold text-slate-800 dark:text-slate-100">
+              <span className="font-semibold text-slate-800 dark:text-slate-100 break-all">
                 {namaPerumahan || perumahanId} (<code className="font-mono">{perumahanId}</code>)
               </span>
             </div>
@@ -539,7 +539,7 @@ export function TabKelolaCms({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Contoh: Jadwal Kerja Bakti & Fogging Lingkungan"
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
@@ -551,7 +551,7 @@ export function TabKelolaCms({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CmsCategory)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 {CMS_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -568,7 +568,7 @@ export function TabKelolaCms({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'draft' | 'published')}
-                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="published">Published (Tayang di Warga)</option>
                 <option value="draft">Draft (Simpan Konsep)</option>
@@ -587,13 +587,13 @@ export function TabKelolaCms({
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Tuliskan informasi lengkap, jadwal, atau tata tertib untuk warga..."
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="w-full min-h-[44px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-600"
             />
           </div>
 
           {/* Unggah Gambar via Cloudinary Unsigned API (CLOUD_NAME = "pkzlsjuw", UPLOAD_PRESET = "guyubyuk_cms") */}
           <div className="space-y-2 pt-1">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 break-words">
               Unggah Gambar (Cloudinary:{' '}
               <code className="font-mono text-emerald-700 dark:text-emerald-400">
                 {CLOUDINARY_CLOUD_NAME} / {CLOUDINARY_UPLOAD_PRESET}
@@ -601,7 +601,7 @@ export function TabKelolaCms({
               )
             </label>
 
-            <label className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer">
+            <label className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer">
               {isUploadingImage ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-emerald-700 dark:text-emerald-400" />
@@ -673,12 +673,12 @@ export function TabKelolaCms({
             </label>
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-2">
+          <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
             {editingItem && (
               <button
                 type="button"
                 onClick={resetForm}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -686,7 +686,7 @@ export function TabKelolaCms({
             <button
               type="submit"
               disabled={isSubmitting || isUploadingImage}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-50 rounded-lg cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-50 rounded-lg cursor-pointer"
             >
               {isSubmitting ? (
                 <>
@@ -709,16 +709,16 @@ export function TabKelolaCms({
         </form>
 
         {/* Daftar Konten CMS (CRUD List) */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row flex-wrap gap-3">
-            <div className="relative flex-1 min-w-[200px]">
+        <div className="lg:col-span-7 min-w-0 space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row flex-wrap gap-3">
+            <div className="relative flex-1 min-w-0 sm:min-w-[200px]">
               <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari judul, isi, atau penulis..."
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
 
@@ -726,7 +726,7 @@ export function TabKelolaCms({
               <select
                 value={filterPerumahan}
                 onChange={(e) => setFilterPerumahan(e.target.value)}
-                className="px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="Semua">Semua Target Perumahan</option>
                 <option value="ALL">Semua Perumahan (Global)</option>
@@ -741,7 +741,7 @@ export function TabKelolaCms({
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value as 'Semua' | CmsCategory)}
-              className="px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+              className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               <option value="Semua">Semua Kategori</option>
               {CMS_CATEGORIES.map((cat) => (
@@ -756,7 +756,7 @@ export function TabKelolaCms({
               onChange={(e) =>
                 setFilterStatus(e.target.value as 'Semua' | 'published' | 'draft')
               }
-              className="px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+              className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               <option value="Semua">Semua Status</option>
               <option value="published">Published</option>
@@ -787,10 +787,10 @@ export function TabKelolaCms({
                     )}
 
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 font-semibold rounded border ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 font-semibold rounded border max-w-full ${
                               isGlobal
                                 ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800'
                                 : 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 border-teal-200 dark:border-teal-800'
@@ -798,13 +798,13 @@ export function TabKelolaCms({
                           >
                             {isGlobal ? (
                               <>
-                                <Globe className="w-3 h-3" />
+                                <Globe className="w-3 h-3 shrink-0" />
                                 <span>Info Sistem (Global)</span>
                               </>
                             ) : (
                               <>
-                                <Building2 className="w-3 h-3" />
-                                <span>
+                                <Building2 className="w-3 h-3 shrink-0" />
+                                <span className="break-words">
                                   Info Lingkungan ({perumahanNameMap[item.perumahan_id] || item.perumahan_id})
                                 </span>
                               </>
@@ -833,8 +833,8 @@ export function TabKelolaCms({
                           </span>
                         </div>
 
-                        <h4 className="text-base font-bold text-slate-900 dark:text-slate-100 pt-0.5">{item.title}</h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <h4 className="text-base font-bold text-slate-900 dark:text-slate-100 pt-0.5 break-words">{item.title}</h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
                           Oleh{' '}
                           <span className="font-medium text-slate-700 dark:text-slate-200">
                             {item.authorName || 'Admin'}
@@ -850,7 +850,7 @@ export function TabKelolaCms({
                           <button
                             type="button"
                             onClick={() => handleStartEdit(item)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+                            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>Edit</span>
@@ -858,7 +858,7 @@ export function TabKelolaCms({
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(item)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-800 rounded-lg cursor-pointer"
+                            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-800 rounded-lg cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             <span>Hapus</span>
@@ -867,7 +867,7 @@ export function TabKelolaCms({
                       )}
                     </div>
 
-                    <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{item.content}</p>
+                    <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">{item.content}</p>
                   </article>
                 );
               })
@@ -879,22 +879,22 @@ export function TabKelolaCms({
       {/* Modal Konfirmasi Hapus Konten */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto max-h-[90dvh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Hapus Konten?</h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-slate-600 dark:text-slate-300 break-words">
               Apakah Anda yakin ingin menghapus konten{' '}
               <span className="font-semibold text-slate-900 dark:text-slate-100">"{deleteTarget.title}"</span>? Tindakan
               ini akan langsung dicatat ke dalam Log Aktivitas Admin.
             </p>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 min-h-[44px] sm:min-h-[40px] text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -902,7 +902,7 @@ export function TabKelolaCms({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => void handleConfirmDelete()}
-                className="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-lg cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 min-h-[44px] sm:min-h-[40px] text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-lg cursor-pointer"
               >
                 {isSubmitting ? 'Menghapus...' : 'Ya, Hapus Permanen'}
               </button>

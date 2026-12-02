@@ -25,7 +25,7 @@ export function HomyxLogo({
       : 'text-xl font-bold tracking-tight text-slate-900 dark:text-white';
 
   return (
-    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
+    <span className={`inline-flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
       <svg
         width={size}
         height={size}

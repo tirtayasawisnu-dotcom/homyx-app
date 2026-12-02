@@ -1232,24 +1232,24 @@ export function TabWarga({
             Daftar nama penghuni & nomor rumah untuk verifikasi tamu/kurir. Data kependudukan pribadi (NIK/KK) disembunyikan.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
+          <div className="relative w-full sm:flex-1 min-w-0 sm:min-w-[220px] sm:max-w-sm">
             <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nomor rumah atau nama..."
-              className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <select
               aria-label="Filter Blok Rumah"
               value={effectiveSecurityBlok}
               onChange={(e) => setSelectedBlok(e.target.value)}
-              className="pl-8 pr-7 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] pl-8 pr-7 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               <option value="ALL">Semua Blok ({securityActiveBase.length})</option>
               {securityBloks.map((item) => (
@@ -1259,13 +1259,13 @@ export function TabWarga({
               ))}
             </select>
           </div>
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <select
               aria-label="Urutkan Daftar Penghuni"
               value={sortOption === 'nama_asc' || sortOption === 'nama_desc' ? sortOption : 'rumah_asc'}
               onChange={(e) => setSortOption(e.target.value as WargaSortOption)}
-              className="pl-8 pr-7 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] pl-8 pr-7 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               <option value="rumah_asc">Urut: Blok / No. Rumah</option>
               <option value="nama_asc">Urut: Nama (A–Z)</option>
@@ -1273,7 +1273,29 @@ export function TabWarga({
             </select>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+        <div className="md:hidden space-y-2.5">
+          {activeDirectory.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              Tidak ada penghuni yang sesuai dengan filter atau pencarian.
+            </div>
+          ) : (
+            activeDirectory.map((w) => (
+              <div
+                key={w.uid}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">{w.no_rumah}</p>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">{w.nama}</p>
+                </div>
+                <span className="text-xs text-slate-500 dark:text-slate-400 capitalize shrink-0 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">
+                  {w.role.replace('_', ' ')}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="hidden md:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400">
@@ -1330,7 +1352,7 @@ export function TabWarga({
                 onClick={() => setShowExportMenu((prev) => !prev)}
                 aria-expanded={showExportMenu}
                 aria-haspopup="menu"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Download className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>Ekspor ke Excel/CSV</span>
@@ -1340,7 +1362,7 @@ export function TabWarga({
               {showExportMenu && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-1.5 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1.5 z-30"
+                  className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-60 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1.5 z-30"
                 >
                   <button
                     type="button"
@@ -1379,7 +1401,7 @@ export function TabWarga({
                 <button
                   type="button"
                   onClick={() => setShowCsv(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                   <span>Import Excel / CSV</span>
@@ -1387,7 +1409,7 @@ export function TabWarga({
                 <button
                   type="button"
                   onClick={() => setShowAdd(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Tambah Warga</span>
@@ -1412,14 +1434,14 @@ export function TabWarga({
       {/* Sub-tabs, Block Filter, Sort & Search */}
       <div className="space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="inline-flex p-1 bg-slate-200/70 dark:bg-slate-800/90 rounded-lg self-start">
+          <div className="flex flex-wrap sm:inline-flex gap-1 p-1 bg-slate-200/70 dark:bg-slate-800/90 rounded-lg self-start w-full sm:w-auto max-w-full">
             <button
               type="button"
               onClick={() => {
                 setSubTab('aktif');
                 setSelectedBlok('ALL');
               }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-none min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer text-center sm:whitespace-nowrap ${
                 subTab === 'aktif'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -1433,7 +1455,7 @@ export function TabWarga({
                 setSubTab('alumni');
                 setSelectedBlok('ALL');
               }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-none min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer text-center sm:whitespace-nowrap ${
                 subTab === 'alumni'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -1448,7 +1470,7 @@ export function TabWarga({
                   setSubTab('terhapus');
                   setSelectedBlok('ALL');
                 }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
+                className={`flex-1 sm:flex-none min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer text-center sm:whitespace-nowrap ${
                   subTab === 'terhapus'
                     ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -1459,25 +1481,25 @@ export function TabWarga({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[200px] sm:w-64 sm:flex-none">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+            <div className="relative w-full sm:w-64 min-w-0">
               <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama atau nomor rumah..."
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
 
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 aria-label="Filter Blok Rumah"
                 value={activeBlokFilter}
                 onChange={(e) => setSelectedBlok(e.target.value)}
-                className="pl-8 pr-7 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] pl-8 pr-7 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 <option value="ALL">Semua Blok ({subTabRows.length})</option>
                 {availableBloks.map((item) => (
@@ -1488,13 +1510,13 @@ export function TabWarga({
               </select>
             </div>
 
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 aria-label="Urutkan Data Warga"
                 value={sortOption}
                 onChange={(e) => setSortOption(e.target.value as WargaSortOption)}
-                className="pl-8 pr-7 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] pl-8 pr-7 py-2 text-xs sm:text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 <option value="rumah_asc">Urut: Blok / No. Rumah</option>
                 <option value="nama_asc">Urut: Nama (A–Z)</option>
@@ -1522,7 +1544,7 @@ export function TabWarga({
                 setSelectedBlok('ALL');
                 setSortOption('rumah_asc');
               }}
-              className="font-medium text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline cursor-pointer"
+              className="min-h-[36px] inline-flex items-center font-medium text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline cursor-pointer"
             >
               Reset filter &amp; urutan
             </button>
@@ -1533,7 +1555,7 @@ export function TabWarga({
       {/* Bulk Empty Archive Bar (Visible only on Arsip Terhapus tab) */}
       {isPimpinan && subTab === 'terhapus' && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-red-50/70 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl px-4 py-3">
-          <div className="text-xs text-red-900 dark:text-red-100">
+          <div className="text-xs text-red-900 dark:text-red-100 min-w-0">
             <span className="font-semibold">Arsip Terhapus ({archivedRowsAll.length} warga)</span>
             <span className="text-red-700 dark:text-red-300 ml-1.5">
               — Data terisolasi untuk perumahan ini dan masih bisa dipulihkan sebelum dihapus permanen.
@@ -1548,7 +1570,7 @@ export function TabWarga({
                 count: archivedRowsAll.length,
               })
             }
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Kosongkan Semua Arsip</span>
@@ -1556,8 +1578,160 @@ export function TabWarga({
         </div>
       )}
 
-      {/* Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+      {/* Mobile Resident Cards (<768px) */}
+      <div className="md:hidden space-y-3">
+        {combinedRows.length === 0 ? (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+            Tidak ada data warga di kategori ini.
+          </div>
+        ) : (
+          combinedRows.map((row) => {
+            const rawNik = row.pii?.nik || row.inviteDoc?.nik || '';
+            const rawKk = row.pii?.no_kk || row.inviteDoc?.no_kk || '';
+            const rawHp = row.pii?.no_hp || row.inviteDoc?.no_hp || '';
+            const rawEmail = row.pii?.email || row.inviteDoc?.email || '';
+            const isJabatan =
+              row.userDoc &&
+              (row.role === 'ketua_rt' ||
+                row.role === 'sekretaris' ||
+                row.role === 'bendahara' ||
+                row.role === 'pengurus');
+
+            return (
+              <div
+                key={row.key}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                        {row.no_rumah}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 capitalize">
+                        {row.role.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-1 break-words">
+                      {row.nama}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-[11px] px-2 py-0.5 rounded-md font-semibold shrink-0 ${
+                      row.status_akun === 'aktif'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                        : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400'
+                    }`}
+                  >
+                    {row.status_akun === 'aktif' ? 'Sudah Aktivasi' : 'Menunggu Login'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-1.5 text-xs bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3">
+                  <div className="font-mono text-slate-600 dark:text-slate-300 break-all">
+                    <p>KK: {isPimpinan ? rawKk || '-' : maskIdentifier(rawKk)}</p>
+                    <p>NIK: {isPimpinan ? rawNik || '-' : maskIdentifier(rawNik)}</p>
+                  </div>
+                  <div className="pt-1.5 border-t border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 break-all">
+                    <p className="font-mono">{rawHp || '-'}</p>
+                    <p>{rawEmail || '-'}</p>
+                  </div>
+                </div>
+
+                {isPimpinan && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {subTab === 'terhapus' ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleRestore(row.userDoc, row.inviteDoc)}
+                          className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 disabled:opacity-50 cursor-pointer"
+                        >
+                          <ArchiveRestore className="w-3.5 h-3.5" />
+                          <span>Pulihkan 1-Klik</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            setPermDeleteModal({
+                              mode: 'single',
+                              targetName: row.nama,
+                              targetHouse: row.no_rumah,
+                              userDoc: row.userDoc,
+                              inviteDoc: row.inviteDoc,
+                            })
+                          }
+                          className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/60 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Hapus Permanen</span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {row.inviteDoc && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMigrateTarget(row.inviteDoc!);
+                              setMigHp(row.inviteDoc!.no_hp || '');
+                              setMigEmail(row.inviteDoc!.email || '');
+                            }}
+                            className="flex-1 min-[420px]:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg cursor-pointer"
+                          >
+                            <PhoneForwarded className="w-3.5 h-3.5" />
+                            <span>Migrasi Kontak</span>
+                          </button>
+                        )}
+                        {subTab === 'aktif' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSwapTarget({
+                                userDoc: row.userDoc,
+                                inviteDoc: row.inviteDoc,
+                                noRumah: row.no_rumah,
+                              })
+                            }
+                            className="flex-1 min-[420px]:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg cursor-pointer"
+                          >
+                            <Home className="w-3.5 h-3.5" />
+                            <span>Ganti Penghuni</span>
+                          </button>
+                        )}
+                        {isJabatan && row.userDoc && (
+                          <button
+                            type="button"
+                            onClick={() => setHandoverSource(row.userDoc!)}
+                            className="flex-1 min-[420px]:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg cursor-pointer"
+                          >
+                            <ArrowLeftRight className="w-3.5 h-3.5" />
+                            <span>Serah Terima</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleSoftDelete(row.userDoc, row.inviteDoc)}
+                          className="flex-1 min-[420px]:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Arsipkan</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500 dark:text-slate-400">
@@ -1724,13 +1898,13 @@ export function TabWarga({
 
       {/* Add Resident Modal */}
       {showAdd && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
           <form
             onSubmit={handleAddWarga}
-            className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8"
+            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div>
+            <div className="flex items-start justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="min-w-0">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Daftarkan Warga ke Whitelist</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Anggota keluarga satu rumah boleh menggunakan No. KK yang sama (No. HP & NIK wajib unik).
@@ -1742,7 +1916,7 @@ export function TabWarga({
                   setShowAdd(false);
                   setAddFormError(null);
                 }}
-                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1759,7 +1933,7 @@ export function TabWarga({
                 value={addNama}
                 onChange={(e) => setAddNama(e.target.value)}
                 placeholder="Nama Lengkap"
-                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
@@ -1767,14 +1941,14 @@ export function TabWarga({
                 value={addRumah}
                 onChange={(e) => setAddRumah(e.target.value)}
                 placeholder="Blok / No. Rumah (misal: B1/04)"
-                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
                 value={addKk}
                 onChange={(e) => setAddKk(e.target.value)}
                 placeholder="No. KK (16 digit)"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
@@ -1784,7 +1958,7 @@ export function TabWarga({
                   setAddFormError(null);
                 }}
                 placeholder="NIK (16 digit)"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="tel"
@@ -1794,26 +1968,26 @@ export function TabWarga({
                   setAddFormError(null);
                 }}
                 placeholder="No. HP (08xxx)"
-                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="email"
                 value={addEmail}
                 onChange={(e) => setAddEmail(e.target.value)}
                 placeholder="Email Google (opsional)"
-                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
                 value={addPin}
                 onChange={(e) => setAddPin(e.target.value)}
                 placeholder="PIN Awal (default 123456)"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <select
                 value={addRole}
                 onChange={(e) => setAddRole(e.target.value as Exclude<UserRole, 'super_admin'>)}
-                className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               >
                 <option value="warga">Warga Biasa</option>
                 <option value="satpam">Satpam</option>
@@ -1823,21 +1997,21 @@ export function TabWarga({
                 <option value="ketua_rt">Ketua RT</option>
               </select>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => {
                   setShowAdd(false);
                   setAddFormError(null);
                 }}
-                className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isBusy}
-                className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
               >
                 {isBusy ? 'Menyimpan...' : 'Simpan Whitelist'}
               </button>
@@ -1849,28 +2023,28 @@ export function TabWarga({
       {/* Excel / CSV Import Modal */}
       {showCsv && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
           <form
             onSubmit={handleImportExcelOrCsv}
-            className="w-full max-w-5xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8 max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-5xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto max-h-[92dvh] overflow-y-auto"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Import Massal Warga via Excel (.xlsx / .xls) atau CSV
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">
                   Otomatis terhubung ke <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">perumahan_id: {perumahanId}</span> dengan konversi aman 16 digit KK/NIK & normalisasi jabatan otomatis.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleDownloadTemplateExcel}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Template Excel (.xlsx)</span>
@@ -1878,7 +2052,7 @@ export function TabWarga({
                 <button
                   type="button"
                   onClick={() => setShowCsv(false)}
-                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1908,7 +2082,7 @@ export function TabWarga({
                   />
                   <label
                     htmlFor="excel-csv-upload-input"
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer text-center"
                   >
                     <Upload className="w-4 h-4" />
                     <span>Pilih File Excel (.xlsx / .xls) atau CSV</span>
@@ -1936,7 +2110,7 @@ export function TabWarga({
 
               {/* Optional Manual CSV Text Editor */}
               <div className="lg:col-span-7 space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <label className="block text-xs font-semibold text-slate-800 dark:text-slate-100">
                     2. Atau Tempel / Edit Teks CSV Secara Langsung
                   </label>
@@ -2052,7 +2226,7 @@ export function TabWarga({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Total baris terbaca: <strong className="text-slate-900 dark:text-slate-100">{previewRows.length}</strong> ({validPreviewCount} siap disimpan
                 {previewRows.some((r) => r.isDuplicate)
@@ -2060,18 +2234,18 @@ export function TabWarga({
                   : ''}
                 )
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowCsv(false)}
-                  className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isBusy || validPreviewCount === 0}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
                 >
                   {isBusy
                     ? 'Menyimpan ke Firestore...'
@@ -2085,12 +2259,12 @@ export function TabWarga({
 
       {/* Migrate Contact Modal */}
       {migrateTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
           <form
             onSubmit={handleMigrate}
-            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto"
           >
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
               Migrasi No. HP / Email — {migrateTarget.nama}
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -2101,27 +2275,27 @@ export function TabWarga({
               value={migHp}
               onChange={(e) => setMigHp(e.target.value)}
               placeholder="Nomor HP Baru (08xxx)"
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="email"
               value={migEmail}
               onChange={(e) => setMigEmail(e.target.value)}
               placeholder="Email Google Baru (opsional)"
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="text"
               value={migPin}
               onChange={(e) => setMigPin(e.target.value)}
               placeholder="PIN Baru (6 digit)"
-              className="w-full px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setMigrateTarget(null)} className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setMigrateTarget(null)} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
                 Batal
               </button>
-              <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer">
+              <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer">
                 Simpan Migrasi
               </button>
             </div>
@@ -2131,10 +2305,10 @@ export function TabWarga({
 
       {/* Serah Terima Jabatan Modal */}
       {handoverSource && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
           <form
             onSubmit={handleHandover}
-            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto"
           >
             <div className="flex items-center gap-2">
               <UserCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
@@ -2149,7 +2323,7 @@ export function TabWarga({
               required
               value={handoverTargetUid}
               onChange={(e) => setHandoverTargetUid(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               <option value="">-- Pilih Warga Penerima Jabatan --</option>
               {activeCandidates.map((c) => (
@@ -2158,11 +2332,11 @@ export function TabWarga({
                 </option>
               ))}
             </select>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setHandoverSource(null)} className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setHandoverSource(null)} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
                 Batal
               </button>
-              <button type="submit" disabled={isBusy || !handoverTargetUid} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer">
+              <button type="submit" disabled={isBusy || !handoverTargetUid} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer">
                 Serah Terima Sekarang
               </button>
             </div>
@@ -2172,10 +2346,10 @@ export function TabWarga({
 
       {/* Ganti Penghuni Rumah Modal */}
       {swapTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
           <form
             onSubmit={handleSwapResident}
-            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4 my-8"
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto"
           >
             <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Ganti Penghuni Rumah {swapTarget.noRumah}
@@ -2189,22 +2363,22 @@ export function TabWarga({
               value={swapNama}
               onChange={(e) => setSwapNama(e.target.value)}
               placeholder="Nama Penghuni Baru"
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-h-[44px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
                 value={swapKk}
                 onChange={(e) => setSwapKk(e.target.value)}
                 placeholder="No. KK Baru"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
               <input
                 type="text"
                 value={swapNik}
                 onChange={(e) => setSwapNik(e.target.value)}
                 placeholder="NIK Baru"
-                className="px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                className="min-h-[44px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
             <input
@@ -2212,14 +2386,14 @@ export function TabWarga({
               value={swapHp}
               onChange={(e) => setSwapHp(e.target.value)}
               placeholder="No. HP Penghuni Baru"
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-h-[44px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <input
               type="email"
               value={swapEmail}
               onChange={(e) => setSwapEmail(e.target.value)}
               placeholder="Email Google Penghuni Baru (opsional)"
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full min-h-[44px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Bulan Masuk</label>
@@ -2228,14 +2402,14 @@ export function TabWarga({
                 required
                 value={swapBulanMasuk}
                 onChange={(e) => setSwapBulanMasuk(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                className="w-full min-h-[44px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
               />
             </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setSwapTarget(null)} className="px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setSwapTarget(null)} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
                 Batal
               </button>
-              <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 cursor-pointer">
+              <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 cursor-pointer">
                 Arsipkan Lama & Daftarkan Baru
               </button>
             </div>
@@ -2246,23 +2420,23 @@ export function TabWarga({
       {/* Red Warning Permanent Delete Confirmation Modal */}
       {permDeleteModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 rounded-xl p-6 space-y-4 shadow-xl">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border-2 border-red-200 dark:border-red-800 rounded-xl p-4 sm:p-6 space-y-4 shadow-xl my-auto">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-400 flex items-center justify-center shrink-0">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-base font-bold text-red-900 dark:text-red-200">
                     {permDeleteModal.mode === 'single'
                       ? 'Konfirmasi Hapus Permanen'
                       : 'Konfirmasi Kosongkan Semua Arsip'}
                   </h3>
-                  <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
+                  <p className="text-xs text-red-700 dark:text-red-300 mt-0.5 break-words">
                     {permDeleteModal.mode === 'single'
                       ? `${permDeleteModal.targetName} (Rumah ${permDeleteModal.targetHouse})`
                       : `Seluruh ${permDeleteModal.count} data warga di Arsip Terhapus`}
@@ -2273,7 +2447,7 @@ export function TabWarga({
                 type="button"
                 disabled={isBusy}
                 onClick={() => setPermDeleteModal(null)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] inline-flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2283,12 +2457,12 @@ export function TabWarga({
               Tindakan ini tidak dapat dibatalkan. Data warga akan dihapus permanen dari database.
             </div>
 
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
               <button
                 type="button"
                 disabled={isBusy}
                 onClick={() => setPermDeleteModal(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
               >
                 Batal
               </button>
@@ -2296,7 +2470,7 @@ export function TabWarga({
                 type="button"
                 disabled={isBusy}
                 onClick={() => void handleConfirmPermanentDelete()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>

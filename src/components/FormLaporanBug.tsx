@@ -172,7 +172,7 @@ export function FormLaporanBug({
         className={
           compact
             ? 'space-y-4'
-            : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4'
+            : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4'
         }
       >
         {!compact && (
@@ -208,7 +208,7 @@ export function FormLaporanBug({
             <select
               value={kategori}
               onChange={(e) => setKategori(e.target.value as BugCategory)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               {BUG_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -225,7 +225,7 @@ export function FormLaporanBug({
             <select
               value={halamanFitur}
               onChange={(e) => setHalamanFitur(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
             >
               {HALAMAN_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -247,7 +247,7 @@ export function FormLaporanBug({
             value={judul}
             onChange={(e) => setJudul(e.target.value)}
             placeholder="Contoh: Status iuran bulan lalu masih tertulis menunggak padahal sudah lunas"
-            className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
         </div>
 
@@ -262,7 +262,7 @@ export function FormLaporanBug({
             value={deskripsi}
             onChange={(e) => setDeskripsi(e.target.value)}
             placeholder="Jelaskan langkah kejadian atau data apa yang tidak sesuai (misal: periode bulan, nominal, atau tampilan di HP/desktop)..."
-            className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            className="w-full min-h-[44px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
         </div>
 
@@ -271,7 +271,7 @@ export function FormLaporanBug({
             Screenshot Tampilan (Opsional)
           </label>
           {!screenshotBase64 ? (
-            <label className="flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+            <label className="flex items-center justify-center gap-2 min-h-[44px] px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
               {isUploadingScreenshot ? (
                 <Loader2 className="w-4 h-4 text-blue-600 dark:text-blue-400 animate-spin" />
               ) : (
@@ -291,8 +291,8 @@ export function FormLaporanBug({
               />
             </label>
           ) : (
-            <div className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
-              <div className="flex items-center gap-2 truncate">
+            <div className="flex items-center justify-between gap-2 p-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
                 <img
                   src={screenshotBase64}
                   alt="Preview Screenshot"
@@ -308,8 +308,9 @@ export function FormLaporanBug({
                   setScreenshotBase64('');
                   setScreenshotName('');
                 }}
-                className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded cursor-pointer shrink-0"
                 title="Hapus screenshot"
+                aria-label="Hapus screenshot"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -317,15 +318,15 @@ export function FormLaporanBug({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 min-w-0 break-words">
             Pelapor: <span className="font-medium text-slate-700 dark:text-slate-200">{pelaporNama}</span>
             {noRumah ? ` (${noRumah})` : ''}
           </p>
           <button
             type="submit"
             disabled={isSubmitting || !judul.trim() || !deskripsi.trim()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer shrink-0"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{isSubmitting ? 'Mengirim...' : 'Kirim Laporan Bug'}</span>
@@ -341,19 +342,19 @@ export function FormLaporanBug({
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {myReports.map((item) => (
               <div key={item.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex flex-col min-[420px]:flex-row items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
                       <span className="font-medium text-slate-700 dark:text-slate-200">{item.kategori}</span>
                       <span className="mx-1.5">·</span>
                       <span>{item.halaman_fitur}</span>
                       <span className="mx-1.5">·</span>
                       <span className="font-mono">{formatDateTimeId(item.created_at)}</span>
                     </p>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5">{item.judul}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mt-0.5 break-words">{item.judul}</p>
                   </div>
                   <span
-                    className={`px-2 py-0.5 text-[11px] font-semibold rounded-md whitespace-nowrap ${
+                    className={`px-2 py-0.5 text-[11px] font-semibold rounded-md whitespace-nowrap shrink-0 ${
                       item.status === 'selesai'
                         ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                         : item.status === 'ditinjau'
@@ -368,9 +369,9 @@ export function FormLaporanBug({
                       : 'Baru'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300">{item.deskripsi}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300 break-words">{item.deskripsi}</p>
                 {item.catatan_admin && (
-                  <p className="text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-md p-2 text-slate-700 dark:text-slate-200">
+                  <p className="text-xs bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-md p-2 text-slate-700 dark:text-slate-200 break-words">
                     <span className="font-semibold">Tanggapan Tim:</span> {item.catatan_admin}
                   </p>
                 )}

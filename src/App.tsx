@@ -629,7 +629,7 @@ function TenantPortal() {
 
   if (!isAuthReady || isSyncingProfile) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-md space-y-4">
           <div className="h-8 w-40 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse mx-auto" />
           <div className="h-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse" />
@@ -642,7 +642,7 @@ function TenantPortal() {
                 <button
                   type="button"
                   onClick={() => window.location.reload()}
-                  className="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
                 >
                   Muat Ulang
                 </button>
@@ -651,14 +651,14 @@ function TenantPortal() {
                     <button
                       type="button"
                       onClick={() => void refreshProfile()}
-                      className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
                     >
                       Coba Lagi
                     </button>
                     <button
                       type="button"
                       onClick={() => void signOutUser()}
-                      className="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg cursor-pointer"
                     >
                       Keluar Akun
                     </button>
@@ -686,8 +686,8 @@ function TenantPortal() {
 
   if (!perumahan) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 text-center space-y-3">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 text-center space-y-3">
           <div className="text-sm font-medium text-slate-700 dark:text-slate-200">
             {perumahanNotFound
               ? 'Data perumahan untuk akun Anda tidak ditemukan atau sudah tidak aktif.'
@@ -704,14 +704,14 @@ function TenantPortal() {
                 <button
                   type="button"
                   onClick={() => window.location.reload()}
-                  className="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
                 >
                   Muat Ulang
                 </button>
                 <button
                   type="button"
                   onClick={() => void signOutUser()}
-                  className="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg cursor-pointer"
                 >
                   Keluar Akun
                 </button>
@@ -808,13 +808,13 @@ function TenantPortal() {
       </aside>
 
       {/* Main Workspace Area */}
-      <div className="flex-1 min-w-0 flex flex-col pb-20">
+      <div className="flex-1 min-w-0 flex flex-col pb-24 lg:pb-8">
         {/* Top Bar: Mobile Brand + Desktop Contextual Breadcrumb */}
-        <header className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 no-print">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <header className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-2 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4 no-print">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
             <div className="lg:hidden">
               <HomyxLogo
-                size={24}
+                size={22}
                 wordmarkClassName="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white"
               />
             </div>
@@ -827,7 +827,7 @@ function TenantPortal() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink-0">
             <span className="hidden lg:inline text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
               {currentWarga?.nama || user.email} · {roleDisplayName}
             </span>
@@ -837,19 +837,22 @@ function TenantPortal() {
               type="button"
               onClick={() => setShowBugModal(true)}
               title="Lapor Bug / Masalah"
-              className="lg:hidden inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/80 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label="Lapor Bug"
+              className="lg:hidden inline-flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800/80 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Bug className="w-3.5 h-3.5 shrink-0" />
+              <Bug className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span className="hidden sm:inline">Lapor Bug</span>
-              <span className="sm:hidden">Bug</span>
+              <span className="hidden min-[430px]:inline sm:hidden">Bug</span>
             </button>
             <button
               type="button"
               onClick={() => void signOutUser()}
-              className="lg:hidden inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label="Keluar"
+              title="Keluar Akun"
+              className="lg:hidden inline-flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span>Keluar</span>
+              <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span className="hidden min-[430px]:inline">Keluar</span>
             </button>
           </div>
         </header>
@@ -875,17 +878,22 @@ function TenantPortal() {
         />
 
         {isOffline && (
-          <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-4 sm:px-6 py-2.5 text-xs text-amber-950 dark:text-amber-100 no-print">
+          <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-3 sm:px-6 py-2.5 text-xs text-amber-950 dark:text-amber-100 no-print">
             Peringatan: Tidak dapat terhubung ke Cloud Firestore. Periksa koneksi internet atau konfigurasi Firebase Anda.
           </div>
         )}
 
         {autoRecoveredBanner && (
-          <div className="bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 text-xs sm:text-sm text-emerald-950 dark:text-emerald-100 no-print">
-            <span>
+          <div className="bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-950 dark:text-emerald-100 no-print">
+            <span className="min-w-0 break-words">
               Profil Anda yang sempat terhapus telah dipulihkan otomatis beserta seluruh riwayat iuran, laporan, dan surat Anda.
             </span>
-            <button type="button" onClick={dismissAutoRecovered} className="p-1 cursor-pointer">
+            <button
+              type="button"
+              onClick={dismissAutoRecovered}
+              aria-label="Tutup pemberitahuan"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/50 shrink-0 cursor-pointer"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -896,7 +904,7 @@ function TenantPortal() {
           aria-label="Navigasi Portal Mobile"
           className="lg:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 overflow-x-auto no-print"
         >
-          <div className="flex items-center gap-1 py-2">
+          <div className="flex items-center gap-1.5 py-2">
             {navTabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -905,13 +913,13 @@ function TenantPortal() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'bg-emerald-700 dark:bg-emerald-600 text-white'
                       : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -920,7 +928,7 @@ function TenantPortal() {
         </nav>
 
         {/* Main Content */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 min-w-0">
         {activeTab === 'beranda' && (
           <TabBeranda
             perumahan={perumahan}
@@ -1122,22 +1130,22 @@ function TenantPortal() {
       {/* Bug Report Modal */}
       {showBugModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto no-print"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <Bug className="w-5 h-5 text-rose-600 dark:text-rose-400" />
-                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+          <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto max-h-[92dvh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Bug className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+                <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
                   Laporkan Bug / Masalah UI & Data
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowBugModal(false)}
-                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
+                className="p-2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer shrink-0"
                 aria-label="Tutup"
               >
                 <X className="w-5 h-5" />

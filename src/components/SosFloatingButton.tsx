@@ -90,16 +90,16 @@ export function SosFloatingButton({
     <>
       {/* Real-time Red Emergency Banner */}
       {activeAlerts.length > 0 && (
-        <div className="bg-red-700 text-white px-4 sm:px-6 py-3 border-b border-red-800 no-print">
+        <div className="bg-red-700 text-white px-3 sm:px-6 py-3 border-b border-red-800 no-print">
           <div className="max-w-7xl mx-auto space-y-2">
             {activeAlerts.slice(0, 3).map((al) => (
               <div
                 key={al.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm"
               >
-                <div className="flex items-start sm:items-center gap-2.5">
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                   <Siren className="w-5 h-5 shrink-0 mt-0.5 sm:mt-0" />
-                  <div>
+                  <div className="min-w-0 break-words">
                     <span className="font-bold">SINYAL DARURAT SOS: {al.jenis_darurat}</span>
                     <span aria-hidden="true" className="mx-2">·</span>
                     <span>
@@ -120,12 +120,12 @@ export function SosFloatingButton({
                 </div>
 
                 {canHandleSos && (
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {al.status === 'aktif' && (
                       <button
                         type="button"
                         onClick={() => void handleUpdateStatus(al.id, 'ditangani')}
-                        className="px-3 py-1.5 text-xs font-semibold bg-amber-400 text-slate-950 rounded-lg hover:bg-amber-300 cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold bg-amber-400 text-slate-950 rounded-lg hover:bg-amber-300 cursor-pointer"
                       >
                         Tangani Sekarang
                       </button>
@@ -133,7 +133,7 @@ export function SosFloatingButton({
                     <button
                       type="button"
                       onClick={() => void handleUpdateStatus(al.id, 'selesai')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-white text-red-800 rounded-lg hover:bg-red-50 cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-white text-red-800 rounded-lg hover:bg-red-50 cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Selesai</span>
@@ -153,30 +153,30 @@ export function SosFloatingButton({
           setErrorMsg(null);
           setIsOpen(true);
         }}
-        className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 px-4 py-3.5 rounded-full bg-red-600 text-white font-bold text-sm shadow-lg hover:bg-red-700 active:scale-95 transition-transform cursor-pointer no-print"
+        className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-30 inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-red-600 text-white font-bold text-xs sm:text-sm shadow-lg hover:bg-red-700 active:scale-95 transition-transform cursor-pointer no-print"
         aria-label="Tombol Darurat SOS"
       >
-        <ShieldAlert className="w-5 h-5" />
+        <ShieldAlert className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
         <span>DARURAT SOS</span>
       </button>
 
       {/* SOS Confirmation Modal */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-4 no-print"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2 text-red-700 dark:text-red-400">
-                <AlertTriangle className="w-5 h-5" />
-                <h2 className="text-base font-bold">Kirim Sinyal Darurat (SOS)</h2>
+          <div className="w-full max-w-md my-auto max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2 text-red-700 dark:text-red-400 min-w-0">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h2 className="text-sm sm:text-base font-bold truncate">Kirim Sinyal Darurat (SOS)</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
+                className="p-2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer shrink-0"
                 aria-label="Tutup"
               >
                 <X className="w-5 h-5" />
@@ -204,7 +204,7 @@ export function SosFloatingButton({
                   <select
                     value={jenisDarurat}
                     onChange={(e) => setJenisDarurat(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                    className="w-full min-h-[44px] px-3 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                   >
                     <option value="Keamanan / Pencurian">Keamanan / Pencurian</option>
                     <option value="Kebakaran">Kebakaran</option>
@@ -223,7 +223,7 @@ export function SosFloatingButton({
                     value={catatan}
                     onChange={(e) => setCatatan(e.target.value)}
                     placeholder="Contoh: Ada orang mencurigakan di pagar depan"
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="w-full min-h-[44px] px-3 py-2.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                 </div>
 
@@ -231,18 +231,18 @@ export function SosFloatingButton({
                   <p className="text-sm text-red-700 dark:text-red-400">{errorMsg}</p>
                 )}
 
-                <div className="flex items-center justify-end gap-3 pt-2">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={isSending}
-                    className="px-5 py-2.5 text-sm font-bold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 text-sm font-bold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 cursor-pointer"
                   >
                     {isSending ? 'Mengirim SOS...' : 'Kirim Sinyal Darurat'}
                   </button>

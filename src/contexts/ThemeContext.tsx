@@ -97,7 +97,7 @@ export function ThemeToggleButton({
         aria-label={actionLabel}
         aria-pressed={isDark}
         title={isDark ? 'Mode Terang' : 'Mode Gelap'}
-        className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0 ${className}`}
       >
         {isDark ? (
           <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
@@ -115,15 +115,16 @@ export function ThemeToggleButton({
         role="switch"
         aria-checked={isDark}
         aria-label={actionLabel}
+        title={isDark ? 'Mode Terang' : 'Mode Gelap'}
         onClick={toggleTheme}
-        className={`inline-flex items-center gap-2 min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${className}`}
+        className={`inline-flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${className}`}
       >
         {isDark ? (
-          <Sun className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+          <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
         ) : (
-          <Moon className="w-3.5 h-3.5 text-slate-200 shrink-0" aria-hidden="true" />
+          <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-200 shrink-0" aria-hidden="true" />
         )}
-        <span>{isDark ? 'Mode Gelap' : 'Mode Terang'}</span>
+        <span className="hidden sm:inline">{isDark ? 'Mode Gelap' : 'Mode Terang'}</span>
       </button>
     );
   }
@@ -135,7 +136,7 @@ export function ThemeToggleButton({
       aria-checked={isDark}
       aria-label={actionLabel}
       onClick={toggleTheme}
-      className={`w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 transition-colors cursor-pointer ${className}`}
+      className={`w-full min-h-[42px] flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 transition-colors cursor-pointer ${className}`}
     >
       <span className="inline-flex items-center gap-2 whitespace-nowrap min-w-0">
         {isDark ? (

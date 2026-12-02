@@ -462,20 +462,20 @@ export function SuperAdminPanel() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <header className="bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white px-4 sm:px-8 h-16 flex items-center justify-between gap-6">
-        <div className="flex items-center gap-3">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-clip">
+      <header className="bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <HomyxLogo variant="dark" size={26} />
-          <span className="text-slate-400">·</span>
-          <span className="text-sm text-emerald-300 font-medium">Konsol Super Admin</span>
+          <span className="hidden min-[420px]:inline text-slate-400">·</span>
+          <span className="hidden min-[420px]:inline text-sm text-emerald-300 font-medium truncate">Konsol Super Admin</span>
         </div>
-        <div className="flex items-center gap-3 text-xs">
+        <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
           <span className="hidden sm:inline text-slate-300">{user?.email}</span>
           <ThemeToggleButton variant="dark-header" />
           <button
             type="button"
             onClick={() => void signOutUser()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
+            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Keluar</span>
@@ -483,8 +483,8 @@ export function SuperAdminPanel() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-6 space-y-6">
-        <div className="flex flex-wrap gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-900 dark:border dark:border-slate-800 rounded-lg">
+      <main className="max-w-6xl mx-auto px-3 sm:px-8 py-5 sm:py-6 space-y-6">
+        <div className="flex overflow-x-auto sm:flex-wrap gap-1.5 p-1.5 bg-slate-200/70 dark:bg-slate-900 dark:border dark:border-slate-800 rounded-lg">
           {(
             [
               ['cms_iuran', 'CMS Iuran'],
@@ -507,7 +507,7 @@ export function SuperAdminPanel() {
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-md cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-2 text-xs font-semibold rounded-md cursor-pointer shrink-0 whitespace-nowrap ${
                 activeTab === id
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -564,12 +564,12 @@ export function SuperAdminPanel() {
           return (
           <div className="space-y-4">
             {/* Play Store App Access Sandbox Generator Card */}
-            <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-5 space-y-4">
+            <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/80 rounded-xl p-4 sm:p-5 space-y-4 min-w-0">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Smartphone className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                    <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
+                    <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
                       Generator Sandbox Demo Play Store (App Access)
                     </h3>
                     {sandboxPerum && sandboxWargaInvite ? (
@@ -582,12 +582,12 @@ export function SuperAdminPanel() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                    Membuat 1 perumahan sandbox terisolasi (<span className="font-mono">{SANDBOX_PERUMAHAN_ID}</span>) beserta akun Warga demo, pengumuman, kas, dan tagihan iuran contoh untuk reviewer Google Play. Tidak menyentuh data perumahan warga asli.
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl break-words">
+                    Membuat 1 perumahan sandbox terisolasi (<span className="font-mono break-all">{SANDBOX_PERUMAHAN_ID}</span>) beserta akun Warga demo, pengumuman, kas, dan tagihan iuran contoh untuk reviewer Google Play. Tidak menyentuh data perumahan warga asli.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                   <button
                     type="button"
                     disabled={isBusy || !user}
@@ -610,7 +610,7 @@ export function SuperAdminPanel() {
                         setIsBusy(false);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 rounded-lg cursor-pointer"
                   >
                     {isBusy ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -625,11 +625,11 @@ export function SuperAdminPanel() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 rounded-lg p-3.5">
-                <div className="lg:col-span-5 space-y-1 text-xs">
+                <div className="lg:col-span-5 space-y-1 text-xs min-w-0">
                   <p className="font-semibold text-slate-800 dark:text-slate-200">
                     Kredensial Reviewer (Tab Nomor HP / Email &amp; PIN):
                   </p>
-                  <p className="text-slate-600 dark:text-slate-300">
+                  <p className="text-slate-600 dark:text-slate-300 break-words">
                     No. HP: <span className="font-mono font-bold text-slate-900 dark:text-white">{SANDBOX_WARGA_PHONE_DISPLAY}</span>
                     <span className="mx-2 text-slate-300 dark:text-slate-700">·</span>
                     PIN: <span className="font-mono font-bold text-slate-900 dark:text-white">{SANDBOX_WARGA_PIN}</span>
@@ -641,7 +641,7 @@ export function SuperAdminPanel() {
                       : 'Klik tombol Buat Sandbox Demo terlebih dahulu'}
                   </p>
                 </div>
-                <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 lg:pt-0 lg:border-l border-t lg:border-t-0 border-slate-200 dark:border-slate-800 lg:pl-3">
+                <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 lg:pt-0 lg:border-l border-t lg:border-t-0 border-slate-200 dark:border-slate-800 lg:pl-3 min-w-0">
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                     Salin teks panduan untuk ditempel di <strong>Google Play Console → App content → App access</strong>.
                   </p>
@@ -653,7 +653,7 @@ export function SuperAdminPanel() {
                         setTimeout(() => setCopiedAppAccess(false), 2500);
                       });
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shrink-0 cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg shrink-0 cursor-pointer"
                   >
                     {copiedAppAccess ? (
                       <>
@@ -671,8 +671,8 @@ export function SuperAdminPanel() {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-4">
-              <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 sm:px-5 py-4">
+              <div className="min-w-0">
                 <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
                   Daftar Perumahan Terdaftar ({perumahanList.length})
                 </h2>
@@ -686,26 +686,16 @@ export function SuperAdminPanel() {
                   resetNewPerumahanForm();
                   setShowNewPerumahanModal(true);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg text-center shrink-0 cursor-pointer"
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 <span>Daftarkan Perumahan Baru</span>
               </button>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400">
-                  <th className="py-3 px-4 font-semibold">ID & Nama Perumahan</th>
-                  <th className="py-3 px-4 font-semibold">Pengurus Aktif</th>
-                  <th className="py-3 px-4 font-semibold">Warga & KK Aktif</th>
-                  <th className="py-3 px-4 font-semibold">Iuran Bulanan</th>
-                  <th className="py-3 px-4 font-semibold">Paket & Masa Aktif</th>
-                  <th className="py-3 px-4 font-semibold text-right">Status & Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
                 {perumahanList.map((p) => {
                   const dirUsers = dirUsersByPerumahan[p.id] || [];
                   const unified = buildUnifiedUsersForPerumahan(p.id, dirUsers, {}, invitedList);
@@ -737,80 +727,203 @@ export function SuperAdminPanel() {
                   ).size;
 
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
-                      <td className="py-3.5 px-4">
-                        <p className="font-semibold text-slate-900 dark:text-slate-100">{p.nama_perumahan}</p>
-                        <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                          {p.id} · {p.rt_rw}
-                          {p.kota ? ` · ${p.kota}` : ''}
-                        </p>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    <div key={p.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm text-slate-900 dark:text-slate-100 break-words">
+                            {p.nama_perumahan}
+                          </p>
+                          <p className="text-xs font-mono text-slate-500 dark:text-slate-400 break-all">
+                            {p.id} · {p.rt_rw}
+                            {p.kota ? ` · ${p.kota}` : ''}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void updateDoc(doc(db, 'perumahan', p.id), {
+                              status_aktif: !p.status_aktif,
+                              updated_at: serverTimestamp(),
+                            })
+                          }
+                          className={`min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded-lg cursor-pointer shrink-0 ${
+                            p.status_aktif
+                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                              : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
+                          }`}
+                        >
+                          {p.status_aktif ? 'Aktif' : 'Nonaktif'}
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                           <ShieldCheck className="w-3.5 h-3.5" />
                           <span>{activePengurusCount} Pengurus</span>
                         </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                            <Users className="w-3.5 h-3.5" />
-                            <span>{activeKkCount} KK Aktif</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                            {activeWargaCount} Warga
-                          </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <Users className="w-3.5 h-3.5" />
+                          <span>{activeKkCount} KK Aktif</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          {activeWargaCount} Warga
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-800/50 rounded-lg p-2.5">
+                        <div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">Iuran Bulanan</p>
+                          <p className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                            {formatRupiah(p.total_iuran_rutin || 0)}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Tempo tgl {p.tanggal_jatuh_tempo || 10}
+                          </p>
                         </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <p className="font-mono font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-                          {formatRupiah(p.total_iuran_rutin || 0)}
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Jatuh tempo tgl {p.tanggal_jatuh_tempo || 10}
-                        </p>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <p className="uppercase font-semibold text-xs text-slate-800 dark:text-slate-200">
-                          {p.paket_langganan}
-                        </p>
-                        <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                          s/d {formatDateId(p.masa_aktif_hingga)}
-                        </p>
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void updateDoc(doc(db, 'perumahan', p.id), {
-                                status_aktif: !p.status_aktif,
-                                updated_at: serverTimestamp(),
-                              })
-                            }
-                            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                              p.status_aktif
-                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
-                            }`}
-                          >
-                            {p.status_aktif ? 'Aktif' : 'Nonaktif'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPerumahanId(p.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Detail Perumahan & Pengguna</span>
-                          </button>
+                        <div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">Paket Langganan</p>
+                          <p className="uppercase font-semibold text-slate-800 dark:text-slate-200">
+                            {p.paket_langganan}
+                          </p>
+                          <p className="font-mono text-slate-500 dark:text-slate-400">
+                            s/d {formatDateId(p.masa_aktif_hingga)}
+                          </p>
                         </div>
-                      </td>
-                    </tr>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPerumahanId(p.id)}
+                        className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Detail Perumahan &amp; Pengguna</span>
+                      </button>
+                    </div>
                   );
                 })}
-              </tbody>
-              </table>
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400">
+                    <th className="py-3 px-4 font-semibold">ID & Nama Perumahan</th>
+                    <th className="py-3 px-4 font-semibold">Pengurus Aktif</th>
+                    <th className="py-3 px-4 font-semibold">Warga & KK Aktif</th>
+                    <th className="py-3 px-4 font-semibold">Iuran Bulanan</th>
+                    <th className="py-3 px-4 font-semibold">Paket & Masa Aktif</th>
+                    <th className="py-3 px-4 font-semibold text-right">Status & Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {perumahanList.map((p) => {
+                    const dirUsers = dirUsersByPerumahan[p.id] || [];
+                    const unified = buildUnifiedUsersForPerumahan(p.id, dirUsers, {}, invitedList);
+                    const activePengurusCount = unified.filter(
+                      (u) =>
+                        u.isActive &&
+                        [
+                          'ketua_rt',
+                          'sekretaris',
+                          'bendahara',
+                          'pengurus',
+                          'security',
+                          'satpam',
+                        ].includes(u.role)
+                    ).length;
+                    const activeWargaCount = unified.filter(
+                      (u) => u.isActive && u.role === 'warga'
+                    ).length;
+                    const activeKkCount = new Set(
+                      unified
+                        .filter((u) => u.isActive && u.role !== 'security' && u.role !== 'satpam')
+                        .map((u) => {
+                          const rawKk = (u.no_kk || '').trim();
+                          if (rawKk && rawKk !== '-') return rawKk;
+                          const rawRumah = (u.no_rumah || '').trim();
+                          if (rawRumah && rawRumah !== '-') return rawRumah;
+                          return u.uid || u.inviteId || u.key;
+                        })
+                    ).size;
+
+                    return (
+                      <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+                        <td className="py-3.5 px-4">
+                          <p className="font-semibold text-slate-900 dark:text-slate-100">{p.nama_perumahan}</p>
+                          <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                            {p.id} · {p.rt_rw}
+                            {p.kota ? ` · ${p.kota}` : ''}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <span>{activePengurusCount} Pengurus</span>
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              <Users className="w-3.5 h-3.5" />
+                              <span>{activeKkCount} KK Aktif</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                              {activeWargaCount} Warga
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <p className="font-mono font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
+                            {formatRupiah(p.total_iuran_rutin || 0)}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Jatuh tempo tgl {p.tanggal_jatuh_tempo || 10}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <p className="uppercase font-semibold text-xs text-slate-800 dark:text-slate-200">
+                            {p.paket_langganan}
+                          </p>
+                          <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                            s/d {formatDateId(p.masa_aktif_hingga)}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updateDoc(doc(db, 'perumahan', p.id), {
+                                  status_aktif: !p.status_aktif,
+                                  updated_at: serverTimestamp(),
+                                })
+                              }
+                              className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                                p.status_aktif
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                  : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
+                              }`}
+                            >
+                              {p.status_aktif ? 'Aktif' : 'Nonaktif'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPerumahanId(p.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Detail Perumahan & Pengguna</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                </table>
+              </div>
             </div>
           </div>
           );
@@ -837,25 +950,25 @@ export function SuperAdminPanel() {
                 ).size;
 
                 return (
-                  <div key={t.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <div key={t.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
                         {t.nama_perumahan} · Paket {t.paket_dipilih} ·{' '}
                         <span className="font-mono">{formatRupiah(t.total_tagihan)}</span>
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
                         Tagihan: <span className="font-semibold text-slate-800 dark:text-slate-200">{t.jumlah_kk_aktif} KK Aktif (No. KK Unik)</span> × {formatRupiah(t.tarif_per_kk)} · Real-time saat ini:{' '}
                         <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{liveActiveKkCount || 1} KK Aktif</span> · Oleh {t.dibayar_oleh_nama} ·{' '}
                         {formatDateTimeId(t.created_at)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {t.bukti_url && (
                         <a
                           href={t.bukti_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg"
+                          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg"
                         >
                           <span>Bukti</span>
                           <ExternalLink className="w-3 h-3" />
@@ -867,7 +980,7 @@ export function SuperAdminPanel() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleVerifyTrx(t, 'lunas')}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
                           >
                             <Check className="w-3.5 h-3.5" />
                             <span>Setujui & Perpanjang</span>
@@ -876,7 +989,7 @@ export function SuperAdminPanel() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleVerifyTrx(t, 'ditolak')}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-white dark:bg-red-950/60 border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/60 rounded-lg cursor-pointer"
+                            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-white dark:bg-red-950/60 border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/60 rounded-lg cursor-pointer"
                           >
                             <X className="w-3.5 h-3.5" />
                             <span>Tolak</span>
@@ -894,39 +1007,39 @@ export function SuperAdminPanel() {
         )}
 
         {activeTab === 'tarif' && (
-          <form onSubmit={handleSaveTarif} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+          <form onSubmit={handleSaveTarif} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Tarif / KK / Bulan (Rp)</label>
-                <input type="number" required value={cfg.harga_per_kk_bulanan} onChange={(e) => setCfg({ ...cfg, harga_per_kk_bulanan: Number(e.target.value) })} className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
+                <input type="number" required value={cfg.harga_per_kk_bulanan} onChange={(e) => setCfg({ ...cfg, harga_per_kk_bulanan: Number(e.target.value) })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Tarif / KK / Tahun (Rp)</label>
-                <input type="number" required value={cfg.harga_per_kk_tahunan} onChange={(e) => setCfg({ ...cfg, harga_per_kk_tahunan: Number(e.target.value) })} className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
+                <input type="number" required value={cfg.harga_per_kk_tahunan} onChange={(e) => setCfg({ ...cfg, harga_per_kk_tahunan: Number(e.target.value) })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Durasi Trial (Hari)</label>
-                <input type="number" required value={cfg.durasi_trial_hari} onChange={(e) => setCfg({ ...cfg, durasi_trial_hari: Number(e.target.value) })} className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
+                <input type="number" required value={cfg.durasi_trial_hari} onChange={(e) => setCfg({ ...cfg, durasi_trial_hari: Number(e.target.value) })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Bank</label>
-                <input type="text" value={cfg.bank_nama || ''} onChange={(e) => setCfg({ ...cfg, bank_nama: e.target.value })} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
+                <input type="text" value={cfg.bank_nama || ''} onChange={(e) => setCfg({ ...cfg, bank_nama: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">No. Rekening</label>
-                <input type="text" value={cfg.bank_norek || ''} onChange={(e) => setCfg({ ...cfg, bank_norek: e.target.value })} className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
+                <input type="text" value={cfg.bank_norek || ''} onChange={(e) => setCfg({ ...cfg, bank_norek: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Atas Nama</label>
-                <input type="text" value={cfg.bank_atas_nama || ''} onChange={(e) => setCfg({ ...cfg, bank_atas_nama: e.target.value })} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
+                <input type="text" value={cfg.bank_atas_nama || ''} onChange={(e) => setCfg({ ...cfg, bank_atas_nama: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Link Bulanan</label>
-                <input type="url" value={cfg.payment_link_bulanan_url || ''} onChange={(e) => setCfg({ ...cfg, payment_link_bulanan_url: e.target.value })} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
+                <input type="url" value={cfg.payment_link_bulanan_url || ''} onChange={(e) => setCfg({ ...cfg, payment_link_bulanan_url: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Link Tahunan</label>
-                <input type="url" value={cfg.payment_link_tahunan_url || ''} onChange={(e) => setCfg({ ...cfg, payment_link_tahunan_url: e.target.value })} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
+                <input type="url" value={cfg.payment_link_tahunan_url || ''} onChange={(e) => setCfg({ ...cfg, payment_link_tahunan_url: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -937,7 +1050,7 @@ export function SuperAdminPanel() {
                   value={cfg.whatsapp_admin_pusat || ''}
                   onChange={(e) => setCfg({ ...cfg, whatsapp_admin_pusat: e.target.value })}
                   placeholder="62812xxxxxxxx"
-                  className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                 />
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                   Format 628xxx (dipakai di tombol Kontak WhatsApp halaman Bantuan &amp; FAQ).
@@ -952,7 +1065,7 @@ export function SuperAdminPanel() {
                   value={cfg.email_admin_pusat ?? 'halo@homyx.id'}
                   onChange={(e) => setCfg({ ...cfg, email_admin_pusat: e.target.value })}
                   placeholder="halo@homyx.id"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                 />
                 <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                   Ditampilkan pada footer halaman depan serta halaman Kebijakan Privasi &amp; Syarat Ketentuan.
@@ -967,7 +1080,7 @@ export function SuperAdminPanel() {
                     src={cfg.qris_image_url}
                     alt="Preview QRIS Perumahan"
                     referrerPolicy="no-referrer"
-                    className="h-32 rounded-lg border border-slate-200 p-1 bg-white object-contain"
+                    className="h-32 max-w-full rounded-lg border border-slate-200 p-1 bg-white object-contain"
                   />
                 )}
                 {isBusy && (
@@ -983,12 +1096,12 @@ export function SuperAdminPanel() {
                     const f = e.target.files?.[0];
                     if (f) void handleUploadSaasQris(f);
                   }}
-                  className="text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100"
+                  className="w-full max-w-full min-h-[44px] text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100"
                 />
               </div>
             </div>
             <div className="flex justify-end">
-              <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer">
+              <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer">
                 Simpan Konfigurasi Tarif &amp; QRIS
               </button>
             </div>
@@ -997,19 +1110,19 @@ export function SuperAdminPanel() {
 
         {activeTab === 'broadcast' && (
           <div className="space-y-6">
-            <form onSubmit={handleSendBroadcast} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+            <form onSubmit={handleSendBroadcast} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4">
               <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Kirim Broadcast Pengumuman Platform</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <select value={bcTipe} onChange={(e) => setBcTipe(e.target.value as PlatformAnnouncement['tipe'])} className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                <select value={bcTipe} onChange={(e) => setBcTipe(e.target.value as PlatformAnnouncement['tipe'])} className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
                   <option value="pembaruan_fitur">Pembaruan Fitur (Semua Warga & Pengurus)</option>
                   <option value="peringatan">Peringatan Sistem (Semua Warga & Pengurus)</option>
                   <option value="info_harga">Info Perubahan Tarif (Khusus Pengurus)</option>
                 </select>
-                <input type="text" required value={bcJudul} onChange={(e) => setBcJudul(e.target.value)} placeholder="Judul pengumuman" className="sm:col-span-2 px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg" />
+                <input type="text" required value={bcJudul} onChange={(e) => setBcJudul(e.target.value)} placeholder="Judul pengumuman" className="sm:col-span-2 min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg" />
               </div>
               <textarea rows={3} required value={bcIsi} onChange={(e) => setBcIsi(e.target.value)} placeholder="Isi pesan broadcast..." className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg" />
               <div className="flex justify-end">
-                <button type="submit" disabled={isBusy} className="px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer">
+                <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer">
                   Kirim Broadcast
                 </button>
               </div>
@@ -1017,16 +1130,17 @@ export function SuperAdminPanel() {
 
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
               {announcements.map((a) => (
-                <div key={a.id} className="p-4 flex items-center justify-between gap-4 text-sm">
-                  <div>
+                <div key={a.id} className="p-4 flex items-start justify-between gap-3 text-sm">
+                  <div className="min-w-0">
                     <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-mono">{a.tipe}</p>
-                    <p className="font-semibold text-slate-900 dark:text-slate-100">{a.judul}</p>
-                    <p className="text-slate-600 dark:text-slate-300">{a.isi}</p>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100 break-words">{a.judul}</p>
+                    <p className="text-slate-600 dark:text-slate-300 break-words">{a.isi}</p>
                   </div>
                   <button
                     type="button"
+                    aria-label="Hapus broadcast"
                     onClick={() => void deleteDoc(doc(db, 'platform_announcements', a.id))}
-                    className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer shrink-0"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1053,10 +1167,10 @@ export function SuperAdminPanel() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <form
                 onSubmit={handleSaveWaAdminSupport}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3"
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-3"
               >
                 <div className="flex items-center gap-2">
-                  <MessageCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                  <MessageCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     Kontak Admin Pusat (WhatsApp &amp; Email Support)
                   </h3>
@@ -1074,7 +1188,7 @@ export function SuperAdminPanel() {
                       value={cfg.whatsapp_admin_pusat || ''}
                       onChange={(e) => setCfg({ ...cfg, whatsapp_admin_pusat: e.target.value })}
                       placeholder="62812xxxxxxxx"
-                      className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1086,7 +1200,7 @@ export function SuperAdminPanel() {
                       value={cfg.email_admin_pusat ?? 'halo@homyx.id'}
                       onChange={(e) => setCfg({ ...cfg, email_admin_pusat: e.target.value })}
                       placeholder="halo@homyx.id"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                 </div>
@@ -1094,7 +1208,7 @@ export function SuperAdminPanel() {
                   <button
                     type="submit"
                     disabled={isBusy}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer shrink-0 disabled:opacity-50"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>Simpan Kontak Admin</span>
@@ -1102,7 +1216,7 @@ export function SuperAdminPanel() {
                 </div>
               </form>
 
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-3">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-3">
                 <div className="space-y-1">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     Sinkronisasi Panduan FAQ Terbaru ({BUILTIN_FAQS.length} Item)
@@ -1116,7 +1230,7 @@ export function SuperAdminPanel() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => void handleSyncLatestFaqs()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer disabled:opacity-50"
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 dark:hover:bg-emerald-600 rounded-lg cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} />
                     <span>Sinkronkan / Muat Ulang FAQ Terbaru</span>
@@ -1125,21 +1239,21 @@ export function SuperAdminPanel() {
               </div>
             </div>
 
-            <form onSubmit={handleAddFaq} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+            <form onSubmit={handleAddFaq} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4">
               <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Tambah Item FAQ</h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <select value={faqRole} onChange={(e) => setFaqRole(e.target.value as FaqPanduan['target_role'])} className="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                <select value={faqRole} onChange={(e) => setFaqRole(e.target.value as FaqPanduan['target_role'])} className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
                   <option value="warga">Warga</option>
                   <option value="satpam">Satpam / Keamanan</option>
                   <option value="pengurus">Pengurus</option>
                   <option value="admin_guyub">Admin Homyx</option>
                 </select>
-                <input type="text" required value={faqKat} onChange={(e) => setFaqKat(e.target.value)} placeholder="Kategori" className="px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg" />
-                <input type="text" required value={faqTanya} onChange={(e) => setFaqTanya(e.target.value)} placeholder="Pertanyaan" className="px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg" />
+                <input type="text" required value={faqKat} onChange={(e) => setFaqKat(e.target.value)} placeholder="Kategori" className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg" />
+                <input type="text" required value={faqTanya} onChange={(e) => setFaqTanya(e.target.value)} placeholder="Pertanyaan" className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg" />
               </div>
               <textarea rows={2} required value={faqJawab} onChange={(e) => setFaqJawab(e.target.value)} placeholder="Jawaban lengkap..." className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg" />
               <div className="flex justify-end">
-                <button type="submit" disabled={isBusy} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer">
+                <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer">
                   <Plus className="w-4 h-4" />
                   <span>Simpan FAQ</span>
                 </button>
@@ -1161,7 +1275,7 @@ export function SuperAdminPanel() {
                     key={roleKey}
                     type="button"
                     onClick={() => setFaqFilterRole(roleKey)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                    className={`min-h-[40px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
                       faqFilterRole === roleKey
                         ? 'bg-slate-900 dark:bg-emerald-700 text-white border-slate-900 dark:border-emerald-700'
                         : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -1181,18 +1295,19 @@ export function SuperAdminPanel() {
                   faqs
                     .filter((f) => faqFilterRole === 'all' || f.target_role === faqFilterRole)
                     .map((f) => (
-                      <div key={f.id} className="p-4 flex items-center justify-between gap-4 text-sm">
-                        <div>
+                      <div key={f.id} className="p-4 flex items-start justify-between gap-3 text-sm">
+                        <div className="min-w-0">
                           <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">
                             {f.target_role} · {f.kategori}
                           </p>
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">{f.pertanyaan}</p>
-                          <p className="text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">{f.jawaban}</p>
+                          <p className="font-semibold text-slate-900 dark:text-slate-100 break-words">{f.pertanyaan}</p>
+                          <p className="text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed break-words">{f.jawaban}</p>
                         </div>
                         <button
                           type="button"
+                          aria-label="Hapus FAQ"
                           onClick={() => void deleteDoc(doc(db, 'faq_panduan', f.id))}
-                          className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer shrink-0"
+                          className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1212,10 +1327,10 @@ export function SuperAdminPanel() {
               </p>
             ) : (
               bugList.map((b) => (
-                <div key={b.id} className="p-5 space-y-3">
+                <div key={b.id} className="p-4 sm:p-5 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="space-y-1 min-w-0">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
                         <span className="font-semibold text-slate-700 dark:text-slate-300">{b.kategori}</span>
                         <span className="mx-1.5">·</span>
                         <span>{b.halaman_fitur}</span>
@@ -1224,24 +1339,24 @@ export function SuperAdminPanel() {
                         <span className="mx-1.5">·</span>
                         <span className="font-mono">{formatDateTimeId(b.created_at)}</span>
                       </p>
-                      <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{b.judul}</h4>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                      <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">{b.judul}</h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 break-words">
                         Pelapor: <span className="font-medium text-slate-800 dark:text-slate-200">{b.pelapor_nama}</span>
                         {b.no_rumah ? ` (${b.no_rumah})` : ''}
-                        {b.pelapor_email ? ` · ${b.pelapor_email}` : ''}
+                        {b.pelapor_email ? <span className="break-all"> · {b.pelapor_email}</span> : ''}
                       </p>
-                      <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap pt-1">{b.deskripsi}</p>
+                      <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words pt-1">{b.deskripsi}</p>
                       {b.screenshot_url && (
                         <a
                           href={b.screenshot_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-block pt-2"
+                          className="inline-block pt-2 max-w-full"
                         >
                           <img
                             src={b.screenshot_url}
                             alt="Screenshot Bug"
-                            className="max-h-40 rounded-lg border border-slate-200 dark:border-slate-700"
+                            className="max-h-40 max-w-full rounded-lg border border-slate-200 dark:border-slate-700 object-contain"
                           />
                         </a>
                       )}
@@ -1259,7 +1374,7 @@ export function SuperAdminPanel() {
                             updated_at: serverTimestamp(),
                           });
                         }}
-                        className="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                        className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                       >
                         <option value="baru">Baru</option>
                         <option value="ditinjau">Ditinjau</option>
@@ -1268,8 +1383,9 @@ export function SuperAdminPanel() {
                       <button
                         type="button"
                         onClick={() => void deleteDoc(doc(db, 'laporan_bug', b.id))}
-                        className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
+                        className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
                         title="Hapus laporan bug"
+                        aria-label="Hapus laporan bug"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1282,7 +1398,7 @@ export function SuperAdminPanel() {
                       value={bugNotes[b.id] ?? b.catatan_admin ?? ''}
                       onChange={(e) => setBugNotes((prev) => ({ ...prev, [b.id]: e.target.value }))}
                       placeholder="Catatan tindak lanjut admin untuk pelapor..."
-                      className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                     <button
                       type="button"
@@ -1294,7 +1410,7 @@ export function SuperAdminPanel() {
                         });
                         setFeedback(`Catatan laporan "${b.judul}" disimpan.`);
                       }}
-                      className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-600 cursor-pointer"
+                      className="min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-600 cursor-pointer shrink-0"
                     >
                       Simpan Catatan
                     </button>
@@ -1307,8 +1423,8 @@ export function SuperAdminPanel() {
 
         {activeTab === 'hapus_akun' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
                 <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
                   Permohonan Penghapusan Akun &amp; Data (Google Play Compliance)
                 </h2>
@@ -1316,7 +1432,7 @@ export function SuperAdminPanel() {
                   Pantau dan tindak lanjuti pengajuan hapus akun / data dari seluruh perumahan serta log penghapusan mandiri.
                 </p>
               </div>
-              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
+              <span className="self-start sm:self-auto text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
                 Total: {deletionRequests.length} · Menunggu: {deletionRequests.filter((r) => r.status === 'menunggu').length}
               </span>
             </div>
@@ -1328,9 +1444,9 @@ export function SuperAdminPanel() {
                 </p>
               ) : (
                 deletionRequests.map((req) => (
-                  <div key={req.id} className="p-5 space-y-3">
+                  <div key={req.id} className="p-4 sm:p-5 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                           <span className="font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
                             {req.jenis_permintaan === 'hapus_akun_permanen'
@@ -1340,21 +1456,21 @@ export function SuperAdminPanel() {
                           <span className="font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             {req.tipe_proses === 'mandiri_instan' ? 'Mandiri Instan' : 'Via Admin / Pengurus'}
                           </span>
-                          <span>{req.nama_perumahan || req.perumahan_id}</span>
+                          <span className="break-words">{req.nama_perumahan || req.perumahan_id}</span>
                           <span>·</span>
                           <span className="font-mono">{formatDateTimeId(req.created_at)}</span>
                         </div>
-                        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
                           {req.pemohon_nama} ({req.role})
                           {req.no_rumah ? ` · Rumah ${req.no_rumah}` : ''}
                         </h4>
-                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                        <p className="text-xs text-slate-600 dark:text-slate-400 break-all">
                           UID: <span className="font-mono">{req.pemohon_uid}</span>
                           {req.pemohon_email ? ` · Email: ${req.pemohon_email}` : ''}
                           {req.pemohon_no_hp ? ` · HP: ${req.pemohon_no_hp}` : ''}
                         </p>
                         {req.alasan && (
-                          <p className="text-sm text-slate-700 dark:text-slate-300 pt-1">
+                          <p className="text-sm text-slate-700 dark:text-slate-300 pt-1 break-words">
                             Alasan: {req.alasan}
                           </p>
                         )}
@@ -1382,7 +1498,7 @@ export function SuperAdminPanel() {
                               setFeedback(`Status permohonan ${req.pemohon_nama} diubah ke "${nextStatus}".`);
                             });
                           }}
-                          className="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                          className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                         >
                           <option value="menunggu" disabled>Menunggu</option>
                           <option value="diproses">Diproses</option>
@@ -1393,8 +1509,9 @@ export function SuperAdminPanel() {
                         <button
                           type="button"
                           onClick={() => void deleteDoc(doc(db, 'permohonan_hapus_akun', req.id))}
-                          className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
                           title="Hapus log permohonan"
+                          aria-label="Hapus log permohonan"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1409,7 +1526,7 @@ export function SuperAdminPanel() {
                           setDeletionNotes((prev) => ({ ...prev, [req.id]: e.target.value }))
                         }
                         placeholder="Catatan tindak lanjut admin / penghapusan akun..."
-                        className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                        className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                       />
                       <button
                         type="button"
@@ -1431,7 +1548,7 @@ export function SuperAdminPanel() {
                             setFeedback(`Catatan permohonan ${req.pemohon_nama} disimpan.`);
                           });
                         }}
-                        className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-600 cursor-pointer"
+                        className="min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-700 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-600 cursor-pointer shrink-0"
                       >
                         Simpan Catatan
                       </button>
@@ -1462,14 +1579,14 @@ export function SuperAdminPanel() {
 
       {showNewPerumahanModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5 my-8 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <div className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-5 my-auto shadow-2xl">
+            <div className="flex items-start sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100">
                   Daftarkan Perumahan Baru (Bantuan Super Admin)
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1479,7 +1596,7 @@ export function SuperAdminPanel() {
               <button
                 type="button"
                 onClick={() => setShowNewPerumahanModal(false)}
-                className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg cursor-pointer"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg cursor-pointer shrink-0"
                 aria-label="Tutup"
               >
                 <X className="w-5 h-5" />
@@ -1508,7 +1625,7 @@ export function SuperAdminPanel() {
                       value={newPerumNama}
                       onChange={(e) => setNewPerumNama(e.target.value)}
                       placeholder="Griya Harmoni Asri"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1521,7 +1638,7 @@ export function SuperAdminPanel() {
                       value={newPerumRtRw}
                       onChange={(e) => setNewPerumRtRw(e.target.value)}
                       placeholder="RT 04 / RW 12"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                 </div>
@@ -1536,7 +1653,7 @@ export function SuperAdminPanel() {
                       value={newPerumKel}
                       onChange={(e) => setNewPerumKel(e.target.value)}
                       placeholder="Sukamaju"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1548,7 +1665,7 @@ export function SuperAdminPanel() {
                       value={newPerumKec}
                       onChange={(e) => setNewPerumKec(e.target.value)}
                       placeholder="Cilodong"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1560,7 +1677,7 @@ export function SuperAdminPanel() {
                       value={newPerumKota}
                       onChange={(e) => setNewPerumKota(e.target.value)}
                       placeholder="Depok"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                 </div>
@@ -1581,7 +1698,7 @@ export function SuperAdminPanel() {
                       value={newKetuaNama}
                       onChange={(e) => setNewKetuaNama(e.target.value)}
                       placeholder="Budi Santoso"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1594,7 +1711,7 @@ export function SuperAdminPanel() {
                       value={newKetuaRumah}
                       onChange={(e) => setNewKetuaRumah(e.target.value)}
                       placeholder="B2 / 05"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1606,7 +1723,7 @@ export function SuperAdminPanel() {
                       value={newKetuaNoKk}
                       onChange={(e) => setNewKetuaNoKk(e.target.value)}
                       placeholder="3276xxxxxxxxxxxx"
-                      className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                 </div>
@@ -1621,7 +1738,7 @@ export function SuperAdminPanel() {
                       value={newKetuaHp}
                       onChange={(e) => setNewKetuaHp(e.target.value)}
                       placeholder="0812xxxxxxxx"
-                      className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1633,7 +1750,7 @@ export function SuperAdminPanel() {
                       value={newKetuaEmail}
                       onChange={(e) => setNewKetuaEmail(e.target.value)}
                       placeholder="ketua@gmail.com"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                   <div>
@@ -1647,7 +1764,7 @@ export function SuperAdminPanel() {
                       value={newKetuaPin}
                       onChange={(e) => setNewKetuaPin(e.target.value)}
                       placeholder="123456"
-                      className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg"
                     />
                   </div>
                 </div>
@@ -1678,7 +1795,7 @@ export function SuperAdminPanel() {
                             : billingConfig.durasi_trial_hari || 30
                         );
                       }}
-                      className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
                     >
                       <option value="trial">Uji Coba Gratis (Trial)</option>
                       <option value="bulanan">Paket Bulanan (Aktif Langsung)</option>
@@ -1696,24 +1813,24 @@ export function SuperAdminPanel() {
                       required
                       value={newPerumDurasi}
                       onChange={(e) => setNewPerumDurasi(Math.max(1, Number(e.target.value) || 30))}
-                      className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setShowNewPerumahanModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-5 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg disabled:opacity-50 cursor-pointer"
                 >
                   {isBusy ? (
                     <>
