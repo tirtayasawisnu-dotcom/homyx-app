@@ -222,11 +222,15 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Top Bar: 3-zone contract */}
-      <header className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6">
         <a href="#top" className="inline-flex items-center whitespace-nowrap shrink-0">
-          <HomyxLogo variant={isDark ? 'dark' : 'light'} size={30} />
+          <HomyxLogo
+            variant={isDark ? 'dark' : 'light'}
+            size={26}
+            wordmarkClassName="text-base sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white"
+          />
         </a>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
@@ -252,7 +256,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
           </a>
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
           <PWAInstallButton variant="header" />
           <ThemeToggleButton variant="compact" />
           <button
@@ -261,9 +265,10 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               setFormError(null);
               setModal('login');
             }}
-            className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Masuk ke Portal Warga
+            <span className="sm:hidden">Masuk</span>
+            <span className="hidden sm:inline">Masuk ke Portal Warga</span>
           </button>
         </div>
       </header>
@@ -315,7 +320,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   setFormError(null);
                   setModal('register');
                 }}
-                className="px-6 py-3.5 text-sm font-semibold text-white bg-emerald-700 rounded-xl hover:bg-emerald-800 transition-colors cursor-pointer text-center whitespace-nowrap"
+                className="w-full sm:w-auto px-4 sm:px-6 py-3.5 text-sm font-semibold text-white bg-emerald-700 rounded-xl hover:bg-emerald-800 transition-colors cursor-pointer text-center leading-snug sm:whitespace-nowrap"
               >
                 {isPlayStoreCompanion
                   ? 'Daftarkan Lingkungan Baru'
@@ -327,7 +332,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   setFormError(null);
                   setModal('login');
                 }}
-                className="px-6 py-3.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-center whitespace-nowrap"
+                className="w-full sm:w-auto px-4 sm:px-6 py-3.5 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer text-center sm:whitespace-nowrap"
               >
                 Masuk ke Portal Warga
               </button>
