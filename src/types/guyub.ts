@@ -40,6 +40,20 @@ export interface PlatformAnnouncement {
   created_at: Timestamp | null;
 }
 
+export interface TargetedBanner {
+  id: string;
+  judul: string;
+  isi: string;
+  tipe: 'peringatan' | 'pembaruan_fitur';
+  scope: 'perumahan' | 'user';
+  perumahan_id: string;
+  target_uid?: string;
+  target_label?: string;
+  aktif: boolean;
+  dibuat_oleh: string;
+  created_at: Timestamp | null;
+}
+
 export interface PembayaranLangganan {
   id: string;
   perumahan_id: string;
@@ -476,3 +490,52 @@ export interface PermohonanHapusAkun {
   created_at: Timestamp | null;
   updated_at: Timestamp | null;
 }
+
+export type SecurityLoginMethod = 'google' | 'email_password' | 'phone_pin' | 'session_sync';
+export type SecurityLoginOutcome = 'success' | 'unregistered' | 'recovered';
+
+export interface SecurityLoginEvent {
+  id: string;
+  uid: string;
+  identifier_label: string;
+  perumahan_id: string;
+  role: UserRole | 'unregistered';
+  method: SecurityLoginMethod;
+  outcome: SecurityLoginOutcome;
+  device_id: string;
+  user_agent_summary: string;
+  failed_attempts_before: number;
+  is_new_device: boolean;
+  created_at: Timestamp | null;
+}
+
+export type SecurityAlertSource = 'activity_audit' | 'login_guard' | 'deletion_monitor' | 'manual';
+export type SecurityAlertCategory =
+  | 'Aktivitas Sensitif Pengurus'
+  | 'Aksi Super Admin'
+  | 'Lonjakan Aktivitas'
+  | 'Login Tidak Wajar'
+  | 'Percobaan Gagal Berulang'
+  | 'Akses Akun Tak Terdaftar'
+  | 'Permohonan Hapus Akun / PDP';
+export type SecurityAlertSeverity = 'kritis' | 'tinggi' | 'sedang' | 'rendah';
+export type SecurityAlertStatus = 'baru' | 'ditinjau' | 'selesai' | 'diabaikan';
+
+export interface SecurityAlert {
+  id: string;
+  ref_key: string;
+  source: SecurityAlertSource;
+  category: SecurityAlertCategory;
+  severity: SecurityAlertSeverity;
+  title: string;
+  description: string;
+  perumahan_id: string;
+  actor_uid: string;
+  actor_label: string;
+  status: SecurityAlertStatus;
+  catatan_admin?: string;
+  reviewed_by?: string;
+  created_at: Timestamp | null;
+  updated_at: Timestamp | null;
+}
+

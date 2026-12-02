@@ -23,6 +23,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  ShieldAlert,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -59,7 +60,10 @@ import type {
   Perumahan,
   PlatformAnnouncement,
   PlatformBillingConfig,
+  SecurityAlert,
+  SecurityLoginEvent,
   StatusPermohonanHapusAkun,
+  TargetedBanner,
   WargaDirectoryUser,
 } from '../types/guyub';
 import { uploadToCloudinary } from '../utils/cloudinaryUploader';
@@ -72,10 +76,15 @@ import {
   buildUnifiedUsersForPerumahan,
   SuperAdminPerumahanDetailModal,
 } from './SuperAdminPerumahanDetailModal';
+import { evaluateSecurityAlerts } from '../services/securityAlertService';
 import { TabKelolaCms } from './TabKelolaCms';
 import { TabLogAktivitas } from './TabLogAktivitas';
 import { TabSuperAdminCmsIuran } from './TabSuperAdminCmsIuran';
 import { TabSuperAdminPrivasiPdp } from './TabSuperAdminPrivasiPdp';
+import {
+  TabSuperAdminSecurityAlerts,
+  type EscalatedIncidentPayload,
+} from './TabSuperAdminSecurityAlerts';
 
 export function SuperAdminPanel() {
   const { user, billingConfig, signOutUser } = useFirebase();
@@ -86,6 +95,7 @@ export function SuperAdminPanel() {
     | 'verifikasi'
     | 'tarif'
     | 'broadcast'
+    | 'security_alerts'
     | 'privasi_pdp'
     | 'faq'
     | 'bug'
@@ -100,11 +110,15 @@ export function SuperAdminPanel() {
   const [selectedPerumahanId, setSelectedPerumahanId] = useState<string | null>(null);
   const [trxList, setTrxList] = useState<PembayaranLangganan[]>([]);
   const [announcements, setAnnouncements] = useState<PlatformAnnouncement[]>([]);
+  const [targetedBanners, setTargetedBanners] = useState<TargetedBanner[]>([]);
   const [faqs, setFaqs] = useState<FaqPanduan[]>([]);
   const [bugList, setBugList] = useState<LaporanBug[]>([]);
   const [deletionRequests, setDeletionRequests] = useState<PermohonanHapusAkun[]>([]);
   const [deletionNotes, setDeletionNotes] = useState<Record<string, string>>({});
   const [adminLogs, setAdminLogs] = useState<LogAktivitasAdmin[]>([]);
+  const [loginEvents, setLoginEvents] = useState<SecurityLoginEvent[]>([]);
+  const [storedSecurityAlerts, setStoredSecurityAlerts] = useState<SecurityAlert[]>([]);
+  const [escalatedIncident, setEscalatedIncident] = useState<EscalatedIncidentPayload | null>(null);
   const [bugNotes, setBugNotes] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -204,6 +218,33 @@ export function SuperAdminPanel() {
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'permohonan_hapus_akun')
     );
+    const u9 = onSnapshot(
+      query(collection(db, 'security_login_events'), orderBy('created_at', 'desc'), limit(120)),
+      (snap) => {
+        setLoginEvents(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SecurityLoginEvent, 'id'>) }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'security_login_events')
+    );
+    const u10 = onSnapshot(
+      query(collection(db, 'security_alerts'), orderBy('updated_at', 'desc'), limit(150)),
+      (snap) => {
+        setStoredSecurityAlerts(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SecurityAlert, 'id'>) }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'security_alerts')
+    );
+    const u11 = onSnapshot(
+      query(collection(db, 'targeted_banners'), orderBy('created_at', 'desc'), limit(50)),
+      (snap) => {
+        setTargetedBanners(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<TargetedBanner, 'id'>) }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'targeted_banners')
+    );
     return () => {
       u1();
       u2();
@@ -213,6 +254,9 @@ export function SuperAdminPanel() {
       u6();
       u7();
       u8();
+      u9();
+      u10();
+      u11();
     };
   }, []);
 
@@ -461,6 +505,18 @@ export function SuperAdminPanel() {
     }
   };
 
+  const activeSecurityAlerts = evaluateSecurityAlerts({
+    adminLogs,
+    loginEvents,
+    deletionRequests,
+    storedAlerts: storedSecurityAlerts,
+    perumahanList,
+  }).filter((a) => a.status === 'baru' || a.status === 'ditinjau');
+  const activeSecurityAlertCount = activeSecurityAlerts.length;
+  const criticalOrHighAlertCount = activeSecurityAlerts.filter(
+    (a) => a.severity === 'kritis' || a.severity === 'tinggi'
+  ).length;
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-clip">
       <header className="bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6">
@@ -470,6 +526,22 @@ export function SuperAdminPanel() {
           <span className="hidden min-[420px]:inline text-sm text-emerald-300 font-medium truncate">Konsol Super Admin</span>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
+          {activeSecurityAlertCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('security_alerts')}
+              className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                criticalOrHighAlertCount > 0
+                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+              }`}
+              title="Buka Pusat Alert Keamanan"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden min-[480px]:inline">Alert</span>
+              <span className="font-mono tabular-nums">{activeSecurityAlertCount}</span>
+            </button>
+          )}
           <span className="hidden sm:inline text-slate-300">{user?.email}</span>
           <ThemeToggleButton variant="dark-header" />
           <button
@@ -493,6 +565,7 @@ export function SuperAdminPanel() {
               ['verifikasi', `Verifikasi Langganan (${trxList.filter((t) => t.status === 'menunggu_verifikasi').length})`],
               ['tarif', 'Tarif & QRIS Perumahan'],
               ['broadcast', 'Broadcast Pengumuman'],
+              ['security_alerts', `Alert Keamanan (${activeSecurityAlertCount})`],
               ['privasi_pdp', 'Privasi & Insiden UU PDP'],
               ['faq', 'Kelola FAQ'],
               ['bug', `Laporan Bug (${bugList.filter((b) => b.status === 'baru').length})`],
@@ -1150,14 +1223,34 @@ export function SuperAdminPanel() {
           </div>
         )}
 
+        {activeTab === 'security_alerts' && user && (
+          <TabSuperAdminSecurityAlerts
+            perumahanList={perumahanList}
+            adminLogs={adminLogs}
+            loginEvents={loginEvents}
+            deletionRequests={deletionRequests}
+            storedAlerts={storedSecurityAlerts}
+            adminEmail={user.email || 'Super Admin'}
+            onFeedback={(msg) => setFeedback(msg)}
+            onEscalateToPdp={(payload) => {
+              setEscalatedIncident(payload);
+              setActiveTab('privasi_pdp');
+              setFeedback('Detail alert dieskalasi ke formulir Insiden UU PDP. Lengkapi & tekan Terapkan Template.');
+            }}
+          />
+        )}
+
         {activeTab === 'privasi_pdp' && user && (
           <TabSuperAdminPrivasiPdp
             perumahanList={perumahanList}
+            dirUsersByPerumahan={dirUsersByPerumahan}
             announcements={announcements}
+            targetedBanners={targetedBanners}
             adminLogs={adminLogs}
             adminUid={user.uid}
             adminEmail={(cfg.email_admin_pusat || '').trim() || 'halo@homyx.id'}
             adminName={user.displayName || user.email || 'Super Admin'}
+            escalatedIncident={escalatedIncident}
             onFeedback={(msg) => setFeedback(msg)}
           />
         )}

@@ -578,6 +578,84 @@ service cloud.firestore {
         && data.updated_at is timestamp;
     }
 
+    function isValidSecurityLoginEvent(data) {
+      return data.keys().hasAll([
+          'uid', 'identifier_label', 'perumahan_id', 'role',
+          'method', 'outcome', 'device_id', 'user_agent_summary',
+          'failed_attempts_before', 'is_new_device', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'identifier_label', 'perumahan_id', 'role',
+          'method', 'outcome', 'device_id', 'user_agent_summary',
+          'failed_attempts_before', 'is_new_device', 'created_at'
+        ])
+        && isValidId(data.uid)
+        && data.identifier_label is string && data.identifier_label.size() <= 254
+        && isValidId(data.perumahan_id)
+        && data.role is string && data.role in ['super_admin', 'ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga', 'unregistered']
+        && data.method is string && data.method in ['google', 'email_password', 'phone_pin', 'session_sync']
+        && data.outcome is string && data.outcome in ['success', 'unregistered', 'recovered']
+        && data.device_id is string && data.device_id.size() >= 1 && data.device_id.size() <= 64
+        && data.user_agent_summary is string && data.user_agent_summary.size() <= 200
+        && data.failed_attempts_before is number && data.failed_attempts_before >= 0 && data.failed_attempts_before <= 100
+        && data.is_new_device is bool
+        && data.created_at is timestamp;
+    }
+
+    function isValidSecurityAlert(data) {
+      return data.keys().hasAll([
+          'ref_key', 'source', 'category', 'severity', 'title',
+          'description', 'perumahan_id', 'actor_uid', 'actor_label',
+          'status', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'ref_key', 'source', 'category', 'severity', 'title',
+          'description', 'perumahan_id', 'actor_uid', 'actor_label',
+          'status', 'catatan_admin', 'reviewed_by', 'created_at', 'updated_at'
+        ])
+        && data.ref_key is string && data.ref_key.size() >= 1 && data.ref_key.size() <= 160
+        && data.source is string && data.source in ['activity_audit', 'login_guard', 'deletion_monitor', 'manual']
+        && data.category is string && data.category in [
+          'Aktivitas Sensitif Pengurus',
+          'Aksi Super Admin',
+          'Lonjakan Aktivitas',
+          'Login Tidak Wajar',
+          'Percobaan Gagal Berulang',
+          'Akses Akun Tak Terdaftar',
+          'Permohonan Hapus Akun / PDP'
+        ]
+        && data.severity is string && data.severity in ['kritis', 'tinggi', 'sedang', 'rendah']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1200
+        && isValidId(data.perumahan_id)
+        && isValidId(data.actor_uid)
+        && data.actor_label is string && data.actor_label.size() >= 1 && data.actor_label.size() <= 180
+        && data.status is string && data.status in ['baru', 'ditinjau', 'selesai', 'diabaikan']
+        && (!('catatan_admin' in data) || (data.catatan_admin is string && data.catatan_admin.size() <= 1000))
+        && (!('reviewed_by' in data) || (data.reviewed_by is string && data.reviewed_by.size() <= 160))
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidTargetedBanner(data) {
+      return data.keys().hasAll(['judul', 'isi', 'tipe', 'scope', 'perumahan_id', 'aktif', 'dibuat_oleh', 'created_at'])
+        && data.keys().hasOnly([
+          'judul', 'isi', 'tipe', 'scope', 'perumahan_id', 'target_uid', 'target_label',
+          'aktif', 'dibuat_oleh', 'created_at'
+        ])
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 160
+        && data.isi is string && data.isi.size() >= 1 && data.isi.size() <= 2000
+        && data.tipe is string && data.tipe in ['peringatan', 'pembaruan_fitur']
+        && data.scope is string && data.scope in ['perumahan', 'user']
+        && isValidId(data.perumahan_id)
+        && (data.scope != 'user' || ('target_uid' in data && isValidId(data.target_uid)))
+        && (!('target_uid' in data) || isValidId(data.target_uid))
+        && (!('target_label' in data) || (data.target_label is string && data.target_label.size() <= 200))
+        && data.aktif is bool
+        && data.dibuat_oleh is string && data.dibuat_oleh.size() >= 1 && data.dibuat_oleh.size() <= 120
+        && data.created_at is timestamp;
+    }
+
     // 1. Platform Config (Public Read for Landing Page Simulator, Super Admin Write)
     match /platform_config/{configId} {
       allow get: if isValidId(configId);
@@ -1119,6 +1197,85 @@ service cloud.firestore {
           )
         );
       allow delete: if isSignedIn() && isValidId(reqId) && isSuperAdmin();
+    }
+
+    // 14. Security Login Telemetry (Self-write by authenticated UID, read/delete strictly by Super Admin)
+    match /security_login_events/{eventId} {
+      allow get, list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSignedIn()
+        && isValidId(eventId)
+        && isValidSecurityLoginEvent(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().created_at == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(eventId) && isSuperAdmin();
+    }
+
+    // 15. Super Admin Security Alerts (Read/Review strictly by Super Admin; login_guard self-report allowed only with status 'baru')
+    match /security_alerts/{alertId} {
+      allow get, list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSignedIn()
+        && isValidId(alertId)
+        && isValidSecurityAlert(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            incoming().source == 'login_guard'
+            && incoming().actor_uid == request.auth.uid
+            && incoming().status == 'baru'
+          )
+        );
+      allow update: if isSignedIn()
+        && isValidId(alertId)
+        && isValidSecurityAlert(incoming())
+        && isSuperAdmin()
+        && incoming().ref_key == existing().ref_key
+        && incoming().source == existing().source
+        && incoming().actor_uid == existing().actor_uid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'catatan_admin', 'reviewed_by', 'updated_at']);
+      allow delete: if isSignedIn() && isValidId(alertId) && isSuperAdmin();
+    }
+
+    // 16. Targeted Security / Privacy Banners (Strictly scoped to 1 housing complex OR 1 specific user UID)
+    match /targeted_banners/{bannerId} {
+      allow get: if isSignedIn()
+        && isValidId(bannerId)
+        && (
+          isSuperAdmin() ||
+          (
+            resource.data.aktif == true &&
+            (
+              (resource.data.scope == 'user' && resource.data.target_uid == request.auth.uid) ||
+              (resource.data.scope == 'perumahan' && isMemberOf(resource.data.perumahan_id))
+            )
+          )
+        );
+      allow list: if isSignedIn()
+        && (
+          isSuperAdmin() ||
+          (
+            resource.data.aktif == true &&
+            (
+              (resource.data.scope == 'user' && resource.data.target_uid == request.auth.uid) ||
+              (resource.data.scope == 'perumahan' && hasMapping() && resource.data.perumahan_id == mappingData().perumahan_id)
+            )
+          )
+        );
+      allow create: if isSuperAdmin()
+        && isValidId(bannerId)
+        && isValidTargetedBanner(incoming())
+        && incoming().created_at == request.time;
+      allow update: if isSuperAdmin()
+        && isValidId(bannerId)
+        && isValidTargetedBanner(incoming())
+        && incoming().scope == existing().scope
+        && incoming().perumahan_id == existing().perumahan_id
+        && incoming().created_at == existing().created_at;
+      allow delete: if isSuperAdmin() && isValidId(bannerId);
     }
   }
 }

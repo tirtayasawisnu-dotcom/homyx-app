@@ -13,6 +13,7 @@ import type {
   PembayaranLangganan,
   PlatformAnnouncement,
   PlatformBillingConfig,
+  TargetedBanner,
 } from '../types/guyub';
 
 export const DEFAULT_BILLING_CONFIG: PlatformBillingConfig = {
@@ -77,6 +78,40 @@ export async function createPlatformAnnouncement(payload: {
       dibuat_oleh: payload.dibuat_oleh,
       created_at: serverTimestamp(),
     });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function createTargetedBanner(payload: {
+  judul: string;
+  isi: string;
+  tipe: TargetedBanner['tipe'];
+  scope: TargetedBanner['scope'];
+  perumahan_id: string;
+  target_uid?: string;
+  target_label?: string;
+  dibuat_oleh: string;
+}): Promise<void> {
+  const path = 'targeted_banners';
+  try {
+    const docData: Record<string, unknown> = {
+      judul: payload.judul.trim(),
+      isi: payload.isi.trim(),
+      tipe: payload.tipe,
+      scope: payload.scope,
+      perumahan_id: payload.perumahan_id,
+      aktif: true,
+      dibuat_oleh: payload.dibuat_oleh,
+      created_at: serverTimestamp(),
+    };
+    if (payload.scope === 'user' && payload.target_uid) {
+      docData.target_uid = payload.target_uid;
+    }
+    if (payload.target_label && payload.target_label.trim()) {
+      docData.target_label = payload.target_label.trim().slice(0, 200);
+    }
+    await addDoc(collection(db, 'targeted_banners'), docData);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }

@@ -1,21 +1,21 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
-  serverTimestamp,
   updateDoc,
 } from 'firebase/firestore';
 import {
   AlertTriangle,
   BellRing,
+  Building2,
   Check,
   CheckCircle2,
   Clock,
   Copy,
   ExternalLink,
   FileText,
+  Globe2,
   Mail,
   MessageCircle,
   Send,
@@ -23,26 +23,37 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  UserCheck,
 } from 'lucide-react';
 import { db } from '../firebase';
 import { normalizeWaPhone628 } from '../data/faqSeedData';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import { recordAdminActivity } from '../services/auditService';
-import { createPlatformAnnouncement } from '../services/billingService';
+import {
+  createPlatformAnnouncement,
+  createTargetedBanner,
+} from '../services/billingService';
 import type {
   LogAktivitasAdmin,
   Perumahan,
   PlatformAnnouncement,
+  TargetedBanner,
+  WargaDirectoryUser,
 } from '../types/guyub';
 import { formatDateTimeId } from '../utils/imageCompressor';
 
+import type { EscalatedIncidentPayload } from './TabSuperAdminSecurityAlerts';
+
 interface TabSuperAdminPrivasiPdpProps {
   perumahanList: Perumahan[];
+  dirUsersByPerumahan: Record<string, WargaDirectoryUser[]>;
   announcements: PlatformAnnouncement[];
+  targetedBanners: TargetedBanner[];
   adminLogs: LogAktivitasAdmin[];
   adminUid: string;
   adminEmail: string;
   adminName: string;
+  escalatedIncident?: EscalatedIncidentPayload | null;
   onFeedback: (msg: string) => void;
 }
 
@@ -65,15 +76,21 @@ function getCurrentIdDateTimeLabel(): string {
 
 export function TabSuperAdminPrivasiPdp({
   perumahanList,
+  dirUsersByPerumahan,
   announcements,
+  targetedBanners,
   adminLogs,
   adminUid,
   adminEmail,
   adminName,
+  escalatedIncident,
   onFeedback,
 }: TabSuperAdminPrivasiPdpProps) {
   const [mode, setMode] = useState<PdpTemplateMode>('insiden');
-  const [targetPerumahanId, setTargetPerumahanId] = useState<string>('ALL');
+  const [targetScope, setTargetScope] = useState<'user' | 'perumahan' | 'all'>('perumahan');
+  const [targetPerumahanId, setTargetPerumahanId] = useState<string>('');
+  const [targetUid, setTargetUid] = useState<string>('');
+  const [escalatedTargetLabel, setEscalatedTargetLabel] = useState<string>('');
 
   // Incident fields
   const [waktuTerdeteksi, setWaktuTerdeteksi] = useState<string>(() =>
@@ -108,14 +125,71 @@ export function TabSuperAdminPrivasiPdp({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!targetPerumahanId && perumahanList.length > 0) {
+      setTargetPerumahanId(perumahanList[0].id);
+    }
+  }, [perumahanList, targetPerumahanId]);
+
+  useEffect(() => {
+    if (!escalatedIncident) return;
+    setMode('insiden');
+    setTargetScope(escalatedIncident.scope);
+    if (escalatedIncident.perumahanId && escalatedIncident.perumahanId !== 'ALL') {
+      setTargetPerumahanId(escalatedIncident.perumahanId);
+    } else if (perumahanList.length > 0) {
+      setTargetPerumahanId(perumahanList[0].id);
+    }
+    setTargetUid(escalatedIncident.targetUid || '');
+    setEscalatedTargetLabel(escalatedIncident.targetLabel || '');
+    setWaktuTerdeteksi(getCurrentIdDateTimeLabel());
+    setDataTerdampak(escalatedIncident.affectedData);
+    setRingkasanKejadian(escalatedIncident.summary);
+  }, [escalatedIncident, perumahanList]);
+
   const selectedPerumahan = useMemo(
     () => perumahanList.find((p) => p.id === targetPerumahanId) || null,
     [perumahanList, targetPerumahanId]
   );
 
-  const targetLabel = selectedPerumahan
-    ? `${selectedPerumahan.nama_perumahan} (${selectedPerumahan.rt_rw} · ${selectedPerumahan.id})`
-    : 'Seluruh Perumahan Terdaftar (Platform Homyx)';
+  const availableUsersInPerumahan = useMemo(() => {
+    if (!targetPerumahanId) {
+      return Object.entries(dirUsersByPerumahan).flatMap(([pId, users]) =>
+        users.filter((u) => !u.is_deleted).map((u) => ({ ...u, _pId: pId }))
+      );
+    }
+    return (dirUsersByPerumahan[targetPerumahanId] || [])
+      .filter((u) => !u.is_deleted)
+      .map((u) => ({ ...u, _pId: targetPerumahanId }));
+  }, [dirUsersByPerumahan, targetPerumahanId]);
+
+  const selectedTargetUser = useMemo(() => {
+    for (const users of Object.values(dirUsersByPerumahan)) {
+      const found = users.find((u) => u.uid === targetUid);
+      if (found) return found;
+    }
+    return null;
+  }, [dirUsersByPerumahan, targetUid]);
+
+  const targetUserDisplayLabel = useMemo(() => {
+    if (selectedTargetUser) {
+      return `${selectedTargetUser.nama}${selectedTargetUser.no_rumah ? ` (Rumah ${selectedTargetUser.no_rumah})` : ''}${selectedPerumahan ? ` · ${selectedPerumahan.nama_perumahan}` : ''}`;
+    }
+    if (escalatedTargetLabel) return escalatedTargetLabel;
+    return targetUid ? `Akun UID ${targetUid}` : '1 Akun Warga/Pengurus Terpilih';
+  }, [selectedTargetUser, selectedPerumahan, escalatedTargetLabel, targetUid]);
+
+  const targetLabel = useMemo(() => {
+    if (targetScope === 'user') {
+      return `Khusus 1 Akun: ${targetUserDisplayLabel}`;
+    }
+    if (targetScope === 'perumahan') {
+      return selectedPerumahan
+        ? `Khusus Perumahan: ${selectedPerumahan.nama_perumahan} (${selectedPerumahan.rt_rw} · ${selectedPerumahan.id})`
+        : 'Khusus 1 Perumahan Terkait';
+    }
+    return 'Seluruh Perumahan Terdaftar (Platform Homyx)';
+  }, [targetScope, targetUserDisplayLabel, selectedPerumahan]);
 
   const handleApplyTemplate = (selectedMode: PdpTemplateMode = mode) => {
     setLocalError(null);
@@ -133,23 +207,31 @@ export function TabSuperAdminPrivasiPdp({
       const detectedAt = waktuTerdeteksi.trim() || getCurrentIdDateTimeLabel();
 
       setBroadcastJudul(
-        selectedPerumahan
+        targetScope === 'user'
+          ? `[Pemberitahuan Keamanan Akun] Tindakan Perlindungan Data`
+          : targetScope === 'perumahan' && selectedPerumahan
           ? `[Peringatan Keamanan Data] ${selectedPerumahan.nama_perumahan}`
           : '[Peringatan Keamanan Data] Pemberitahuan Resmi Perlindungan Data (UU PDP)'
       );
       setBroadcastIsi(
-        `Pada ${detectedAt}, Homyx mendeteksi potensi insiden keamanan pada cakupan: ${scope}. Tim kami telah melakukan mitigasi: ${mitigation}. Demi keamanan, warga diimbau mengganti PIN/Password secara berkala dan menghubungi Pengurus atau ${contactEmail} jika melihat aktivitas mencurigakan.`
+        `Pada ${detectedAt}, Homyx mendeteksi potensi insiden keamanan pada cakupan: ${scope}. Tim kami telah melakukan mitigasi: ${mitigation}. Demi keamanan, mohon segera perbarui PIN/Password akun dan hubungi Pengurus atau ${contactEmail} jika melihat aktivitas mencurigakan.`
       );
 
       setEmailSubject(
         `[RESMI UU PDP 3x24 Jam] Pemberitahuan Kegagalan Pelindungan Data — ${
-          selectedPerumahan ? selectedPerumahan.nama_perumahan : 'Platform Homyx'
+          targetScope === 'user'
+            ? targetUserDisplayLabel
+            : targetScope === 'perumahan' && selectedPerumahan
+            ? selectedPerumahan.nama_perumahan
+            : 'Platform Homyx'
         }`
       );
       setEmailBody(
         [
-          `Kepada Yth. Pengurus Lingkungan (Pengendali Data) & Warga Terdampak`,
-          `Target Lingkungan: ${targetLabel}`,
+          targetScope === 'user'
+            ? `Kepada Yth. Pemilik Akun (${targetUserDisplayLabel})`
+            : `Kepada Yth. Pengurus Lingkungan (Pengendali Data) & Warga Terdampak`,
+          `Target Cakupan: ${targetLabel}`,
           ``,
           `Sesuai Pasal 46 Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) dan Kebijakan Privasi Homyx (batas maksimal 3 x 24 jam sejak terdeteksi), kami menyampaikan pemberitahuan tertulis terkait insiden keamanan data sebagai berikut:`,
           ``,
@@ -270,46 +352,70 @@ export function TabSuperAdminPrivasiPdp({
       return;
     }
 
+    if (targetScope === 'perumahan' && !selectedPerumahan) {
+      setLocalError('Pilih perumahan tujuan terlebih dahulu sebelum menerbitkan banner.');
+      return;
+    }
+
+    if (targetScope === 'user' && !targetUid.trim()) {
+      setLocalError('Pilih warga / akun tujuan (atau masukkan UID akun) agar banner hanya tampil ke pihak tersebut.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
+      const scopedPerumahanId =
+        targetScope === 'all'
+          ? 'global_admin'
+          : selectedPerumahan?.id || 'global_admin';
+
       if (withInAppBroadcast) {
-        if (targetPerumahanId === 'ALL') {
+        if (targetScope === 'all') {
           await createPlatformAnnouncement({
             judul: cleanJudul.slice(0, 160),
             isi: cleanIsi.slice(0, 2000),
             tipe: mode === 'insiden' ? 'peringatan' : 'pembaruan_fitur',
             dibuat_oleh: adminName || adminEmail || 'Super Admin',
           });
-        } else {
-          await addDoc(collection(db, 'cms_contents'), {
-            title: cleanJudul.slice(0, 200),
-            category: 'Pengumuman Lingkungan',
-            content: cleanIsi.slice(0, 5000),
-            status: 'published',
-            perumahan_id: targetPerumahanId,
-            isPinned: true,
-            authorName: (adminName || adminEmail || 'Super Admin').slice(0, 120),
-            authorEmail: (adminEmail || 'halo@homyx.id').slice(0, 254),
-            authorRole: 'superadmin',
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
+        } else if (targetScope === 'perumahan' && selectedPerumahan) {
+          await createTargetedBanner({
+            judul: cleanJudul.slice(0, 160),
+            isi: cleanIsi.slice(0, 2000),
+            tipe: mode === 'insiden' ? 'peringatan' : 'pembaruan_fitur',
+            scope: 'perumahan',
+            perumahan_id: selectedPerumahan.id,
+            target_label: `${selectedPerumahan.nama_perumahan} (${selectedPerumahan.rt_rw})`,
+            dibuat_oleh: adminName || adminEmail || 'Super Admin',
+          });
+        } else if (targetScope === 'user') {
+          await createTargetedBanner({
+            judul: cleanJudul.slice(0, 160),
+            isi: cleanIsi.slice(0, 2000),
+            tipe: mode === 'insiden' ? 'peringatan' : 'pembaruan_fitur',
+            scope: 'user',
+            perumahan_id: selectedPerumahan?.id || 'unregistered',
+            target_uid: targetUid.trim(),
+            target_label: targetUserDisplayLabel,
+            dibuat_oleh: adminName || adminEmail || 'Super Admin',
           });
         }
       }
 
       const auditDetail =
         mode === 'insiden'
-          ? `[Insiden UU PDP] Waktu deteksi: ${waktuTerdeteksi.trim() || '-'} | Cakupan: ${
-              dataTerdampak.trim() || '-'
-            } | Mitigasi: ${langkahMitigasi.trim() || '-'} | Broadcast aplikasi: ${
-              withInAppBroadcast ? 'Ya' : 'Hanya Catat Audit'
-            }`
-          : `[Pembaruan Kebijakan Privasi] Berlaku: ${tanggalBerlaku.trim() || '-'} | Ringkasan: ${
-              ringkasanPerubahan.trim() || cleanIsi
-            } | Broadcast aplikasi: ${withInAppBroadcast ? 'Ya' : 'Hanya Catat Audit'}`;
+          ? `[Insiden UU PDP] Cakupan penerima: ${targetScope} (${targetLabel}) | Waktu deteksi: ${
+              waktuTerdeteksi.trim() || '-'
+            } | Data terdampak: ${dataTerdampak.trim() || '-'} | Mitigasi: ${
+              langkahMitigasi.trim() || '-'
+            } | Banner aplikasi: ${withInAppBroadcast ? 'Ya (Terscope)' : 'Hanya Catat Audit'}`
+          : `[Pembaruan Kebijakan Privasi] Cakupan penerima: ${targetScope} (${targetLabel}) | Berlaku: ${
+              tanggalBerlaku.trim() || '-'
+            } | Ringkasan: ${ringkasanPerubahan.trim() || cleanIsi} | Banner aplikasi: ${
+              withInAppBroadcast ? 'Ya (Terscope)' : 'Hanya Catat Audit'
+            }`;
 
       await recordAdminActivity(
-        targetPerumahanId === 'ALL' ? 'global_admin' : targetPerumahanId,
+        scopedPerumahanId,
         {
           uid: adminUid,
           nama: adminName || adminEmail || 'Super Admin',
@@ -329,12 +435,8 @@ export function TabSuperAdminPrivasiPdp({
 
       onFeedback(
         withInAppBroadcast
-          ? `Notifikasi ${
-              mode === 'insiden' ? 'insiden keamanan data' : 'pembaruan kebijakan privasi'
-            } berhasil diterbitkan ke dalam aplikasi (${
-              targetPerumahanId === 'ALL' ? 'Semua Perumahan' : selectedPerumahan?.nama_perumahan
-            }) dan dicatat ke log audit permanen.`
-          : 'Pencatatan insiden / kepatuhan UU PDP berhasil disimpan ke log audit permanen tanpa banner publik.'
+          ? `Banner notifikasi berhasil diterbitkan KHUSUS untuk ${targetLabel} (tidak tampil ke pihak lain) dan dicatat ke log audit permanen.`
+          : 'Pencatatan insiden / kepatuhan UU PDP berhasil disimpan ke log audit permanen tanpa banner aplikasi.'
       );
     } catch (err) {
       setLocalError(
@@ -343,7 +445,7 @@ export function TabSuperAdminPrivasiPdp({
       handleFirestoreError(
         err,
         OperationType.CREATE,
-        targetPerumahanId === 'ALL' ? 'platform_announcements' : 'cms_contents'
+        targetScope === 'all' ? 'platform_announcements' : 'targeted_banners'
       );
     } finally {
       setIsSubmitting(false);
@@ -356,7 +458,7 @@ export function TabSuperAdminPrivasiPdp({
         aktif: !item.aktif,
       });
       onFeedback(
-        `Banner "${item.judul}" ${!item.aktif ? 'diaktifkan kembali' : 'dinonaktifkan'}.`
+        `Banner global "${item.judul}" ${!item.aktif ? 'diaktifkan kembali' : 'dinonaktifkan'}.`
       );
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `platform_announcements/${item.id}`);
@@ -366,9 +468,31 @@ export function TabSuperAdminPrivasiPdp({
   const handleDeleteAnnouncement = async (item: PlatformAnnouncement) => {
     try {
       await deleteDoc(doc(db, 'platform_announcements', item.id));
-      onFeedback(`Banner "${item.judul}" dihapus.`);
+      onFeedback(`Banner global "${item.judul}" dihapus.`);
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `platform_announcements/${item.id}`);
+    }
+  };
+
+  const handleToggleTargetedBanner = async (item: TargetedBanner) => {
+    try {
+      await updateDoc(doc(db, 'targeted_banners', item.id), {
+        aktif: !item.aktif,
+      });
+      onFeedback(
+        `Banner tertarget "${item.judul}" ${!item.aktif ? 'diaktifkan kembali' : 'dinonaktifkan'}.`
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `targeted_banners/${item.id}`);
+    }
+  };
+
+  const handleDeleteTargetedBanner = async (item: TargetedBanner) => {
+    try {
+      await deleteDoc(doc(db, 'targeted_banners', item.id));
+      onFeedback(`Banner tertarget "${item.judul}" dihapus.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `targeted_banners/${item.id}`);
     }
   };
 
@@ -393,6 +517,8 @@ export function TabSuperAdminPrivasiPdp({
     () => announcements.filter((a) => a.tipe === 'peringatan' || a.tipe === 'pembaruan_fitur'),
     [announcements]
   );
+
+  const totalBannerCount = targetedBanners.length + policyAnnouncements.length;
 
   const pengurusWaHref = useMemo(() => {
     if (!selectedPerumahan?.kontak_pengurus || !waBody.trim()) return '';
@@ -462,10 +588,10 @@ export function TabSuperAdminPrivasiPdp({
             <BellRing className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
             <div className="min-w-0">
               <p className="font-semibold text-slate-900 dark:text-slate-100">
-                Notifikasi Dalam Aplikasi
+                Banner Ketat Sesuai Cakupan
               </p>
               <p className="text-slate-600 dark:text-slate-300 mt-0.5 break-words">
-                Target Semua Perumahan tampil di banner atas aplikasi; target 1 perumahan disematkan di Beranda lingkungan terkait.
+                Bisa dikunci ke <strong>1 Warga/Akun</strong> saja, <strong>1 Perumahan</strong> saja, atau Global Semua Perumahan.
               </p>
             </div>
           </div>
@@ -533,55 +659,158 @@ export function TabSuperAdminPrivasiPdp({
           </div>
         )}
 
-        {/* Step 1: Context Fields */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Target Penerima Notifikasi
+        {/* Step 1: Context Fields — Strict 3-tier Scope Picker */}
+        <div className="space-y-3 p-3.5 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              Cakupan Penerima Banner Aplikasi (Agar Tidak Bocor ke Pihak Lain)
             </label>
-            <select
-              value={targetPerumahanId}
-              onChange={(e) => setTargetPerumahanId(e.target.value)}
-              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setTargetScope('user')}
+              className={`min-h-[44px] flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border text-left transition-colors cursor-pointer ${
+                targetScope === 'user'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
+                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
             >
-              <option value="ALL">
-                Semua Perumahan Terdaftar (Banner Global Seluruh Aplikasi)
-              </option>
-              {perumahanList.map((p) => (
-                <option key={p.id} value={p.id}>
-                  Khusus: {p.nama_perumahan} ({p.rt_rw} · {p.id})
-                </option>
-              ))}
-            </select>
+              <UserCheck className="w-4 h-4 shrink-0" />
+              <span>Khusus 1 Warga / Akun Saja</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTargetScope('perumahan')}
+              className={`min-h-[44px] flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border text-left transition-colors cursor-pointer ${
+                targetScope === 'perumahan'
+                  ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-400 dark:border-sky-700 text-sky-900 dark:text-sky-200'
+                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Building2 className="w-4 h-4 shrink-0" />
+              <span>Khusus 1 Perumahan Saja</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTargetScope('all')}
+              className={`min-h-[44px] flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg border text-left transition-colors cursor-pointer ${
+                targetScope === 'all'
+                  ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200'
+                  : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Globe2 className="w-4 h-4 shrink-0" />
+              <span>Semua Perumahan (Global)</span>
+            </button>
           </div>
 
-          {mode === 'insiden' ? (
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Waktu Insiden Terdeteksi
-              </label>
-              <input
-                type="text"
-                value={waktuTerdeteksi}
-                onChange={(e) => setWaktuTerdeteksi(e.target.value)}
-                placeholder="Contoh: 1 Desember 2026 pukul 14:15 WIB"
-                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-              />
-            </div>
-          ) : (
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Tanggal Berlaku Efektif
-              </label>
-              <input
-                type="text"
-                value={tanggalBerlaku}
-                onChange={(e) => setTanggalBerlaku(e.target.value)}
-                placeholder="Contoh: 15 Desember 2026"
-                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-              />
-            </div>
-          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            {targetScope !== 'all' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  {targetScope === 'user' ? 'Filter Perumahan Akun Terdampak' : 'Pilih Perumahan Terdampak'}
+                </label>
+                <select
+                  value={targetPerumahanId}
+                  onChange={(e) => {
+                    setTargetPerumahanId(e.target.value);
+                    if (targetScope === 'user') {
+                      setTargetUid('');
+                      setEscalatedTargetLabel('');
+                    }
+                  }}
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                >
+                  {perumahanList.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama_perumahan} ({p.rt_rw} · {p.id})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {targetScope === 'user' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Pilih Warga / Pengurus Terdampak (Hanya Akun Ini yang Melihat Banner)
+                </label>
+                <select
+                  value={targetUid}
+                  onChange={(e) => {
+                    setTargetUid(e.target.value);
+                    setEscalatedTargetLabel('');
+                  }}
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                >
+                  <option value="">-- Pilih Akun Warga / Pengurus --</option>
+                  {targetUid && !availableUsersInPerumahan.some((u) => u.uid === targetUid) && (
+                    <option value={targetUid}>
+                      {escalatedTargetLabel || targetUid} (UID: {targetUid})
+                    </option>
+                  )}
+                  {availableUsersInPerumahan.map((u) => (
+                    <option key={u.uid} value={u.uid}>
+                      {u.nama} {u.no_rumah ? `(Rumah ${u.no_rumah})` : ''} · {u.role}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {mode === 'insiden' ? (
+              <div className={targetScope === 'all' ? 'md:col-span-2' : ''}>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Waktu Insiden Terdeteksi
+                </label>
+                <input
+                  type="text"
+                  value={waktuTerdeteksi}
+                  onChange={(e) => setWaktuTerdeteksi(e.target.value)}
+                  placeholder="Contoh: 1 Desember 2026 pukul 14:15 WIB"
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+            ) : (
+              <div className={targetScope === 'all' ? 'md:col-span-2' : ''}>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Tanggal Berlaku Efektif
+                </label>
+                <input
+                  type="text"
+                  value={tanggalBerlaku}
+                  onChange={(e) => setTanggalBerlaku(e.target.value)}
+                  placeholder="Contoh: 15 Desember 2026"
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                />
+              </div>
+            )}
+          </div>
+
+          <p
+            className={`text-xs rounded-lg px-3 py-2 border ${
+              targetScope === 'all'
+                ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+            }`}
+          >
+            {targetScope === 'user' && (
+              <>
+                <strong>Privasi Terjaga:</strong> Banner hanya akan muncul di aplikasi akun <strong>{targetUserDisplayLabel}</strong>. Warga lain dalam perumahan yang sama maupun perumahan lain tidak akan melihat atau bisa membaca banner ini.
+              </>
+            )}
+            {targetScope === 'perumahan' && (
+              <>
+                <strong>Terisolasi Per Perumahan:</strong> Banner hanya akan muncul di akun warga &amp; pengurus <strong>{selectedPerumahan?.nama_perumahan || 'perumahan terkait'}</strong> saja. Perumahan lain tidak akan menerima notifikasi ini.
+              </>
+            )}
+            {targetScope === 'all' && (
+              <>
+                <strong>Perhatian Broadcast Global:</strong> Banner ini akan tampil di seluruh perumahan di platform Homyx. Gunakan hanya jika insiden atau pembaruan kebijakan berdampak lintas seluruh platform.
+              </>
+            )}
+          </p>
         </div>
 
         {mode === 'insiden' ? (
@@ -645,7 +874,15 @@ export function TabSuperAdminPrivasiPdp({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5 min-w-0">
               <BellRing className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-              <span className="break-words">Teks Notifikasi Dalam Aplikasi ({targetPerumahanId === 'ALL' ? 'Banner Atas Semua Akun' : 'Pin Pengumuman Perumahan Terkait'})</span>
+              <span className="break-words">
+                Teks Banner Aplikasi (
+                {targetScope === 'user'
+                  ? `Khusus Akun: ${targetUserDisplayLabel}`
+                  : targetScope === 'perumahan'
+                  ? `Khusus Perumahan: ${selectedPerumahan?.nama_perumahan || '-'}`
+                  : 'Global Semua Perumahan'}
+                )
+              </span>
             </h3>
             <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
               {broadcastIsi.length}/2000 karakter
@@ -790,29 +1027,89 @@ export function TabSuperAdminPrivasiPdp({
         </div>
       </form>
 
-      {/* Active In-App Policy/Incident Banners */}
+      {/* Active In-App Policy/Incident Banners (Targeted & Global) */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            Daftar Banner Peringatan &amp; Pembaruan Aplikasi ({policyAnnouncements.length})
+            Daftar Banner Peringatan &amp; Pembaruan Aplikasi ({totalBannerCount})
           </h3>
           <span className="text-xs text-slate-500 dark:text-slate-400">
             Nonaktifkan setelah masa pemberitahuan selesai
           </span>
         </div>
-        {policyAnnouncements.length === 0 ? (
+        {totalBannerCount === 0 ? (
           <p className="p-5 text-xs text-slate-500 dark:text-slate-400">
             Belum ada banner peringatan sistem atau pembaruan kebijakan yang diterbitkan.
           </p>
         ) : (
           <div className="divide-y divide-slate-200 dark:divide-slate-800">
+            {targetedBanners.map((item) => (
+              <div
+                key={`tb-${item.id}`}
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm bg-emerald-50/20 dark:bg-emerald-950/10"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200">
+                      {item.scope === 'user'
+                        ? `Khusus Akun: ${item.target_label || item.target_uid}`
+                        : `Khusus Perumahan: ${item.target_label || item.perumahan_id}`}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${
+                        item.tipe === 'peringatan'
+                          ? 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300'
+                          : 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300'
+                      }`}
+                    >
+                      {item.tipe === 'peringatan' ? 'Peringatan / Insiden' : 'Pembaruan Fitur / Privasi'}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${
+                        item.aktif
+                          ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      {item.aktif ? 'Aktif (Terscope)' : 'Nonaktif'}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {formatDateTimeId(item.created_at)}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-slate-900 dark:text-slate-100 break-words">{item.judul}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 break-words">{item.isi}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleTargetedBanner(item)}
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    {item.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteTargetedBanner(item)}
+                    title="Hapus banner"
+                    aria-label="Hapus banner"
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
             {policyAnnouncements.map((item) => (
               <div
-                key={item.id}
+                key={`pa-${item.id}`}
                 className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200">
+                      Global Semua Perumahan
+                    </span>
                     <span
                       className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${
                         item.tipe === 'peringatan'

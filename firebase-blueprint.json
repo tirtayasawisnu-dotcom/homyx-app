@@ -36,6 +36,24 @@
       },
       "required": ["judul", "isi", "tipe", "aktif", "dibuat_oleh", "created_at"]
     },
+    "TargetedBanner": {
+      "title": "TargetedBanner",
+      "description": "Strictly scoped in-app alert or policy banner visible only to one specific housing complex or one specific affected user UID.",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "isi": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "tipe": { "type": "string", "enum": ["peringatan", "pembaruan_fitur"], "maxLength": 32 },
+        "scope": { "type": "string", "enum": ["perumahan", "user"], "maxLength": 16 },
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "target_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "target_label": { "type": "string", "maxLength": 200 },
+        "aktif": { "type": "boolean" },
+        "dibuat_oleh": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["judul", "isi", "tipe", "scope", "perumahan_id", "aktif", "dibuat_oleh", "created_at"]
+    },
     "PembayaranLangganan": {
       "title": "PembayaranLangganan",
       "description": "SaaS subscription payment submission from housing managers.",
@@ -400,7 +418,7 @@
         "actor_nama": { "type": "string", "minLength": 1, "maxLength": 120 },
         "actor_email": { "type": "string", "maxLength": 254 },
         "actor_role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "pengurus", "security", "satpam", "warga"], "maxLength": 32 },
-        "kategori": { "type": "string", "enum": ["Tagihan & Iuran", "Keuangan Kas", "Data Warga", "Pengaturan & Backup", "Surat & Pengumuman", "Lainnya"], "maxLength": 48 },
+        "kategori": { "type": "string", "enum": ["Tagihan & Iuran", "Keuangan Kas", "Data Warga", "Pengaturan & Backup", "Surat & Pengumuman", "Kelola Konten (CMS)", "Lainnya"], "maxLength": 48 },
         "jenis_aktivitas": { "type": "string", "minLength": 1, "maxLength": 120 },
         "detail": { "type": "string", "minLength": 1, "maxLength": 1000 },
         "target_info": { "type": "string", "maxLength": 200 },
@@ -451,6 +469,47 @@
         "updated_at": { "type": "string", "format": "date-time" }
       },
       "required": ["pemohon_uid", "pemohon_nama", "perumahan_id", "role", "jenis_permintaan", "tipe_proses", "status", "created_at", "updated_at"]
+    },
+    "SecurityLoginEvent": {
+      "title": "SecurityLoginEvent",
+      "description": "Authenticated sign-in session telemetry used by Super Admin Security Alert Center to detect new devices, unregistered login attempts, and post-failure sign-in bursts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "identifier_label": { "type": "string", "maxLength": 254 },
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "pengurus", "security", "satpam", "warga", "unregistered"], "maxLength": 32 },
+        "method": { "type": "string", "enum": ["google", "email_password", "phone_pin", "session_sync"], "maxLength": 32 },
+        "outcome": { "type": "string", "enum": ["success", "unregistered", "recovered"], "maxLength": 32 },
+        "device_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "user_agent_summary": { "type": "string", "maxLength": 200 },
+        "failed_attempts_before": { "type": "number" },
+        "is_new_device": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "identifier_label", "perumahan_id", "role", "method", "outcome", "device_id", "user_agent_summary", "failed_attempts_before", "is_new_device", "created_at"]
+    },
+    "SecurityAlert": {
+      "title": "SecurityAlert",
+      "description": "Super Admin security alert and review status record for suspicious manager/admin actions and anomalous authentication events.",
+      "type": "object",
+      "properties": {
+        "ref_key": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "source": { "type": "string", "enum": ["activity_audit", "login_guard", "deletion_monitor", "manual"], "maxLength": 32 },
+        "category": { "type": "string", "enum": ["Aktivitas Sensitif Pengurus", "Aksi Super Admin", "Lonjakan Aktivitas", "Login Tidak Wajar", "Percobaan Gagal Berulang", "Akses Akun Tak Terdaftar", "Permohonan Hapus Akun / PDP"], "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["kritis", "tinggi", "sedang", "rendah"], "maxLength": 16 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actor_uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actor_label": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "status": { "type": "string", "enum": ["baru", "ditinjau", "selesai", "diabaikan"], "maxLength": 24 },
+        "catatan_admin": { "type": "string", "maxLength": 1000 },
+        "reviewed_by": { "type": "string", "maxLength": 160 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ref_key", "source", "category", "severity", "title", "description", "perumahan_id", "actor_uid", "actor_label", "status", "created_at", "updated_at"]
     }
   },
   "firestore": {
@@ -545,6 +604,18 @@
     "/permohonan_hapus_akun/{reqId}": {
       "schema": { "$ref": "#/entities/PermohonanHapusAkun" },
       "description": "Account and personal data deletion requests submitted in-app or logged during self-service deletion."
+    },
+    "/security_login_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityLoginEvent" },
+      "description": "Authenticated login telemetry readable strictly by Super Admin."
+    },
+    "/security_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SecurityAlert" },
+      "description": "Super Admin security alert center records and review statuses."
+    },
+    "/targeted_banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/TargetedBanner" },
+      "description": "Strictly scoped banners delivered only to the affected perumahan or single user UID."
     }
   }
 }

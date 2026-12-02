@@ -22,6 +22,10 @@ import {
 import { auth, db, googleProvider } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import type { InvitedWarga, UserMapping, UserRole } from '../types/guyub';
+import {
+  markAuthMethodPending,
+  recordClientLoginFailure,
+} from './securityAlertService';
 
 export const SUPER_ADMIN_EMAIL = 'tirtayasawisnu@gmail.com';
 
@@ -79,8 +83,17 @@ export interface SyncProfileResult {
 }
 
 export async function loginWithGoogle(): Promise<User> {
-  const cred = await signInWithPopup(auth, googleProvider);
-  return cred.user;
+  markAuthMethodPending('google');
+  try {
+    const cred = await signInWithPopup(auth, googleProvider);
+    return cred.user;
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || 'popup_error';
+    if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+      recordClientLoginFailure('google', code);
+    }
+    throw err;
+  }
 }
 
 /**
@@ -102,12 +115,15 @@ export async function registerOrSignInWithEmailPassword(
     throw new Error('Password minimal 6 karakter.');
   }
 
+  markAuthMethodPending('email_password');
+
   if (mode === 'login') {
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       return cred.user;
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
+      recordClientLoginFailure('email_password', code || 'login_failed');
       if (
         code === 'auth/user-not-found' ||
         code === 'auth/invalid-credential' ||
@@ -130,11 +146,13 @@ export async function registerOrSignInWithEmailPassword(
         const cred = await signInWithEmailAndPassword(auth, email, password);
         return cred.user;
       } catch {
+        recordClientLoginFailure('email_password', code);
         throw new Error(
           'Email ini sudah terdaftar. Klik "Sudah punya akun? Masuk" dan masukkan password yang benar.'
         );
       }
     }
+    recordClientLoginFailure('email_password', code || 'register_failed');
     throw new Error(err instanceof Error ? err.message : 'Gagal mendaftarkan Email & Password.');
   }
 }
@@ -158,6 +176,8 @@ export async function registerOrSignInWithPhonePin(
     throw new Error('Password / PIN minimal 6 karakter.');
   }
 
+  markAuthMethodPending('phone_pin');
+
   const syntheticPhoneEmail = phoneToRegistrationEmail(normalizedPhone);
   const legacyWargaEmail = phoneToSyntheticEmail(normalizedPhone);
 
@@ -169,7 +189,8 @@ export async function registerOrSignInWithPhonePin(
       try {
         const cred = await signInWithEmailAndPassword(auth, legacyWargaEmail, password);
         return { user: cred.user, normalizedPhone };
-      } catch {
+      } catch (innerErr: unknown) {
+        recordClientLoginFailure('phone_pin', (innerErr as { code?: string })?.code || 'wrong_pin');
         throw new Error('Nomor HP atau Password/PIN tidak sesuai.');
       }
     }
@@ -185,11 +206,13 @@ export async function registerOrSignInWithPhonePin(
         const cred = await signInWithEmailAndPassword(auth, syntheticPhoneEmail, password);
         return { user: cred.user, normalizedPhone };
       } catch {
+        recordClientLoginFailure('phone_pin', code);
         throw new Error(
           'Nomor HP ini sudah terdaftar. Pastikan Password/PIN yang Anda masukkan sesuai.'
         );
       }
     }
+    recordClientLoginFailure('phone_pin', code || 'register_failed');
     throw new Error(err instanceof Error ? err.message : 'Gagal mendaftarkan Nomor HP & PIN.');
   }
 }
@@ -225,6 +248,8 @@ export async function loginWithPhoneAndPin(rawIdentifier: string, pin: string): 
     inviteId = toInviteDocId(normalizedPhone);
   }
 
+  markAuthMethodPending(isEmailInput ? 'email_password' : 'phone_pin');
+
   try {
     const cred = await signInWithEmailAndPassword(auth, authEmail, cleanedPin);
     return cred.user;
@@ -248,6 +273,7 @@ export async function loginWithPhoneAndPin(rawIdentifier: string, pin: string): 
       code !== 'auth/invalid-credential' &&
       code !== 'auth/wrong-password'
     ) {
+      recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', code);
       if (code === 'auth/invalid-email') {
         throw new Error('Format Nomor HP atau Email tidak valid.');
       }
@@ -264,6 +290,7 @@ export async function loginWithPhoneAndPin(rawIdentifier: string, pin: string): 
       newCredUser = cred.user;
     } catch (createErr: unknown) {
       const createCode = (createErr as { code?: string })?.code || '';
+      recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', createCode);
       if (createCode === 'auth/email-already-in-use') {
         throw new Error(
           isEmailInput
@@ -297,6 +324,7 @@ export async function loginWithPhoneAndPin(rawIdentifier: string, pin: string): 
       }
 
       if (!inviteData) {
+        recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', 'not_invited');
         await deleteUser(newCredUser);
         throw new Error(
           isEmailInput
@@ -307,6 +335,7 @@ export async function loginWithPhoneAndPin(rawIdentifier: string, pin: string): 
 
       const expectedPin = (inviteData.pin_awal || '123456').trim();
       if (expectedPin !== cleanedPin) {
+        recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', 'wrong_initial_pin');
         await deleteUser(newCredUser);
         throw new Error('PIN awal tidak sesuai. Silakan cek kembali atau hubungi pengurus RT/RW.');
       }

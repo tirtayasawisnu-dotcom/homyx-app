@@ -90,6 +90,7 @@ import type {
   PlatformAnnouncement,
   SinyalDarurat,
   TagihanIuran,
+  TargetedBanner,
   TransaksiKas,
   WargaDirectoryUser,
   WargaPrivatePii,
@@ -183,6 +184,8 @@ function TenantPortal() {
     });
   }, [currentPath, user, mapping, unregisteredUser, billingConfig]);
   const [platformAnnouncements, setPlatformAnnouncements] = useState<PlatformAnnouncement[]>([]);
+  const [perumahanTargetedBanners, setPerumahanTargetedBanners] = useState<TargetedBanner[]>([]);
+  const [userTargetedBanners, setUserTargetedBanners] = useState<TargetedBanner[]>([]);
   const [pengumumanList, setPengumumanList] = useState<Pengumuman[]>([]);
   const [laporanList, setLaporanList] = useState<LaporanWarga[]>([]);
   const [onceOffBills, setOnceOffBills] = useState<IuranSekaliBayar[]>([]);
@@ -218,7 +221,7 @@ function TenantPortal() {
     const isPengurus = isPimpinan || role === 'bendahara';
     const isWarga = role === 'warga';
 
-    // 1. Platform announcements (active only)
+    // 1. Platform announcements (global active only)
     unsubs.push(
       onSnapshot(
         query(collection(db, 'platform_announcements'), where('aktif', '==', true), limit(20)),
@@ -228,6 +231,44 @@ function TenantPortal() {
           );
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'platform_announcements')
+      )
+    );
+
+    // 1b. Scoped banners strictly for THIS perumahan only
+    unsubs.push(
+      onSnapshot(
+        query(
+          collection(db, 'targeted_banners'),
+          where('aktif', '==', true),
+          where('scope', '==', 'perumahan'),
+          where('perumahan_id', '==', perumahanId),
+          limit(10)
+        ),
+        (snap) => {
+          setPerumahanTargetedBanners(
+            snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<TargetedBanner, 'id'>) }))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'targeted_banners')
+      )
+    );
+
+    // 1c. Scoped banners strictly for THIS user UID only
+    unsubs.push(
+      onSnapshot(
+        query(
+          collection(db, 'targeted_banners'),
+          where('aktif', '==', true),
+          where('scope', '==', 'user'),
+          where('target_uid', '==', user.uid),
+          limit(10)
+        ),
+        (snap) => {
+          setUserTargetedBanners(
+            snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<TargetedBanner, 'id'>) }))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'targeted_banners')
       )
     );
 
@@ -861,9 +902,11 @@ function TenantPortal() {
         <Banners
           perumahan={perumahan}
           role={mapping.role}
+          currentUserUid={user.uid}
           currentWarga={currentWarga}
           importantPengumuman={importantPengumuman}
           platformAnnouncements={platformAnnouncements}
+          targetedBanners={[...userTargetedBanners, ...perumahanTargetedBanners]}
           onGoToLangganan={() => setActiveTab('langganan')}
           hideBilling={isPlayStoreCompanion}
         />

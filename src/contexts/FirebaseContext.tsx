@@ -18,6 +18,7 @@ import {
   syncWargaProfile,
 } from '../services/authService';
 import { DEFAULT_BILLING_CONFIG } from '../services/billingService';
+import { recordAuthenticatedLoginEvent } from '../services/securityAlertService';
 import type {
   Perumahan,
   PlatformBillingConfig,
@@ -76,12 +77,24 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         if (res.autoRecovered) {
           setAutoRecoveredBanner(true);
         }
+        void recordAuthenticatedLoginEvent({
+          user: firebaseUser,
+          perumahanId: res.mapping.perumahan_id,
+          role: res.mapping.role,
+          outcome: res.autoRecovered ? 'recovered' : 'success',
+        });
       } else {
         setMapping(null);
         setPerumahan(null);
         setCurrentWarga(null);
         setCurrentPii(null);
         setUnregisteredUser(true);
+        void recordAuthenticatedLoginEvent({
+          user: firebaseUser,
+          perumahanId: 'unregistered',
+          role: 'unregistered',
+          outcome: 'unregistered',
+        });
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Gagal menyinkronkan profil.');

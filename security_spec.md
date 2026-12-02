@@ -24,3 +24,5 @@
 10. **Shadow Field Injection on Payment**: Warga submitting `pembayaran_iuran` with ghost field `status: "lunas"` or `verified_by: "auto"`.
 11. **Void Without Reason**: Pengurus attempting to set `transaksi_kas.status = "dibatalkan"` with empty `alasan_batal`.
 12. **Terminal State Bypass on Subscription**: Pengurus attempting to modify `pembayaran_langganan` after `status == "lunas"`.
+13. **Security Alert & Login Telemetry Snooping**: Non-Super Admin (`warga` or `ketua_rt`) attempting to read `security_login_events` or `security_alerts`, or writing a pre-resolved `security_alerts` record (`status: "selesai"`).
+14. **Cross-Tenant / Cross-User Targeted Banner Snooping**: User from `perumahan_b` or a different resident in `perumahan_a` attempting to read or list a `targeted_banners` notice scoped exclusively to `perumahan_a` or a specific affected `target_uid`.

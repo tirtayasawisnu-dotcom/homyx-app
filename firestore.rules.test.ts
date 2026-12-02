@@ -104,6 +104,36 @@ function canReadGlobalAuditLog(auth: SimAuth | null): 'ALLOW' | 'PERMISSION_DENI
   return isSuperAdmin(auth) ? 'ALLOW' : 'PERMISSION_DENIED';
 }
 
+function canReadSecurityTelemetry(auth: SimAuth | null): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  return isSuperAdmin(auth) ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
+function canCreateSecurityAlert(
+  auth: SimAuth | null,
+  payload: { source: string; actor_uid: string; status: string }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (payload.source === 'login_guard' && payload.actor_uid === auth.uid && payload.status === 'baru') {
+    return 'ALLOW';
+  }
+  return 'PERMISSION_DENIED';
+}
+
+function canReadTargetedBanner(
+  auth: SimAuth | null,
+  banner: { aktif: boolean; scope: 'perumahan' | 'user'; perumahan_id: string; target_uid?: string }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (!banner.aktif) return 'PERMISSION_DENIED';
+  if (banner.scope === 'user') {
+    return banner.target_uid === auth.uid ? 'ALLOW' : 'PERMISSION_DENIED';
+  }
+  return auth.perumahanId === banner.perumahan_id ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
 export function runDirtyDozenAudit(): { passed: number; total: number } {
   const wargaA: SimAuth = { uid: 'w1', email: 'w1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'warga' };
   const satpam: SimAuth = { uid: 's1', email: 's1@warga.app', emailVerified: false, perumahanId: 'p1', role: 'security' };
@@ -128,6 +158,12 @@ export function runDirtyDozenAudit(): { passed: number; total: number } {
     ['13a. Pengurus reading global audit log collection', canReadGlobalAuditLog(ketuaA), 'PERMISSION_DENIED'],
     ['13b. Pengurus reading cross-tenant audit log', canReadTenantAuditLog(ketuaA, 'p2', 'ketua_rt'), 'PERMISSION_DENIED'],
     ['13c. Pengurus viewing super_admin entry in tenant log', canReadTenantAuditLog(ketuaA, 'p1', 'super_admin'), 'PERMISSION_DENIED'],
+    ['14a. Pengurus reading security_login_events', canReadSecurityTelemetry(ketuaA), 'PERMISSION_DENIED'],
+    ['14b. Warga reading security_alerts', canReadSecurityTelemetry(wargaA), 'PERMISSION_DENIED'],
+    ['14c. Non-admin creating pre-resolved security_alerts', canCreateSecurityAlert(wargaA, { source: 'login_guard', actor_uid: 'w1', status: 'selesai' }), 'PERMISSION_DENIED'],
+    ['15a. Cross-tenant reading perumahan-scoped targeted_banners', canReadTargetedBanner(wargaA, { aktif: true, scope: 'perumahan', perumahan_id: 'p2' }), 'PERMISSION_DENIED'],
+    ['15b. Other resident reading user-scoped targeted_banners', canReadTargetedBanner(wargaA, { aktif: true, scope: 'user', perumahan_id: 'p1', target_uid: 'w2' }), 'PERMISSION_DENIED'],
+    ['15c. Target resident reading own user-scoped targeted_banners', canReadTargetedBanner(wargaA, { aktif: true, scope: 'user', perumahan_id: 'p1', target_uid: 'w1' }), 'ALLOW'],
   ];
 
   for (const [label, actual, expected] of checks) {
