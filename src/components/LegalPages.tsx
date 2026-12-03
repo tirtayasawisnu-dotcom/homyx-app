@@ -252,7 +252,8 @@ export function LegalPages({
                 Kebijakan ini menjelaskan bagaimana Homyx mengumpulkan, menyimpan, mengisolasi, dan melindungi data pribadi warga maupun pengurus lingkungan sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
-                Terakhir diperbarui: Desember 2026 · Pengembang: Homyx · Kontak Resmi Privasi:{' '}
+                Terakhir diperbarui: Desember 2026 · Pengembang: Homyx · Terdaftar PSE Lingkup Privat Komdigi No.{' '}
+                <span className="font-mono text-slate-700 dark:text-slate-300">120800032157600010001</span> · Kontak Resmi Privasi:{' '}
                 <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span> · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx
               </p>
             </header>
@@ -266,6 +267,10 @@ export function LegalPages({
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
                   <strong>Homyx</strong> adalah platform sistem digital berbasis multi-tenant yang menyediakan layanan manajemen administrasi warga, pencatatan keuangan &amp; iuran lingkungan, penerbitan surat pengantar digital, serta sistem keamanan lingkungan (direktori rumah, CCTV, dan sinyal darurat SOS) bagi pengurus RT/RW dan pengelola perumahan di Indonesia.
+                </p>
+                <p>
+                  Homyx diselenggarakan secara mandiri (swasta) dan telah terdaftar sebagai Penyelenggara Sistem Elektronik (PSE) Lingkup Privat pada Kementerian Komunikasi dan Digital Republik Indonesia (Komdigi) dengan Nomor Tanda Daftar{' '}
+                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-100">120800032157600010001</span>.
                 </p>
                 <p>
                   Dalam kerangka UU PDP No. 27 Tahun 2022, Pengurus Lingkungan (Ketua RT/RW atau pengelola perumahan terdaftar) bertindak sebagai <strong>Pengendali Data Pribadi</strong> di tingkat lingkungan masing-masing, sedangkan Homyx bertindak sebagai <strong>Prosesor Data Pribadi</strong> yang menyediakan infrastruktur penyimpanan dan pemrosesan aplikasi secara terisolasi.
@@ -908,6 +913,8 @@ export function LegalPages({
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="font-semibold text-slate-900 dark:text-slate-100">Homyx</span>
+            <span aria-hidden="true">·</span>
+            <span>PSE Privat Komdigi No. <span className="font-mono">120800032157600010001</span></span>
             <span aria-hidden="true">·</span>
             <span className="break-all">{adminEmail}</span>
             <span aria-hidden="true">·</span>

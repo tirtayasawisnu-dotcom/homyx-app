@@ -838,10 +838,14 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
       {/* Quiet Footer */}
       <footer className="mt-auto bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 sm:px-8 py-7 sm:py-8">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-slate-600 dark:text-slate-400">
-          <div className="flex items-center flex-wrap gap-x-2 min-w-0">
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 min-w-0">
             <HomyxLogo variant={isDark ? 'dark' : 'light'} size={22} wordmarkClassName="font-semibold text-slate-900 dark:text-slate-100" />
             <span aria-hidden="true">·</span>
             <span>Manajemen Warga & Perumahan Multi-Tenant</span>
+            <span aria-hidden="true">·</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              PSE Privat Komdigi No. <span className="font-mono">120800032157600010001</span>
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 min-w-0">
             <a
