@@ -3,7 +3,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "id.homyx.app",
+      "package_name": "id.homyx.mobile",
       "sha256_cert_fingerprints": [
         "33:5C:55:8E:9C:53:93:C5:D2:D1:67:C2:9B:DB:C4:9B:FC:A7:DE:EC:EE:B5:83:52:CD:E0:00:A6:59:68:11:1F"
       ]
