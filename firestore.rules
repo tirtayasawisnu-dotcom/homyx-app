@@ -1248,7 +1248,7 @@ service cloud.firestore {
             // Resident can edit their own complaint ONLY while status is still "baru"
             (isMemberOf(perumahanId) && existing().pelapor_uid == request.auth.uid && existing().status == 'baru' && incoming().status == 'baru' && incoming().diff(existing()).affectedKeys().hasOnly(['kategori', 'judul', 'deskripsi', 'foto_url', 'updated_at']))
           );
-        allow delete: if isSignedIn() && isValidId(laporanId) && (isPimpinan(perumahanId) || (isMemberOf(perumahanId) && existing().pelapor_uid == request.auth.uid && existing().status == 'baru'));
+        allow delete: if isSignedIn() && isValidId(laporanId) && (isSuperAdmin() || isPimpinan(perumahanId) || (isMemberOf(perumahanId) && existing().pelapor_uid == request.auth.uid && existing().status == 'baru'));
       }
 
       // 6h. Official Letter Requests (Hidden from security; warga only reads own requests)
@@ -1282,7 +1282,7 @@ service cloud.firestore {
           && existing().status == 'menunggu'
           && incoming().status in ['menunggu', 'disetujui', 'ditolak']
           && incoming().created_at == existing().created_at;
-        allow delete: if isSignedIn() && isValidId(suratId) && isMemberOf(perumahanId) && existing().pemohon_uid == request.auth.uid && existing().status == 'menunggu';
+        allow delete: if isSignedIn() && isValidId(suratId) && (isSuperAdmin() || (isMemberOf(perumahanId) && existing().pemohon_uid == request.auth.uid && existing().status == 'menunggu'));
       }
 
       // 6i. SOS Emergency Alerts
@@ -1305,7 +1305,7 @@ service cloud.firestore {
           && incoming().created_at == existing().created_at
           && incoming().updated_at == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ditangani_oleh', 'updated_at']);
-        allow delete: if false;
+        allow delete: if isSignedIn() && isValidId(alertId) && isSuperAdmin();
       }
 
       // 6j. Immutable Admin Audit Trail (Pengurus & Super Admin ONLY)

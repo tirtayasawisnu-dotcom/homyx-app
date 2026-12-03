@@ -13,6 +13,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  AlertTriangle,
   Check,
   Copy,
   Eye,
@@ -28,6 +29,7 @@ import {
   Smartphone,
   Trash2,
   Users,
+  UserX,
   X,
 } from 'lucide-react';
 import { BUILTIN_FAQS, normalizeWaPhone628 } from '../data/faqSeedData';
@@ -41,7 +43,10 @@ import {
   verifyPembayaranLangganan,
 } from '../services/billingService';
 import { registerPerumahanBySuperAdmin } from '../services/authService';
-import { updateAccountDeletionStatus } from '../services/accountDeletionService';
+import {
+  purgeResidentAccountBySuperAdmin,
+  updateAccountDeletionStatus,
+} from '../services/accountDeletionService';
 import {
   SANDBOX_PERUMAHAN_ID,
   SANDBOX_WARGA_INVITE_ID,
@@ -117,6 +122,11 @@ export function SuperAdminPanel() {
   const [bugList, setBugList] = useState<LaporanBug[]>([]);
   const [deletionRequests, setDeletionRequests] = useState<PermohonanHapusAkun[]>([]);
   const [deletionNotes, setDeletionNotes] = useState<Record<string, string>>({});
+  const [purgeReqTarget, setPurgeReqTarget] = useState<PermohonanHapusAkun | null>(null);
+  const [purgeConfirmText, setPurgeConfirmText] = useState('');
+  const [purgeDeleteLogToo, setPurgeDeleteLogToo] = useState(false);
+  const [isPurgingReq, setIsPurgingReq] = useState(false);
+  const [purgeReqError, setPurgeReqError] = useState<string | null>(null);
   const [adminLogs, setAdminLogs] = useState<LogAktivitasAdmin[]>([]);
   const [loginEvents, setLoginEvents] = useState<SecurityLoginEvent[]>([]);
   const [storedSecurityAlerts, setStoredSecurityAlerts] = useState<SecurityAlert[]>([]);
@@ -127,6 +137,58 @@ export function SuperAdminPanel() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [copiedAppAccess, setCopiedAppAccess] = useState(false);
+
+  const handleOpenPurgeRequestModal = (req: PermohonanHapusAkun) => {
+    setPurgeReqTarget(req);
+    setPurgeConfirmText('');
+    setPurgeDeleteLogToo(false);
+    setPurgeReqError(null);
+  };
+
+  const handleConfirmPurgeRequest = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!purgeReqTarget || isPurgingReq) return;
+    if (purgeConfirmText.trim().toUpperCase() !== 'HAPUS TOTAL') {
+      setPurgeReqError('Ketik kata konfirmasi "HAPUS TOTAL" dengan tepat untuk melanjutkan.');
+      return;
+    }
+    setIsPurgingReq(true);
+    setPurgeReqError(null);
+    setFeedback(null);
+    try {
+      const result = await purgeResidentAccountBySuperAdmin({
+        perumahanId: purgeReqTarget.perumahan_id,
+        namaPerumahan: purgeReqTarget.nama_perumahan,
+        targetUid: purgeReqTarget.pemohon_uid,
+        targetNama: purgeReqTarget.pemohon_nama,
+        targetNoRumah: purgeReqTarget.no_rumah,
+        targetEmail: purgeReqTarget.pemohon_email,
+        targetNoHp: purgeReqTarget.pemohon_no_hp,
+        targetRole: purgeReqTarget.role,
+        requestId: purgeReqTarget.id,
+        deleteRequestLog: purgeDeleteLogToo,
+        catatanAdmin: deletionNotes[purgeReqTarget.id] ?? purgeReqTarget.catatan_admin,
+        adminActor: {
+          uid: user?.uid || 'super_admin',
+          nama: user?.displayName || user?.email || 'Super Admin',
+          email: user?.email || undefined,
+          role: 'super_admin',
+        },
+      });
+      setFeedback(
+        `Akun dan seluruh data "${purgeReqTarget.pemohon_nama}" berhasil dihapus total dari perumahan & sistem (${result.deletedDocsCount} dokumen dibersihkan${
+          purgeDeleteLogToo ? ', termasuk tiket permohonan' : ', status permohonan ditandai Selesai'
+        }).`
+      );
+      setPurgeReqTarget(null);
+    } catch (err) {
+      setPurgeReqError(
+        err instanceof Error ? err.message : 'Gagal menghapus total akun & data warga.'
+      );
+    } finally {
+      setIsPurgingReq(false);
+    }
+  };
 
   // Billing Config form
   const [cfg, setCfg] = useState<PlatformBillingConfig>(billingConfig);
@@ -1608,6 +1670,25 @@ export function SuperAdminPanel() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {req.role !== 'super_admin' && req.pemohon_uid !== user?.uid && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPurgeRequestModal(req)}
+                            className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                              req.status === 'selesai'
+                                ? 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/60 border-red-200 dark:border-red-800'
+                                : 'text-white bg-red-600 hover:bg-red-700 border-red-700 shadow-2xs'
+                            }`}
+                            title="Hapus permanen akun dan seluruh data warga ini dari perumahan & sistem"
+                          >
+                            <UserX className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {req.status === 'selesai'
+                                ? 'Bersihkan Sisa Data'
+                                : 'Hapus Total Akun & Data'}
+                            </span>
+                          </button>
+                        )}
                         <select
                           value={req.status}
                           onChange={(e) => {
@@ -1641,8 +1722,8 @@ export function SuperAdminPanel() {
                           type="button"
                           onClick={() => void deleteDoc(doc(db, 'permohonan_hapus_akun', req.id))}
                           className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
-                          title="Hapus log permohonan"
-                          aria-label="Hapus log permohonan"
+                          title="Hapus log permohonan saja"
+                          aria-label="Hapus log permohonan saja"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1975,6 +2056,130 @@ export function SuperAdminPanel() {
                       <span>Buat Perumahan &amp; Akun Ketua RT</span>
                     </>
                   )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {purgeReqTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900 rounded-2xl shadow-2xl my-auto">
+            <div className="px-4 sm:px-5 py-3.5 bg-red-600 text-white flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h3 className="text-sm sm:text-base font-bold truncate">
+                  Konfirmasi Hapus Total Akun &amp; Data Warga
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={isPurgingReq}
+                onClick={() => setPurgeReqTarget(null)}
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-1 text-red-100 hover:text-white rounded-lg cursor-pointer shrink-0"
+                aria-label="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmPurgeRequest} className="p-4 sm:p-5 space-y-4">
+              {purgeReqError && (
+                <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-xl text-xs text-red-800 dark:text-red-200 break-words">
+                  {purgeReqError}
+                </div>
+              )}
+
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-700 dark:text-slate-300 space-y-1 break-words">
+                <p>
+                  Target Akun:{' '}
+                  <strong className="text-slate-900 dark:text-slate-100">
+                    {purgeReqTarget.pemohon_nama}
+                  </strong>{' '}
+                  ({purgeReqTarget.role})
+                  {purgeReqTarget.no_rumah ? ` · Blok ${purgeReqTarget.no_rumah}` : ''}
+                </p>
+                <p>
+                  Perumahan:{' '}
+                  <strong>{purgeReqTarget.nama_perumahan || purgeReqTarget.perumahan_id}</strong>
+                </p>
+                <p className="font-mono text-[11px] break-all">
+                  UID: {purgeReqTarget.pemohon_uid}
+                  {purgeReqTarget.pemohon_email ? ` · ${purgeReqTarget.pemohon_email}` : ''}
+                  {purgeReqTarget.pemohon_no_hp ? ` · ${purgeReqTarget.pemohon_no_hp}` : ''}
+                </p>
+              </div>
+
+              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/80 rounded-xl text-xs text-red-950 dark:text-red-200 space-y-1.5 leading-relaxed">
+                <p className="font-semibold">
+                  Tindakan ini TIDAK DAPAT DIBATALKAN dan akan menghapus permanen:
+                </p>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>
+                    Profil warga, data PII (NIK, No. KK, No. HP, Email), entri undangan, kontrol keamanan, dan pemetaan akses login dari perumahan &amp; sistem.
+                  </li>
+                  <li>
+                    Seluruh data kiriman akun ini: pengajuan surat, laporan/aduan, sinyal SOS, bukti pembayaran iuran, tagihan iuran milik akun/KK tunggal ini, laporan bug, dan riwayat event login.
+                  </li>
+                  <li>
+                    Akun otomatis kehilangan akses ke portal Homyx. (Untuk menghapus jejak email/HP di tingkat Firebase Authentication Console jika diperlukan, dapat dilakukan di Firebase Console &rarr; Authentication).
+                  </li>
+                </ul>
+              </div>
+
+              <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={purgeDeleteLogToo}
+                  disabled={isPurgingReq}
+                  onChange={(e) => setPurgeDeleteLogToo(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-red-600 rounded shrink-0"
+                />
+                <span>
+                  Hapus juga log tiket permohonan penghapusan ini setelah proses selesai (kosongkan jika ingin status permohonan tetap tercatat sebagai <strong>Selesai</strong>).
+                </span>
+              </label>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Ketik <span className="font-mono text-red-600 dark:text-red-400">HAPUS TOTAL</span> untuk konfirmasi *
+                </label>
+                <input
+                  type="text"
+                  required
+                  disabled={isPurgingReq}
+                  value={purgeConfirmText}
+                  onChange={(e) => setPurgeConfirmText(e.target.value)}
+                  placeholder="HAPUS TOTAL"
+                  className="w-full min-h-[44px] px-3 py-2 text-xs sm:text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                />
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={isPurgingReq}
+                  onClick={() => setPurgeReqTarget(null)}
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPurgingReq || purgeConfirmText.trim().toUpperCase() !== 'HAPUS TOTAL'}
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-xl cursor-pointer"
+                >
+                  {isPurgingReq ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-4 h-4" />
+                  )}
+                  <span>{isPurgingReq ? 'Menghapus Total...' : 'Ya, Hapus Total Akun & Data'}</span>
                 </button>
               </div>
             </form>

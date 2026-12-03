@@ -218,11 +218,26 @@ function canMutateAccountControl(auth: SimAuth | null): 'ALLOW' | 'PERMISSION_DE
   return isSuperAdmin(auth) ? 'ALLOW' : 'PERMISSION_DENIED';
 }
 
+function canPurgeResidentSubmissions(
+  auth: SimAuth | null,
+  perumahanId: string,
+  targetCollection: 'laporan' | 'pengajuan_surat' | 'sinyal_darurat'
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (targetCollection === 'sinyal_darurat') return 'PERMISSION_DENIED';
+  if (auth.perumahanId === perumahanId && (auth.role === 'ketua_rt' || auth.role === 'sekretaris') && targetCollection === 'laporan') {
+    return 'ALLOW';
+  }
+  return 'PERMISSION_DENIED';
+}
+
 export function runDirtyDozenAudit(): { passed: number; total: number } {
   const wargaA: SimAuth = { uid: 'w1', email: 'w1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'warga' };
   const satpam: SimAuth = { uid: 's1', email: 's1@warga.app', emailVerified: false, perumahanId: 'p1', role: 'security' };
   const bendahara: SimAuth = { uid: 'b1', email: 'b1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'bendahara' };
   const ketuaA: SimAuth = { uid: 'k1', email: 'k1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'ketua_rt' };
+  const superAdmin: SimAuth = { uid: 'sa1', email: 'tirtayasawisnu@gmail.com', emailVerified: true, perumahanId: 'global_admin', role: 'super_admin' };
   const spoofAdmin: SimAuth = { uid: 'x1', email: 'tirtayasawisnu@gmail.com', emailVerified: false, perumahanId: 'p1', role: 'warga' };
 
   const checks: Array<[string, 'ALLOW' | 'PERMISSION_DENIED', 'ALLOW' | 'PERMISSION_DENIED']> = [
@@ -260,6 +275,9 @@ export function runDirtyDozenAudit(): { passed: number; total: number } {
     ['17c. Freshly re-authenticated session after revocation accessing tenant resources', canBypassAccountControl({ ...wargaA, authTimeSec: 2100 }, { is_blocked: false, revoked_after_epoch_sec: 1800 }), 'ALLOW'],
     ['17d. Non-Super Admin modifying security_account_controls', canMutateAccountControl(ketuaA), 'PERMISSION_DENIED'],
     ['18a. Non-Super Admin reading usage_telemetry_snapshots', canReadSecurityTelemetry(ketuaA), 'PERMISSION_DENIED'],
+    ['19a. Non-Super Admin deleting SOS alert during purge', canPurgeResidentSubmissions(ketuaA, 'p1', 'sinyal_darurat'), 'PERMISSION_DENIED'],
+    ['19b. Pengurus deleting pengajuan_surat directly', canPurgeResidentSubmissions(ketuaA, 'p1', 'pengajuan_surat'), 'PERMISSION_DENIED'],
+    ['19c. Super Admin purging resident submissions', canPurgeResidentSubmissions(superAdmin, 'p1', 'sinyal_darurat'), 'ALLOW'],
   ];
 
   for (const [label, actual, expected] of checks) {

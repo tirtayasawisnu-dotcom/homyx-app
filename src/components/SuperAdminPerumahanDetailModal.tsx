@@ -26,14 +26,17 @@ import {
   ShieldBan,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Unlock,
   Users,
+  UserX,
   Wallet,
   X,
   XCircle,
 } from 'lucide-react';
 import { db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import { purgeResidentAccountBySuperAdmin } from '../services/accountDeletionService';
 import { recordAdminActivity, type AdminAuditActor } from '../services/auditService';
 import {
   buildTagihanDocId,
@@ -238,6 +241,12 @@ export function SuperAdminPerumahanDetailModal({
   const [controlReason, setControlReason] = useState('');
   const [isSavingControl, setIsSavingControl] = useState(false);
   const [controlError, setControlError] = useState<string | null>(null);
+
+  // Permanent total purge of a user & all data inside the housing complex / system
+  const [purgeUserTarget, setPurgeUserTarget] = useState<UnifiedPerumahanUser | null>(null);
+  const [purgeUserConfirmText, setPurgeUserConfirmText] = useState('');
+  const [isPurgingUser, setIsPurgingUser] = useState(false);
+  const [purgeUserError, setPurgeUserError] = useState<string | null>(null);
 
   const accountControlByUid = useMemo(() => {
     const map = new Map<string, SecurityAccountControl>();
@@ -578,6 +587,49 @@ export function SuperAdminPerumahanDetailModal({
       );
     } finally {
       setIsSavingControl(false);
+    }
+  };
+
+  const handleOpenPurgeUserModal = (target: UnifiedPerumahanUser) => {
+    setPurgeUserTarget(target);
+    setPurgeUserConfirmText('');
+    setPurgeUserError(null);
+  };
+
+  const handleConfirmPurgeUser = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!purgeUserTarget || isPurgingUser) return;
+    if (purgeUserConfirmText.trim().toUpperCase() !== 'HAPUS TOTAL') {
+      setPurgeUserError('Ketik kata konfirmasi "HAPUS TOTAL" dengan tepat untuk melanjutkan.');
+      return;
+    }
+    setIsPurgingUser(true);
+    setPurgeUserError(null);
+    setFeedback(null);
+    try {
+      const result = await purgeResidentAccountBySuperAdmin({
+        perumahanId: perumahan.id,
+        namaPerumahan: perumahan.nama_perumahan,
+        targetUid: purgeUserTarget.uid,
+        targetInviteId: purgeUserTarget.inviteId,
+        targetNama: purgeUserTarget.nama,
+        targetNoRumah: purgeUserTarget.no_rumah,
+        targetNoKk: purgeUserTarget.no_kk === '-' ? undefined : purgeUserTarget.no_kk,
+        targetEmail: purgeUserTarget.email === '-' ? undefined : purgeUserTarget.email,
+        targetNoHp: purgeUserTarget.no_hp === '-' ? undefined : purgeUserTarget.no_hp,
+        targetRole: purgeUserTarget.role,
+        adminActor: superAdminAuditActor,
+      });
+      setFeedback(
+        `Akun & seluruh data "${purgeUserTarget.nama}" berhasil dihapus total (${result.deletedDocsCount} dokumen dibersihkan).`
+      );
+      setPurgeUserTarget(null);
+    } catch (err) {
+      setPurgeUserError(
+        err instanceof Error ? err.message : 'Gagal menghapus total akun & data warga.'
+      );
+    } finally {
+      setIsPurgingUser(false);
     }
   };
 
@@ -977,6 +1029,16 @@ export function SuperAdminPerumahanDetailModal({
                           </button>
                         </>
                       )}
+                      {p.role !== 'super_admin' && p.uid !== adminUid && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenPurgeUserModal(p)}
+                          className="col-span-2 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border text-white bg-red-600 hover:bg-red-700 border-red-700 cursor-pointer"
+                        >
+                          <UserX className="w-3.5 h-3.5" />
+                          <span>Hapus Total Akun &amp; Data</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                   );
@@ -1109,6 +1171,17 @@ export function SuperAdminPerumahanDetailModal({
                                   )}
                                 </button>
                               </>
+                            )}
+                            {p.role !== 'super_admin' && p.uid !== adminUid && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPurgeUserModal(p)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border text-white bg-red-600 hover:bg-red-700 border-red-700 cursor-pointer"
+                                title="Hapus permanen akun & seluruh data pengguna ini"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Hapus Total</span>
+                              </button>
                             )}
                           </div>
                         </td>
@@ -1290,6 +1363,16 @@ export function SuperAdminPerumahanDetailModal({
                           </button>
                         </>
                       )}
+                      {w.role !== 'super_admin' && w.uid !== adminUid && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenPurgeUserModal(w)}
+                          className="col-span-2 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border text-white bg-red-600 hover:bg-red-700 border-red-700 cursor-pointer"
+                        >
+                          <UserX className="w-3.5 h-3.5" />
+                          <span>Hapus Total Akun &amp; Data</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                   );
@@ -1420,6 +1503,17 @@ export function SuperAdminPerumahanDetailModal({
                                   )}
                                 </button>
                               </>
+                            )}
+                            {w.role !== 'super_admin' && w.uid !== adminUid && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPurgeUserModal(w)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border text-white bg-red-600 hover:bg-red-700 border-red-700 cursor-pointer"
+                                title="Hapus permanen akun & seluruh data warga ini"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Hapus Total</span>
+                              </button>
                             )}
                           </div>
                         </td>
@@ -2038,6 +2132,100 @@ export function SuperAdminPerumahanDetailModal({
                     ? 'Konfirmasi Cabut Sesi'
                     : 'Konfirmasi Buka Blokir'}
                 </span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Sub-modal: Hapus Total Akun & Data Warga / Pengurus */}
+      {purgeUserTarget && (
+        <div className="fixed inset-0 z-60 bg-slate-900/60 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <form
+            onSubmit={handleConfirmPurgeUser}
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900 rounded-xl p-4 sm:p-6 space-y-4 shadow-xl my-auto"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-red-700 dark:text-red-400 flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>Hapus Total Akun &amp; Data</span>
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">
+                  Target: <strong className="text-slate-800 dark:text-slate-200">{purgeUserTarget.nama}</strong> ({ROLE_LABELS[purgeUserTarget.role]} · Blok {purgeUserTarget.no_rumah})
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isPurgingUser}
+                onClick={() => setPurgeUserTarget(null)}
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded-lg cursor-pointer shrink-0"
+                aria-label="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {purgeUserTarget.role === 'ketua_rt' &&
+              pengurusList.filter((u) => u.role === 'ketua_rt' && u.isActive && u.key !== purgeUserTarget.key)
+                .length === 0 && (
+                <div className="p-2.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-900 dark:text-amber-200">
+                  <strong>Perhatian:</strong> Akun ini adalah satu-satunya Ketua RT aktif di {perumahan.nama_perumahan}. Pastikan ada pengurus pengganti agar lingkungan tidak kehilangan admin RT.
+                </div>
+              )}
+
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-950 dark:text-red-200 space-y-1.5 leading-relaxed">
+              <p className="font-semibold">
+                Semua data akun ini akan dihapus permanen dari {perumahan.nama_perumahan} &amp; sistem:
+              </p>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>Profil direktori warga, data PII (NIK, No. KK, No. HP, Email), undangan, &amp; akses login.</li>
+                <li>Pengajuan surat, laporan/aduan, sinyal SOS, pembayaran iuran, tagihan personal/KK tunggal, laporan bug, &amp; event login.</li>
+                <li>Tindakan ini tidak dapat dikembalikan.</li>
+              </ul>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Ketik <span className="font-mono text-red-600 dark:text-red-400">HAPUS TOTAL</span> untuk konfirmasi *
+              </label>
+              <input
+                type="text"
+                required
+                disabled={isPurgingUser}
+                value={purgeUserConfirmText}
+                onChange={(e) => setPurgeUserConfirmText(e.target.value)}
+                placeholder="HAPUS TOTAL"
+                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-xs font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+              />
+            </div>
+
+            {purgeUserError && (
+              <div className="p-2.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-800 dark:text-red-300">
+                {purgeUserError}
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isPurgingUser}
+                onClick={() => setPurgeUserTarget(null)}
+                className="w-full sm:w-auto min-h-[44px] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isPurgingUser || purgeUserConfirmText.trim().toUpperCase() !== 'HAPUS TOTAL'}
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                {isPurgingUser ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5" />
+                )}
+                <span>{isPurgingUser ? 'Menghapus...' : 'Ya, Hapus Total'}</span>
               </button>
             </div>
           </form>
