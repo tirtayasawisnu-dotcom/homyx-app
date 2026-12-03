@@ -82,6 +82,20 @@ export interface SyncProfileResult {
   autoRecovered?: boolean;
 }
 
+let deferProfileSyncDepth = 0;
+
+export function isProfileSyncDeferred(): boolean {
+  return deferProfileSyncDepth > 0;
+}
+
+export function beginDeferredProfileSync(): void {
+  deferProfileSyncDepth += 1;
+}
+
+export function endDeferredProfileSync(): void {
+  deferProfileSyncDepth = Math.max(0, deferProfileSyncDepth - 1);
+}
+
 export async function loginWithGoogle(): Promise<User> {
   markAuthMethodPending('google');
   try {
@@ -250,116 +264,121 @@ export async function loginWithPhoneAndPin(rawIdentifier: string, pin: string): 
 
   markAuthMethodPending(isEmailInput ? 'email_password' : 'phone_pin');
 
+  beginDeferredProfileSync();
   try {
-    const cred = await signInWithEmailAndPassword(auth, authEmail, cleanedPin);
-    return cred.user;
-  } catch (err: unknown) {
-    // If phone input failed on @warga.app, also check @phone.guyubyuk.id (for Ketua RT registered via Phone tab)
-    if (!isEmailInput && normalizedPhone) {
-      try {
-        const altCred = await signInWithEmailAndPassword(
-          auth,
-          phoneToRegistrationEmail(normalizedPhone),
-          cleanedPin
-        );
-        return altCred.user;
-      } catch {
-        // continue to whitelist check below
-      }
-    }
-    const code = (err as { code?: string })?.code || '';
-    if (
-      code !== 'auth/user-not-found' &&
-      code !== 'auth/invalid-credential' &&
-      code !== 'auth/wrong-password'
-    ) {
-      recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', code);
-      if (code === 'auth/invalid-email') {
-        throw new Error('Format Nomor HP atau Email tidak valid.');
-      }
-      if (code === 'auth/too-many-requests') {
-        throw new Error('Terlalu banyak percobaan login. Silakan tunggu beberapa saat lalu coba lagi.');
-      }
-      throw err;
-    }
-
-    // Attempt first-time whitelist activation via createUserWithEmailAndPassword
-    let newCredUser: User | null = null;
     try {
-      const cred = await createUserWithEmailAndPassword(auth, authEmail, cleanedPin);
-      newCredUser = cred.user;
-    } catch (createErr: unknown) {
-      const createCode = (createErr as { code?: string })?.code || '';
-      recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', createCode);
-      if (createCode === 'auth/email-already-in-use') {
-        throw new Error(
-          isEmailInput
-            ? 'PIN salah untuk alamat email tersebut.'
-            : 'PIN salah untuk nomor HP tersebut.'
-        );
-      }
-      if (createCode === 'auth/invalid-email') {
-        throw new Error('Format Nomor HP atau Email tidak valid.');
-      }
-      throw createErr;
-    }
-
-    // Verify whitelist entry now that user has an auth token
-    try {
-      let inviteSnap = await getDoc(doc(db, 'invited_warga', inviteId));
-      let inviteData: InvitedWarga | null = inviteSnap.exists()
-        ? (inviteSnap.data() as InvitedWarga)
-        : null;
-
-      // Fallback search if admin registered both phone & email under a single pending invite doc
-      if (!inviteData) {
-        const fallbackQuery = isEmailInput
-          ? query(
-              collection(db, 'invited_warga'),
-              where('email', '==', authEmail),
-              where('status', '==', 'pending'),
-              limit(1)
-            )
-          : query(
-              collection(db, 'invited_warga'),
-              where('no_hp', '==', normalizedPhone),
-              where('status', '==', 'pending'),
-              limit(1)
-            );
-        const fallbackSnap = await getDocs(fallbackQuery);
-        if (!fallbackSnap.empty) {
-          inviteSnap = fallbackSnap.docs[0];
-          inviteData = inviteSnap.data() as InvitedWarga;
-        }
-      }
-
-      if (!inviteData) {
-        recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', 'not_invited');
-        await deleteUser(newCredUser);
-        throw new Error(
-          isEmailInput
-            ? 'Email belum didaftarkan oleh pengurus RT/RW. Hubungi pengurus untuk didaftarkan.'
-            : 'Nomor HP belum didaftarkan oleh pengurus RT/RW. Hubungi pengurus untuk didaftarkan.'
-        );
-      }
-
-      const expectedPin = (inviteData.pin_awal || '123456').trim();
-      if (expectedPin !== cleanedPin) {
-        recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', 'wrong_initial_pin');
-        await deleteUser(newCredUser);
-        throw new Error('PIN awal tidak sesuai. Silakan cek kembali atau hubungi pengurus RT/RW.');
-      }
-      return newCredUser;
-    } catch (verifyErr) {
-      if (auth.currentUser) {
+      const cred = await signInWithEmailAndPassword(auth, authEmail, cleanedPin);
+      return cred.user;
+    } catch (err: unknown) {
+      // If phone input failed on @warga.app, also check @phone.guyubyuk.id (for Ketua RT registered via Phone tab)
+      if (!isEmailInput && normalizedPhone) {
         try {
-          await signOut(auth);
+          const altCred = await signInWithEmailAndPassword(
+            auth,
+            phoneToRegistrationEmail(normalizedPhone),
+            cleanedPin
+          );
+          return altCred.user;
         } catch {
-          // ignore
+          // continue to whitelist check below
         }
       }
-      throw verifyErr;
+      const code = (err as { code?: string })?.code || '';
+      if (
+        code !== 'auth/user-not-found' &&
+        code !== 'auth/invalid-credential' &&
+        code !== 'auth/wrong-password'
+      ) {
+        recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', code);
+        if (code === 'auth/invalid-email') {
+          throw new Error('Format Nomor HP atau Email tidak valid.');
+        }
+        if (code === 'auth/too-many-requests') {
+          throw new Error('Terlalu banyak percobaan login. Silakan tunggu beberapa saat lalu coba lagi.');
+        }
+        throw err;
+      }
+
+      // Attempt first-time whitelist activation via createUserWithEmailAndPassword
+      let newCredUser: User | null = null;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, authEmail, cleanedPin);
+        newCredUser = cred.user;
+      } catch (createErr: unknown) {
+        const createCode = (createErr as { code?: string })?.code || '';
+        recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', createCode);
+        if (createCode === 'auth/email-already-in-use') {
+          throw new Error(
+            isEmailInput
+              ? 'PIN salah atau email ini sudah pernah diaktivasi dengan PIN berbeda.'
+              : 'PIN salah atau nomor HP ini sudah pernah diaktivasi dengan PIN berbeda.'
+          );
+        }
+        if (createCode === 'auth/invalid-email') {
+          throw new Error('Format Nomor HP atau Email tidak valid.');
+        }
+        throw createErr;
+      }
+
+      // Verify whitelist entry now that user has an auth token
+      try {
+        let inviteSnap = await getDoc(doc(db, 'invited_warga', inviteId));
+        let inviteData: InvitedWarga | null = inviteSnap.exists()
+          ? (inviteSnap.data() as InvitedWarga)
+          : null;
+
+        // Fallback search if admin registered both phone & email under a single pending invite doc
+        if (!inviteData) {
+          const fallbackQuery = isEmailInput
+            ? query(
+                collection(db, 'invited_warga'),
+                where('email', '==', authEmail),
+                where('status', '==', 'pending'),
+                limit(1)
+              )
+            : query(
+                collection(db, 'invited_warga'),
+                where('no_hp', '==', normalizedPhone),
+                where('status', '==', 'pending'),
+                limit(1)
+              );
+          const fallbackSnap = await getDocs(fallbackQuery);
+          if (!fallbackSnap.empty) {
+            inviteSnap = fallbackSnap.docs[0];
+            inviteData = inviteSnap.data() as InvitedWarga;
+          }
+        }
+
+        if (!inviteData || inviteData.is_deleted === true) {
+          recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', 'not_invited');
+          await deleteUser(newCredUser);
+          throw new Error(
+            isEmailInput
+              ? 'Email belum didaftarkan oleh pengurus RT/RW. Hubungi pengurus untuk didaftarkan.'
+              : 'Nomor HP belum didaftarkan oleh pengurus RT/RW. Hubungi pengurus untuk didaftarkan.'
+          );
+        }
+
+        const expectedPin = (inviteData.pin_awal || '123456').trim();
+        if (expectedPin !== cleanedPin) {
+          recordClientLoginFailure(isEmailInput ? 'email_password' : 'phone_pin', 'wrong_initial_pin');
+          await deleteUser(newCredUser);
+          throw new Error('PIN awal tidak sesuai. Silakan cek kembali atau hubungi pengurus RT/RW.');
+        }
+        return newCredUser;
+      } catch (verifyErr) {
+        if (auth.currentUser) {
+          try {
+            await signOut(auth);
+          } catch {
+            // ignore
+          }
+        }
+        throw verifyErr;
+      }
     }
+  } finally {
+    endDeferredProfileSync();
   }
 }
 
@@ -582,8 +601,9 @@ export async function syncWargaProfile(user: User): Promise<SyncProfileResult> {
       status: 'active',
       activated_uid: user.uid,
       is_deleted: false,
-      deleted_at: null,
-      deleted_by: null,
+      ...(invite.is_deleted === true || invite.deleted_at != null || invite.deleted_by != null
+        ? { deleted_at: null, deleted_by: null }
+        : {}),
       updated_at: serverTimestamp(),
     });
 
@@ -879,8 +899,10 @@ export async function registerPerumahanBySuperAdmin(
   const perumahanId = `${slug || 'perumahan'}_${Date.now().toString(36)}`;
   const activeDays = Math.max(1, Number(payload.durasi_hari) || 30);
   const expiry = new Date(Date.now() + activeDays * 24 * 60 * 60 * 1000);
-  const initialHouse = payload.no_rumah.trim() || 'Sekretariat';
-  const effectiveNoKk = (payload.no_kk || '').trim() || initialHouse;
+  const initialHouse = (payload.no_rumah.trim() || 'Sekretariat').slice(0, 40);
+  const effectiveNoKk = ((payload.no_kk || '').trim() || initialHouse).slice(0, 32);
+  const cleanKetuaNama = payload.nama_ketua.trim().slice(0, 120);
+  const cleanPinAwal = pinAwal.slice(0, 32);
   const inviteId = toInviteDocId(normalizedPhone || cleanEmail);
   const bulanMasuk = new Date().toISOString().slice(0, 7);
 
@@ -917,7 +939,7 @@ export async function registerPerumahanBySuperAdmin(
         .filter(Boolean)
         .join(', '),
       format_nomor_surat: '{NO}/SRT-RT/{BLN}/{THN}',
-      nama_penandatangan: payload.nama_ketua.trim(),
+      nama_penandatangan: cleanKetuaNama,
       jabatan_penandatangan: `Ketua ${payload.rt_rw.trim()}`,
       stempel_ttd_url: '',
       jenis_surat_tersedia: [
@@ -942,12 +964,12 @@ export async function registerPerumahanBySuperAdmin(
 
   batch.set(doc(db, 'invited_warga', inviteId), {
     perumahan_id: perumahanId,
-    nama: payload.nama_ketua.trim(),
+    nama: cleanKetuaNama,
     no_rumah: initialHouse,
     no_kk: effectiveNoKk,
     no_hp: normalizedPhone,
     email: cleanEmail,
-    pin_awal: pinAwal,
+    pin_awal: cleanPinAwal,
     role: 'ketua_rt',
     status: 'pending',
     status_hunian: 'aktif',

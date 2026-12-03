@@ -191,7 +191,8 @@ service cloud.firestore {
         && data.status is string && data.status in ['pending', 'active']
         && data.status_hunian is string && data.status_hunian in ['aktif', 'alumni']
         && data.is_deleted is bool
-        && (!('deleted_by' in data) || (data.deleted_by is string && data.deleted_by.size() <= 128))
+        && (!('deleted_at' in data) || data.deleted_at == null || data.deleted_at is timestamp)
+        && (!('deleted_by' in data) || data.deleted_by == null || (data.deleted_by is string && data.deleted_by.size() <= 128))
         && (!('activated_uid' in data) || (data.activated_uid is string && data.activated_uid.size() <= 128))
         && (!('bulan_masuk' in data) || (data.bulan_masuk is string && data.bulan_masuk.size() <= 16))
         && data.created_at is timestamp;
@@ -216,7 +217,8 @@ service cloud.firestore {
         && data.role is string && data.role in ['ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']
         && data.status_hunian is string && data.status_hunian in ['aktif', 'alumni']
         && data.is_deleted is bool
-        && (!('deleted_by' in data) || (data.deleted_by is string && data.deleted_by.size() <= 128))
+        && (!('deleted_at' in data) || data.deleted_at == null || data.deleted_at is timestamp)
+        && (!('deleted_by' in data) || data.deleted_by == null || (data.deleted_by is string && data.deleted_by.size() <= 128))
         && (!('bulan_masuk' in data) || (data.bulan_masuk is string && data.bulan_masuk.size() <= 16))
         && data.created_at is timestamp
         && data.updated_at is timestamp;

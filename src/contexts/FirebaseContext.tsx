@@ -17,6 +17,7 @@ import {
   setQuotaErrorListener,
 } from '../lib/firestoreErrors';
 import {
+  isProfileSyncDeferred,
   loginWithGoogle,
   loginWithPhoneAndPin,
   logoutAccount,
@@ -79,42 +80,72 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [accountRestrictionNotice, setAccountRestrictionNotice] = useState<string | null>(null);
   const perumahanIdRef = useRef<string | undefined>(undefined);
   perumahanIdRef.current = mapping?.perumahan_id;
+  const inFlightSyncRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
 
   const runProfileSync = useCallback(async (firebaseUser: User) => {
-    setIsSyncingProfile(true);
-    setAuthError(null);
-    try {
-      const res = await syncWargaProfile(firebaseUser);
-      if (res.status === 'ready' && res.mapping) {
-        setMapping(res.mapping);
-        setUnregisteredUser(false);
-        if (res.autoRecovered) {
-          setAutoRecoveredBanner(true);
-        }
-        void recordAuthenticatedLoginEvent({
-          user: firebaseUser,
-          perumahanId: res.mapping.perumahan_id,
-          role: res.mapping.role,
-          outcome: res.autoRecovered ? 'recovered' : 'success',
-        });
-      } else {
-        setMapping(null);
-        setPerumahan(null);
-        setCurrentWarga(null);
-        setCurrentPii(null);
-        setUnregisteredUser(true);
-        void recordAuthenticatedLoginEvent({
-          user: firebaseUser,
-          perumahanId: 'unregistered',
-          role: 'unregistered',
-          outcome: 'unregistered',
-        });
-      }
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Gagal menyinkronkan profil.');
-    } finally {
-      setIsSyncingProfile(false);
+    if (inFlightSyncRef.current?.uid === firebaseUser.uid) {
+      return inFlightSyncRef.current.promise;
     }
+
+    const syncTask = (async () => {
+      setIsSyncingProfile(true);
+      setAuthError(null);
+      try {
+        const res = await syncWargaProfile(firebaseUser);
+        if (res.status === 'ready' && res.mapping) {
+          setMapping(res.mapping);
+          setUnregisteredUser(false);
+          if (res.autoRecovered) {
+            setAutoRecoveredBanner(true);
+          }
+          void recordAuthenticatedLoginEvent({
+            user: firebaseUser,
+            perumahanId: res.mapping.perumahan_id,
+            role: res.mapping.role,
+            outcome: res.autoRecovered ? 'recovered' : 'success',
+          });
+        } else {
+          setMapping(null);
+          setPerumahan(null);
+          setCurrentWarga(null);
+          setCurrentPii(null);
+          setUnregisteredUser(true);
+          void recordAuthenticatedLoginEvent({
+            user: firebaseUser,
+            perumahanId: 'unregistered',
+            role: 'unregistered',
+            outcome: 'unregistered',
+          });
+        }
+      } catch (err) {
+        const rawMsg = err instanceof Error ? err.message : 'Gagal menyinkronkan profil.';
+        if (rawMsg.startsWith('{')) {
+          try {
+            const parsed = JSON.parse(rawMsg) as { error?: string };
+            const lower = (parsed.error || '').toLowerCase();
+            if (lower.includes('permission')) {
+              setAuthError(
+                'Gagal mengaktifkan profil akun di database (izin akses ditolak). Silakan coba keluar lalu masuk kembali.'
+              );
+            } else {
+              setAuthError(parsed.error || 'Gagal menyinkronkan profil akun.');
+            }
+          } catch {
+            setAuthError('Gagal menyinkronkan profil akun.');
+          }
+        } else {
+          setAuthError(rawMsg);
+        }
+      } finally {
+        if (inFlightSyncRef.current?.uid === firebaseUser.uid) {
+          inFlightSyncRef.current = null;
+        }
+        setIsSyncingProfile(false);
+      }
+    })();
+
+    inFlightSyncRef.current = { uid: firebaseUser.uid, promise: syncTask };
+    return syncTask;
   }, []);
 
   // Load public platform_config/billing + register quota exceeded monitor
@@ -168,6 +199,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         setCurrentPii(null);
         setUnregisteredUser(false);
         setIsSyncingProfile(false);
+        return;
+      }
+
+      if (isProfileSyncDeferred()) {
         return;
       }
 
@@ -308,13 +343,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     setAuthError(null);
     setAccountRestrictionNotice(null);
     try {
-      await loginWithPhoneAndPin(phone, pin);
+      const signedInUser = await loginWithPhoneAndPin(phone, pin);
+      await runProfileSync(signedInUser);
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Login No. HP & PIN gagal.';
       setAuthError(msg);
       throw new Error(msg);
     }
-  }, []);
+  }, [runProfileSync]);
 
   const signOutUser = useCallback(async () => {
     setAuthError(null);
