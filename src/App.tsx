@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import {
   Bug,
@@ -30,47 +30,48 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SosFloatingButton } from './components/SosFloatingButton';
 import { TabBeranda } from './components/TabBeranda';
+import { lazyWithRetry } from './utils/chunkRecovery';
 
-const FormLaporanBug = lazy(() =>
+const FormLaporanBug = lazyWithRetry(() =>
   import('./components/FormLaporanBug').then((m) => ({ default: m.FormLaporanBug }))
 );
-const LegalPages = lazy(() =>
+const LegalPages = lazyWithRetry(() =>
   import('./components/LegalPages').then((m) => ({ default: m.LegalPages }))
 );
-const SuperAdminPanel = lazy(() =>
+const SuperAdminPanel = lazyWithRetry(() =>
   import('./components/SuperAdminPanel').then((m) => ({ default: m.SuperAdminPanel }))
 );
-const TabCctv = lazy(() =>
+const TabCctv = lazyWithRetry(() =>
   import('./components/TabCctv').then((m) => ({ default: m.TabCctv }))
 );
-const TabFaq = lazy(() =>
+const TabFaq = lazyWithRetry(() =>
   import('./components/TabFaq').then((m) => ({ default: m.TabFaq }))
 );
-const TabHapusAkun = lazy(() =>
+const TabHapusAkun = lazyWithRetry(() =>
   import('./components/TabHapusAkun').then((m) => ({ default: m.TabHapusAkun }))
 );
-const TabIuran = lazy(() =>
+const TabIuran = lazyWithRetry(() =>
   import('./components/TabIuran').then((m) => ({ default: m.TabIuran }))
 );
-const TabKas = lazy(() =>
+const TabKas = lazyWithRetry(() =>
   import('./components/TabKas').then((m) => ({ default: m.TabKas }))
 );
-const TabKelolaCms = lazy(() =>
+const TabKelolaCms = lazyWithRetry(() =>
   import('./components/TabKelolaCms').then((m) => ({ default: m.TabKelolaCms }))
 );
-const TabLangganan = lazy(() =>
+const TabLangganan = lazyWithRetry(() =>
   import('./components/TabLangganan').then((m) => ({ default: m.TabLangganan }))
 );
-const TabLogAktivitas = lazy(() =>
+const TabLogAktivitas = lazyWithRetry(() =>
   import('./components/TabLogAktivitas').then((m) => ({ default: m.TabLogAktivitas }))
 );
-const TabPengaturan = lazy(() =>
+const TabPengaturan = lazyWithRetry(() =>
   import('./components/TabPengaturan').then((m) => ({ default: m.TabPengaturan }))
 );
-const TabSurat = lazy(() =>
+const TabSurat = lazyWithRetry(() =>
   import('./components/TabSurat').then((m) => ({ default: m.TabSurat }))
 );
-const TabWarga = lazy(() =>
+const TabWarga = lazyWithRetry(() =>
   import('./components/TabWarga').then((m) => ({ default: m.TabWarga }))
 );
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';

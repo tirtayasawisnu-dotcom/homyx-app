@@ -1087,10 +1087,10 @@ export function TabSuperAdminCmsIuran({
         )}
 
         {errorMsg && (
-          <div className="p-3.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-xl text-xs sm:text-sm text-red-900 dark:text-red-200 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
-              <span className="break-words">{errorMsg}</span>
+          <div className="p-3.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-xl text-xs sm:text-sm text-red-900 dark:text-red-200 flex flex-wrap items-start justify-between gap-2 overflow-hidden">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <AlertTriangle className="w-4 h-4 mt-0.5 text-red-600 dark:text-red-400 shrink-0" />
+              <span className="break-all sm:break-words min-w-0">{errorMsg}</span>
             </div>
             <button
               type="button"

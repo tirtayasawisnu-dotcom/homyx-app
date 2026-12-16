@@ -1141,12 +1141,11 @@ service cloud.firestore {
           && isValidId(bayarId)
           && isValidPembayaranIuran(incoming())
           && incoming().perumahan_id == perumahanId
-          && incoming().created_at == request.time
           && incoming().updated_at == request.time
           && (
-            isSuperAdmin() ||
-            isPengurus(perumahanId) ||
+            ((isSuperAdmin() || isPengurus(perumahanId)) && incoming().created_at is timestamp) ||
             (
+              incoming().created_at == request.time &&
               isMemberOf(perumahanId) &&
               !isSecurity(perumahanId) &&
               incoming().uid_warga == request.auth.uid &&

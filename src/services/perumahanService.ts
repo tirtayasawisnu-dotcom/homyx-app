@@ -679,25 +679,46 @@ export async function updateSuperAdminTagihanIuran(
     (updates.keterangan || '').trim().slice(0, 300) ||
     `Iuran Rutin ${NAMA_BULAN_ID[nextBulan - 1]} ${nextTahun}`;
   const nextStatus = updates.status;
-  const actorUid = auditActor?.uid || 'super_admin';
-  const actorNama = auditActor?.nama || 'Super Admin';
+  const actorUid = (auditActor?.uid || 'super_admin').trim().slice(0, 128) || 'super_admin';
+  const actorNama = (auditActor?.nama || 'Super Admin').trim().slice(0, 120) || 'Super Admin';
 
   const snapshotRincian =
     updates.rincian_pos && updates.rincian_pos.length > 0
       ? sanitizeRincianPosSnapshot(updates.rincian_pos, nextNominal)
       : existingTagihan.rincian_pos && existingTagihan.rincian_pos.length > 0
-      ? existingTagihan.rincian_pos
+      ? existingTagihan.rincian_pos.slice(0, 50)
       : sanitizeRincianPosSnapshot([], nextNominal);
 
   const tagihanRef = doc(db, 'tagihan_iuran', existingTagihan.id);
   const payRef = doc(db, 'perumahan', perumahanId, 'pembayaran_iuran', existingTagihan.id);
 
+  let activeOp: OperationType = OperationType.UPDATE;
+  let activePath = `tagihan_iuran/${existingTagihan.id}`;
+
   try {
+    activeOp = OperationType.GET;
+    activePath = `tagihan_iuran/${existingTagihan.id}`;
     const [tagihanSnap, paySnap] = await Promise.all([getDoc(tagihanRef), getDoc(payRef)]);
     const currentTagihan = tagihanSnap.exists()
       ? (tagihanSnap.data() as TagihanIuran)
       : existingTagihan;
     const currentPay = paySnap.exists() ? (paySnap.data() as PembayaranIuran) : undefined;
+
+    const safeNamaWarga =
+      (currentTagihan.nama_warga || existingTagihan.nama_warga || 'Warga').trim().slice(0, 120) ||
+      'Warga';
+    const safeNoRumah =
+      (currentTagihan.no_rumah || existingTagihan.no_rumah || '-').trim().slice(0, 40) || '-';
+    const safeNoKk = (currentTagihan.no_kk || '').trim().slice(0, 128);
+    const safeWargaId =
+      (
+        currentTagihan.warga_id ||
+        sanitizeTagihanIdSegment(safeNoKk || safeNoRumah || existingTagihan.id)
+      )
+        .trim()
+        .slice(0, 128) || 'warga';
+    const safeUidWarga =
+      (currentTagihan.uid_warga || safeWargaId).trim().slice(0, 128) || safeWargaId;
 
     let resolvedKasId = currentTagihan.kas_id || currentPay?.kas_id || '';
 
@@ -705,10 +726,16 @@ export async function updateSuperAdminTagihanIuran(
     if (nextStatus === 'lunas' && !resolvedKasId && nextNominal > 0) {
       const kasRef = doc(collection(db, 'perumahan', perumahanId, 'transaksi_kas'));
       resolvedKasId = kasRef.id;
+      activeOp = OperationType.CREATE;
+      activePath = `perumahan/${perumahanId}/transaksi_kas/${kasRef.id}`;
       await setDoc(kasRef, {
         jenis: 'masuk',
-        kategori: currentTagihan.tipe === 'sekali_bayar' ? 'Iuran Sekali Bayar' : 'Iuran Bulanan Warga',
-        keterangan: `Pembayaran ${currentTagihan.nama_warga} (${currentTagihan.no_rumah}) periode ${nextBulan}/${nextTahun}`,
+        kategori:
+          currentTagihan.tipe === 'sekali_bayar' ? 'Iuran Sekali Bayar' : 'Iuran Bulanan Warga',
+        keterangan: `Pembayaran ${safeNamaWarga} (${safeNoRumah}) periode ${nextBulan}/${nextTahun}`.slice(
+          0,
+          300
+        ),
         nominal: nextNominal,
         sumber: 'iuran_otomatis',
         status: 'sah',
@@ -725,7 +752,10 @@ export async function updateSuperAdminTagihanIuran(
         await updateDoc(kasRef, {
           jenis: kasSnap.data().jenis || 'masuk',
           kategori: kasSnap.data().kategori || 'Iuran Bulanan Warga',
-          keterangan: `Pembayaran ${currentTagihan.nama_warga} (${currentTagihan.no_rumah}) periode ${nextBulan}/${nextTahun}`,
+          keterangan: `Pembayaran ${safeNamaWarga} (${safeNoRumah}) periode ${nextBulan}/${nextTahun}`.slice(
+            0,
+            300
+          ),
           nominal: nextNominal,
           updated_at: serverTimestamp(),
         }).catch(() => null);
@@ -737,7 +767,10 @@ export async function updateSuperAdminTagihanIuran(
       if (kasSnap && kasSnap.exists() && kasSnap.data().status === 'sah') {
         await updateDoc(kasRef, {
           status: 'dibatalkan',
-          alasan_batal: `Status tagihan diubah menjadi ${nextStatus} oleh ${actorNama}`,
+          alasan_batal: `Status tagihan diubah menjadi ${nextStatus} oleh ${actorNama}`.slice(
+            0,
+            300
+          ),
           dibatalkan_oleh: actorNama,
           updated_at: serverTimestamp(),
         }).catch(() => null);
@@ -747,18 +780,18 @@ export async function updateSuperAdminTagihanIuran(
 
     const updatedTagihanDoc: Record<string, unknown> = {
       perumahan_id: perumahanId,
-      warga_id: currentTagihan.warga_id || sanitizeTagihanIdSegment(currentTagihan.no_kk || currentTagihan.no_rumah),
-      uid_warga: currentTagihan.uid_warga || currentTagihan.warga_id,
-      nama_warga: currentTagihan.nama_warga,
-      no_rumah: currentTagihan.no_rumah,
-      ...(currentTagihan.no_kk ? { no_kk: currentTagihan.no_kk } : {}),
+      warga_id: safeWargaId,
+      uid_warga: safeUidWarga,
+      nama_warga: safeNamaWarga,
+      no_rumah: safeNoRumah,
+      ...(safeNoKk ? { no_kk: safeNoKk } : {}),
       periode_bulan: nextPeriodeBulan,
       bulan: nextBulan,
       tahun: nextTahun,
       nominal: nextNominal,
       total_nominal: nextNominal,
       rincian_pos: snapshotRincian,
-      ...(currentTagihan.pos_id ? { pos_id: currentTagihan.pos_id } : {}),
+      ...(currentTagihan.pos_id ? { pos_id: String(currentTagihan.pos_id).slice(0, 128) } : {}),
       ...(currentTagihan.is_susulan ? { is_susulan: true } : {}),
       tipe: currentTagihan.tipe || 'rutin',
       keterangan: nextKeterangan,
@@ -770,34 +803,53 @@ export async function updateSuperAdminTagihanIuran(
             : 'tunai'
           : currentTagihan.metode || 'belum_dipilih',
       ...(currentTagihan.bukti_url ? { bukti_url: currentTagihan.bukti_url } : {}),
-      ...(currentTagihan.batch_id ? { batch_id: currentTagihan.batch_id } : {}),
-      ...(nextStatus === 'lunas' && resolvedKasId ? { kas_id: resolvedKasId } : {}),
+      ...(currentTagihan.batch_id
+        ? { batch_id: String(currentTagihan.batch_id).slice(0, 128) }
+        : {}),
+      ...(nextStatus === 'lunas' && resolvedKasId
+        ? { kas_id: String(resolvedKasId).slice(0, 128) }
+        : {}),
       ...(nextStatus === 'lunas' ? { verified_by: actorUid } : {}),
-      ...(currentTagihan.created_by_uid ? { created_by_uid: currentTagihan.created_by_uid } : {}),
-      ...(currentTagihan.created_by_nama ? { created_by_nama: currentTagihan.created_by_nama } : {}),
-      created_at: currentTagihan.created_at || serverTimestamp(),
+      ...(currentTagihan.created_by_uid
+        ? { created_by_uid: String(currentTagihan.created_by_uid).slice(0, 128) }
+        : {}),
+      ...(currentTagihan.created_by_nama
+        ? { created_by_nama: String(currentTagihan.created_by_nama).slice(0, 120) }
+        : {}),
+      created_at:
+        tagihanSnap.exists() && currentTagihan.created_at
+          ? currentTagihan.created_at
+          : serverTimestamp(),
       updated_at: serverTimestamp(),
     };
 
+    activeOp = tagihanSnap.exists() ? OperationType.UPDATE : OperationType.CREATE;
+    activePath = `tagihan_iuran/${existingTagihan.id}`;
     await setDoc(tagihanRef, updatedTagihanDoc);
 
     // Sinkronkan juga dokumen pembayaran_iuran jika sudah ada atau jika status menjadi lunas / menunggu_verifikasi
     if (paySnap.exists() || nextStatus === 'lunas' || nextStatus === 'menunggu_verifikasi') {
+      const safePayBatchId = (
+        currentPay?.batch_id ||
+        currentTagihan.batch_id ||
+        `cms_${existingTagihan.id}`
+      ).slice(0, 128);
+      const safePayUidWarga = (currentPay?.uid_warga || safeUidWarga).trim().slice(0, 128);
       const payPayload: Record<string, unknown> = {
         perumahan_id: perumahanId,
-        batch_id: currentPay?.batch_id || currentTagihan.batch_id || `cms_${existingTagihan.id}`,
-        uid_warga: currentPay?.uid_warga || currentTagihan.uid_warga || currentTagihan.warga_id,
-        nama_warga: currentTagihan.nama_warga,
-        no_rumah: currentTagihan.no_rumah,
-        ...(currentTagihan.no_kk ? { no_kk: currentTagihan.no_kk } : {}),
+        batch_id: safePayBatchId,
+        uid_warga: safePayUidWarga,
+        nama_warga: safeNamaWarga,
+        no_rumah: safeNoRumah,
+        ...(safeNoKk ? { no_kk: safeNoKk } : {}),
         tipe: currentTagihan.tipe || 'rutin',
-        tagihan_id: existingTagihan.id,
+        tagihan_id: existingTagihan.id.slice(0, 128),
         periode_bulan: nextBulan,
         periode_tahun: nextTahun,
         nominal: nextNominal,
         total_nominal: nextNominal,
         rincian_pos: snapshotRincian,
-        ...(currentTagihan.pos_id ? { pos_id: currentTagihan.pos_id } : {}),
+        ...(currentTagihan.pos_id ? { pos_id: String(currentTagihan.pos_id).slice(0, 128) } : {}),
         ...(currentTagihan.is_susulan ? { is_susulan: true } : {}),
         metode:
           nextStatus === 'lunas'
@@ -810,21 +862,28 @@ export async function updateSuperAdminTagihanIuran(
           : {}),
         status: nextStatus,
         ...(nextStatus === 'lunas' ? { verified_by: actorUid } : {}),
-        ...(nextStatus === 'lunas' && resolvedKasId ? { kas_id: resolvedKasId } : {}),
-        created_at: currentPay?.created_at || currentTagihan.created_at || serverTimestamp(),
+        ...(nextStatus === 'lunas' && resolvedKasId
+          ? { kas_id: String(resolvedKasId).slice(0, 128) }
+          : {}),
+        created_at:
+          paySnap.exists() && currentPay?.created_at
+            ? currentPay.created_at
+            : serverTimestamp(),
         updated_at: serverTimestamp(),
       };
+      activeOp = paySnap.exists() ? OperationType.UPDATE : OperationType.CREATE;
+      activePath = `perumahan/${perumahanId}/pembayaran_iuran/${existingTagihan.id}`;
       await setDoc(payRef, payPayload);
     }
 
     await recordAdminActivity(perumahanId, auditActor, {
       kategori: 'Tagihan & Iuran',
       jenis_aktivitas: 'Edit Tagihan Iuran (CMS Super Admin)',
-      detail: `Mengubah tagihan ${currentTagihan.nama_warga} (${currentTagihan.no_rumah} / KK ${currentTagihan.no_kk || '-'}) ID: ${existingTagihan.id} menjadi periode ${nextPeriodeBulan}, nominal Rp${nextNominal.toLocaleString('id-ID')}, status: ${nextStatus.toUpperCase()}`,
+      detail: `Mengubah tagihan ${safeNamaWarga} (${safeNoRumah} / KK ${safeNoKk || '-'}) ID: ${existingTagihan.id} menjadi periode ${nextPeriodeBulan}, nominal Rp${nextNominal.toLocaleString('id-ID')}, status: ${nextStatus.toUpperCase()}`,
       target_info: existingTagihan.id,
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `tagihan_iuran/${existingTagihan.id}`);
+    handleFirestoreError(error, activeOp, activePath);
   }
 }
 
