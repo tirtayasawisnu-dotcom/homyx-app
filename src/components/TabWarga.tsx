@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   Filter,
   Home,
+  KeyRound,
   PhoneForwarded,
   Plus,
   Search,
@@ -27,6 +28,7 @@ import {
   migrateWargaContact,
   normalizePhoneTo628,
   permanentDeleteWarga,
+  resetWargaPinByPengurus,
   restoreWarga,
   serahTerimaJabatan,
   softDeleteWarga,
@@ -482,6 +484,13 @@ export function TabWarga({
   const [migHp, setMigHp] = useState('');
   const [migEmail, setMigEmail] = useState('');
   const [migPin, setMigPin] = useState('123456');
+
+  // Reset PIN Modal (Nomor HP + PIN)
+  const [resetPinTarget, setResetPinTarget] = useState<{
+    invite: InvitedWarga;
+    fallbackOldUid?: string;
+  } | null>(null);
+  const [resetPinValue, setResetPinValue] = useState('123456');
 
   // Serah Terima Jabatan Modal
   const [handoverSource, setHandoverSource] = useState<WargaDirectoryUser | null>(null);
@@ -1118,6 +1127,43 @@ export function TabWarga({
     }
   };
 
+  const generateRandomSixDigitPin = (): string => {
+    const arr = new Uint32Array(1);
+    if (typeof globalThis.crypto !== 'undefined' && globalThis.crypto.getRandomValues) {
+      globalThis.crypto.getRandomValues(arr);
+      return String(100000 + (arr[0] % 900000));
+    }
+    return String(Math.floor(100000 + Math.random() * 900000));
+  };
+
+  const handleResetWargaPin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!resetPinTarget) return;
+    setErrorMsg(null);
+    setFeedback(null);
+    setIsBusy(true);
+    try {
+      const cleanNewPin = resetPinValue.trim();
+      const res = await resetWargaPinByPengurus(
+        perumahanId,
+        resetPinTarget.invite,
+        cleanNewPin,
+        userUid,
+        auditActor,
+        resetPinTarget.fallbackOldUid
+      );
+      setFeedback(
+        `PIN login ${resetPinTarget.invite.nama} (HP ${res.normalizedPhone}) berhasil direset ke "${cleanNewPin}". PIN lama sudah dinonaktifkan; warga dapat langsung masuk memakai Nomor HP yang sama dan PIN baru ini.`
+      );
+      setResetPinTarget(null);
+      setResetPinValue('123456');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal mereset PIN warga.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const handleHandover = async (e: FormEvent) => {
     e.preventDefault();
     if (!handoverSource || !handoverTargetUid) return;
@@ -1671,6 +1717,22 @@ export function TabWarga({
                       </>
                     ) : (
                       <>
+                        {row.inviteDoc && row.inviteDoc.no_hp && row.inviteDoc.activated_uid !== userUid && row.userDoc?.uid !== userUid && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setResetPinTarget({
+                                invite: row.inviteDoc!,
+                                fallbackOldUid: row.userDoc?.uid,
+                              });
+                              setResetPinValue('123456');
+                            }}
+                            className="flex-1 min-[420px]:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>Reset PIN</span>
+                          </button>
+                        )}
                         {row.inviteDoc && (
                           <button
                             type="button"
@@ -1835,6 +1897,22 @@ export function TabWarga({
                           </div>
                         ) : (
                           <div className="inline-flex items-center gap-1">
+                            {row.inviteDoc && row.inviteDoc.no_hp && row.inviteDoc.activated_uid !== userUid && row.userDoc?.uid !== userUid && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setResetPinTarget({
+                                    invite: row.inviteDoc!,
+                                    fallbackOldUid: row.userDoc?.uid,
+                                  });
+                                  setResetPinValue('123456');
+                                }}
+                                title="Reset PIN Login Warga"
+                                className="p-1.5 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/60 rounded-lg cursor-pointer"
+                              >
+                                <KeyRound className="w-4 h-4" />
+                              </button>
+                            )}
                             {row.inviteDoc && (
                               <button
                                 type="button"
@@ -2291,12 +2369,97 @@ export function TabWarga({
               placeholder="PIN Baru (6 digit)"
               className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              Jika Nomor HP tetap sama dan PIN diubah, sistem otomatis menonaktifkan PIN lama agar warga bisa langsung masuk dengan PIN baru.
+            </p>
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button type="button" onClick={() => setMigrateTarget(null)} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
                 Batal
               </button>
               <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer">
                 Simpan Migrasi
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Reset PIN Warga Modal */}
+      {resetPinTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleResetWargaPin}
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto shadow-2xl"
+          >
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
+                Reset PIN Login — {resetPinTarget.invite.nama}
+              </h3>
+            </div>
+            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+              <p>
+                Rumah <span className="font-mono font-semibold">{resetPinTarget.invite.no_rumah || '-'}</span> · HP{' '}
+                <span className="font-mono font-semibold">{resetPinTarget.invite.no_hp}</span>
+              </p>
+              <p className="leading-relaxed">
+                PIN lama warga akan otomatis dinonaktifkan. Warga cukup login ulang memakai Nomor HP yang sama dan PIN baru di bawah ini. Seluruh riwayat iuran rumah tetap utuh.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="reset-pin-input"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                PIN Baru untuk Warga (minimal 6 karakter)
+              </label>
+              <input
+                id="reset-pin-input"
+                type="text"
+                required
+                minLength={6}
+                maxLength={32}
+                value={resetPinValue}
+                onChange={(e) => setResetPinValue(e.target.value)}
+                placeholder="Contoh: 123456"
+                className="w-full min-h-[44px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+              />
+              <div className="flex items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setResetPinValue('123456')}
+                  className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:underline cursor-pointer"
+                >
+                  Pakai 123456
+                </button>
+                <span className="text-slate-300 dark:text-slate-700">·</span>
+                <button
+                  type="button"
+                  onClick={() => setResetPinValue(generateRandomSixDigitPin())}
+                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  Acak 6 Digit Aman
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setResetPinTarget(null)}
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isBusy}
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 rounded-lg cursor-pointer"
+              >
+                {isBusy ? 'Mereset PIN...' : 'Konfirmasi Reset PIN'}
               </button>
             </div>
           </form>

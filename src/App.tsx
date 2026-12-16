@@ -13,6 +13,7 @@ import {
   HelpCircle,
   History,
   Home,
+  KeyRound,
   LogOut,
   Newspaper,
   Receipt,
@@ -23,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { Banners } from './components/Banners';
+import { ChangePinModal } from './components/ChangePinModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HomyxLogo } from './components/HomyxLogo';
 import { LandingPage } from './components/LandingPage';
@@ -78,6 +80,7 @@ import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
 import { ThemeProvider, ThemeToggleButton } from './contexts/ThemeContext';
 import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './lib/firestoreErrors';
+import { canUserChangePin } from './services/authService';
 import { isAndroidPlayStoreCompanionMode } from './utils/playStoreMode';
 import { applyRouteSeo } from './utils/seoManager';
 import type {
@@ -140,6 +143,8 @@ function TenantPortal() {
   );
   const [activeTab, setActiveTab] = useState<TenantTabId>('beranda');
   const [showBugModal, setShowBugModal] = useState(false);
+  const [showChangePinModal, setShowChangePinModal] = useState(false);
+  const canChangePin = useMemo(() => canUserChangePin(user), [user]);
   const [loadingStuck, setLoadingStuck] = useState(false);
   const isPlayStoreCompanion = useMemo(() => isAndroidPlayStoreCompanionMode(), []);
 
@@ -869,6 +874,16 @@ function TenantPortal() {
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
           <PWAInstallButton variant="sidebar" />
           <ThemeToggleButton variant="sidebar" />
+          {canChangePin && (
+            <button
+              type="button"
+              onClick={() => setShowChangePinModal(true)}
+              className="w-full min-h-[38px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-lg transition-colors cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Ganti PIN</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowBugModal(true)}
@@ -914,6 +929,18 @@ function TenantPortal() {
             </span>
             <PWAInstallButton variant="header" className="lg:hidden" />
             <ThemeToggleButton variant="compact" className="lg:hidden" />
+            {canChangePin && (
+              <button
+                type="button"
+                onClick={() => setShowChangePinModal(true)}
+                title="Ganti PIN Akun"
+                aria-label="Ganti PIN"
+                className="lg:hidden inline-flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <KeyRound className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Ganti PIN</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowBugModal(true)}
@@ -1256,6 +1283,10 @@ function TenantPortal() {
           </div>
         </div>
       )}
+      <ChangePinModal
+        isOpen={showChangePinModal}
+        onClose={() => setShowChangePinModal(false)}
+      />
       <OfflineIndicator />
     </div>
   );

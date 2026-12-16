@@ -232,6 +232,27 @@ function canPurgeResidentSubmissions(
   return 'PERMISSION_DENIED';
 }
 
+function canClaimVersionedPhoneInvite(
+  authVersion: number,
+  invitePinVersion?: number
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  const required = invitePinVersion ?? 1;
+  return authVersion === required ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
+function canMutatePhoneAuthVersion(
+  auth: SimAuth | null,
+  targetPerumahanId: string,
+  existingPerumahanId?: string
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (auth.role !== 'ketua_rt' && auth.role !== 'sekretaris') return 'PERMISSION_DENIED';
+  if (auth.perumahanId !== targetPerumahanId) return 'PERMISSION_DENIED';
+  if (existingPerumahanId && existingPerumahanId !== targetPerumahanId) return 'PERMISSION_DENIED';
+  return 'ALLOW';
+}
+
 export function runDirtyDozenAudit(): { passed: number; total: number } {
   const wargaA: SimAuth = { uid: 'w1', email: 'w1@gmail.com', emailVerified: true, perumahanId: 'p1', role: 'warga' };
   const satpam: SimAuth = { uid: 's1', email: 's1@warga.app', emailVerified: false, perumahanId: 'p1', role: 'security' };
@@ -278,6 +299,11 @@ export function runDirtyDozenAudit(): { passed: number; total: number } {
     ['19a. Non-Super Admin deleting SOS alert during purge', canPurgeResidentSubmissions(ketuaA, 'p1', 'sinyal_darurat'), 'PERMISSION_DENIED'],
     ['19b. Pengurus deleting pengajuan_surat directly', canPurgeResidentSubmissions(ketuaA, 'p1', 'pengajuan_surat'), 'PERMISSION_DENIED'],
     ['19c. Super Admin purging resident submissions', canPurgeResidentSubmissions(superAdmin, 'p1', 'sinyal_darurat'), 'ALLOW'],
+    ['20a. Stale phone PIN version (v1) re-claiming reset invite (v2)', canClaimVersionedPhoneInvite(1, 2), 'PERMISSION_DENIED'],
+    ['20b. Fresh phone PIN version (v2) claiming reset invite (v2)', canClaimVersionedPhoneInvite(2, 2), 'ALLOW'],
+    ['20c. Cross-tenant pengurus tampering phone_auth_version', canMutatePhoneAuthVersion(ketuaA, 'p2', 'p2'), 'PERMISSION_DENIED'],
+    ['20d. Bendahara tampering phone_auth_version', canMutatePhoneAuthVersion(bendahara, 'p1', 'p1'), 'PERMISSION_DENIED'],
+    ['20e. Pimpinan resetting resident phone_auth_version in own perumahan', canMutatePhoneAuthVersion(ketuaA, 'p1', 'p1'), 'ALLOW'],
   ];
 
   for (const [label, actual, expected] of checks) {

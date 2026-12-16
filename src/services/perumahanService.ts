@@ -35,7 +35,12 @@ import {
   recordAdminActivity,
   type AdminAuditActor,
 } from './auditService';
-import { normalizePhoneDigits, toInviteDocId } from './authService';
+import {
+  getActivePhoneAuthVersion,
+  hashPhoneForVersionLookup,
+  normalizePhoneDigits,
+  toInviteDocId,
+} from './authService';
 
 const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
@@ -2831,6 +2836,127 @@ export async function gantiPenghuniRumah(
   }
 }
 
+const SANDBOX_DEMO_PHONE_DIGITS = '6281200001122';
+
+/**
+ * Pengurus (Ketua RT / Sekretaris / Pengurus) atau Super Admin:
+ * Mereset PIN warga berbasis Nomor HP agar warga bisa langsung login ulang
+ * menggunakan Nomor HP yang sama + PIN baru (tanpa perlu hapus manual di Firebase Console).
+ *
+ * Mekanisme aman (100% gratis di Firebase Spark):
+ * 1. Menaikkan pin_version pada invited_warga & phone_auth_version/{sha256(no_hp)}
+ *    sehingga jalur aktivasi baru (<no_hp>_r<v>@warga.app) terbuka untuk PIN baru.
+ * 2. Menandai users/{oldUid} nonaktif lalu membersihkan user_mappings/{oldUid} & users/{oldUid}
+ *    sehingga PIN/sesi lama tidak dapat dipakai lagi dan direktori tidak duplikat.
+ * 3. Seluruh riwayat iuran rumah tangga (berbasis No. KK) tetap utuh otomatis.
+ */
+export async function resetWargaPinByPengurus(
+  perumahanId: string,
+  targetInvite: InvitedWarga,
+  newPin: string,
+  actorUid: string,
+  auditActor?: AdminAuditActor,
+  fallbackOldUid?: string
+): Promise<{ nextVersion: number; normalizedPhone: string }> {
+  const cleanPin = newPin.trim();
+  if (cleanPin.length < 6 || cleanPin.length > 32) {
+    throw new Error('PIN baru harus terdiri dari minimal 6 karakter (disarankan 6 digit angka).');
+  }
+
+  const normalizedPhone = normalizePhoneDigits(targetInvite.no_hp || '');
+  if (normalizedPhone.length < 9) {
+    throw new Error(
+      'Warga ini tidak memiliki Nomor HP terdaftar. Untuk akun Email asli, minta warga menekan tombol "Lupa PIN?" di halaman login.'
+    );
+  }
+  if (normalizedPhone === SANDBOX_DEMO_PHONE_DIGITS || perumahanId === 'sandbox_playstore_demo') {
+    throw new Error('PIN akun demo Play Store tidak dapat direset.');
+  }
+  const resolvedOldUid = (targetInvite.activated_uid || fallbackOldUid || '').trim();
+  if (resolvedOldUid && resolvedOldUid === actorUid) {
+    throw new Error(
+      'Anda tidak dapat mereset PIN akun Anda sendiri lewat menu ini. Gunakan tombol "Ganti PIN" di menu akun Anda.'
+    );
+  }
+
+  const phoneHash = await hashPhoneForVersionLookup(normalizedPhone);
+  if (!phoneHash) {
+    throw new Error('Nomor HP warga tidak valid untuk proses reset PIN.');
+  }
+
+  const existingVersion = await getActivePhoneAuthVersion(normalizedPhone);
+  const inviteVersion = Math.max(1, Math.floor(Number(targetInvite.pin_version || 1)));
+  const nextVersion = Math.min(1000, Math.max(existingVersion, inviteVersion) + 1);
+
+  const inviteRef = doc(db, 'invited_warga', targetInvite.id);
+  const versionRef = doc(db, 'phone_auth_version', phoneHash);
+  const oldUid = resolvedOldUid;
+  let oldUserExists = false;
+
+  if (oldUid && oldUid !== actorUid) {
+    try {
+      const oldUserSnap = await getDoc(doc(db, 'perumahan', perumahanId, 'users', oldUid));
+      oldUserExists = oldUserSnap.exists();
+    } catch {
+      oldUserExists = false;
+    }
+  }
+
+  // Batch 1: Update invite whitelist, bump phone_auth_version pointer, mark old directory entry deleted, log audit
+  const batch = writeBatch(db);
+  batch.update(inviteRef, {
+    pin_awal: cleanPin,
+    pin_version: nextVersion,
+    status: 'pending',
+    activated_uid: '',
+    is_deleted: false,
+    updated_at: serverTimestamp(),
+  });
+  batch.set(versionRef, {
+    version: nextVersion,
+    perumahan_id: perumahanId,
+    updated_at: serverTimestamp(),
+  });
+  if (oldUid && oldUid !== actorUid && oldUserExists) {
+    batch.update(doc(db, 'perumahan', perumahanId, 'users', oldUid), {
+      is_deleted: true,
+      deleted_at: serverTimestamp(),
+      deleted_by: actorUid,
+      updated_at: serverTimestamp(),
+    });
+  }
+  appendAuditLogToBatch(batch, perumahanId, auditActor, {
+    kategori: 'Data Warga',
+    jenis_aktivitas: 'Reset PIN Login Warga',
+    detail: `Mereset PIN login Nomor HP untuk ${targetInvite.nama} (Rumah ${targetInvite.no_rumah || '-'}) ke versi akses #${nextVersion}. PIN lama otomatis dinonaktifkan.`,
+    target_info: `${targetInvite.nama} (${targetInvite.no_rumah || '-'})`,
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `invited_warga/${targetInvite.id}`);
+  }
+
+  // Batch 2: Cleanly detach old UID mapping & directory docs so old session is revoked and no duplicates remain
+  if (oldUid && oldUid !== actorUid) {
+    const cleanupTargets = [
+      doc(db, 'user_mappings', oldUid),
+      doc(db, 'perumahan', perumahanId, 'users_pii', oldUid),
+      doc(db, 'perumahan', perumahanId, 'users', oldUid),
+    ];
+    for (const ref of cleanupTargets) {
+      try {
+        await deleteDoc(ref);
+      } catch {
+        // Ignore if doc was already removed or never existed
+      }
+    }
+  }
+
+  return { nextVersion, normalizedPhone };
+}
+
 export async function migrateWargaContact(
   perumahanId: string,
   oldInvite: InvitedWarga,
@@ -2843,6 +2969,40 @@ export async function migrateWargaContact(
     throw new Error('Masukkan Nomor HP atau Email Google baru.');
   }
   const newId = toInviteDocId(identifier);
+  const normalizedPhone = newContact.no_hp
+    ? normalizePhoneDigits(newContact.no_hp)
+    : oldInvite.no_hp || '';
+  const cleanPin = (newContact.pin_awal || oldInvite.pin_awal || '123456').trim();
+
+  // Apabila nomor HP yang dimasukkan sama dengan data lama dan akun sudah pernah diaktivasi,
+  // otomatis naikkan versi akses phone_auth_version agar PIN baru langsung aktif menggantikan PIN lama.
+  const isSamePhoneReset =
+    oldInvite.id === newId &&
+    newId.startsWith('hp_') &&
+    normalizedPhone.length >= 9 &&
+    normalizedPhone !== SANDBOX_DEMO_PHONE_DIGITS &&
+    Boolean(oldInvite.activated_uid || oldInvite.status === 'active') &&
+    oldInvite.activated_uid !== actorUid;
+
+  let nextPinVersion = Math.max(1, Math.floor(Number(oldInvite.pin_version || 1)));
+  let phoneHash = '';
+  if (isSamePhoneReset) {
+    const existingVersion = await getActivePhoneAuthVersion(normalizedPhone);
+    nextPinVersion = Math.min(1000, Math.max(existingVersion, nextPinVersion) + 1);
+    phoneHash = await hashPhoneForVersionLookup(normalizedPhone);
+  }
+
+  const oldUid = (oldInvite.activated_uid || '').trim();
+  let oldUserExists = false;
+  if (isSamePhoneReset && oldUid && oldUid !== actorUid) {
+    try {
+      const oldUserSnap = await getDoc(doc(db, 'perumahan', perumahanId, 'users', oldUid));
+      oldUserExists = oldUserSnap.exists();
+    } catch {
+      oldUserExists = false;
+    }
+  }
+
   const batch = writeBatch(db);
 
   batch.set(doc(db, 'invited_warga', newId), {
@@ -2851,16 +3011,35 @@ export async function migrateWargaContact(
     no_rumah: oldInvite.no_rumah || '',
     no_kk: oldInvite.no_kk || '',
     nik: oldInvite.nik || '',
-    no_hp: newContact.no_hp ? normalizePhoneDigits(newContact.no_hp) : oldInvite.no_hp || '',
+    no_hp: normalizedPhone,
     email: newContact.email ? newContact.email.trim().toLowerCase() : oldInvite.email || '',
-    pin_awal: (newContact.pin_awal || oldInvite.pin_awal || '123456').trim(),
+    pin_awal: cleanPin,
+    ...(nextPinVersion > 1 ? { pin_version: nextPinVersion } : {}),
     role: oldInvite.role,
     status: 'pending',
+    activated_uid: '',
     status_hunian: oldInvite.status_hunian || 'aktif',
     is_deleted: false,
     bulan_masuk: oldInvite.bulan_masuk || '',
     created_at: serverTimestamp(),
+    updated_at: serverTimestamp(),
   });
+
+  if (isSamePhoneReset && phoneHash) {
+    batch.set(doc(db, 'phone_auth_version', phoneHash), {
+      version: nextPinVersion,
+      perumahan_id: perumahanId,
+      updated_at: serverTimestamp(),
+    });
+    if (oldUid && oldUid !== actorUid && oldUserExists) {
+      batch.update(doc(db, 'perumahan', perumahanId, 'users', oldUid), {
+        is_deleted: true,
+        deleted_at: serverTimestamp(),
+        deleted_by: actorUid,
+        updated_at: serverTimestamp(),
+      });
+    }
+  }
 
   if (oldInvite.id !== newId) {
     batch.update(doc(db, 'invited_warga', oldInvite.id), {
@@ -2871,9 +3050,9 @@ export async function migrateWargaContact(
     });
   }
 
-  if (oldInvite.activated_uid) {
+  if (!isSamePhoneReset && oldInvite.activated_uid) {
     batch.update(doc(db, 'perumahan', perumahanId, 'users_pii', oldInvite.activated_uid), {
-      no_hp: newContact.no_hp ? normalizePhoneDigits(newContact.no_hp) : oldInvite.no_hp || '',
+      no_hp: normalizedPhone,
       email: newContact.email ? newContact.email.trim().toLowerCase() : oldInvite.email || '',
       updated_at: serverTimestamp(),
     });
@@ -2881,8 +3060,10 @@ export async function migrateWargaContact(
 
   appendAuditLogToBatch(batch, perumahanId, auditActor, {
     kategori: 'Data Warga',
-    jenis_aktivitas: 'Migrasi Kontak Warga',
-    detail: `Memigrasikan kontak login ${oldInvite.nama} (Rumah ${oldInvite.no_rumah || '-'}) ke ${identifier}`,
+    jenis_aktivitas: isSamePhoneReset ? 'Reset PIN & Migrasi Kontak Warga' : 'Migrasi Kontak Warga',
+    detail: isSamePhoneReset
+      ? `Mereset PIN login Nomor HP ${oldInvite.nama} (Rumah ${oldInvite.no_rumah || '-'}) ke versi akses #${nextPinVersion}`
+      : `Memigrasikan kontak login ${oldInvite.nama} (Rumah ${oldInvite.no_rumah || '-'}) ke ${identifier}`,
     target_info: `${oldInvite.nama} (${oldInvite.no_rumah || '-'})`,
   });
 
@@ -2890,6 +3071,21 @@ export async function migrateWargaContact(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `invited_warga/${newId}`);
+  }
+
+  if (isSamePhoneReset && oldUid && oldUid !== actorUid) {
+    const cleanupTargets = [
+      doc(db, 'user_mappings', oldUid),
+      doc(db, 'perumahan', perumahanId, 'users_pii', oldUid),
+      doc(db, 'perumahan', perumahanId, 'users', oldUid),
+    ];
+    for (const ref of cleanupTargets) {
+      try {
+        await deleteDoc(ref);
+      } catch {
+        // ignore if missing
+      }
+    }
   }
 }
 

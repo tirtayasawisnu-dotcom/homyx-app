@@ -81,6 +81,7 @@ export interface InvitedWarga {
   no_hp?: string;
   email?: string;
   pin_awal?: string;
+  pin_version?: number;
   role: UserRole;
   status: 'pending' | 'active';
   status_hunian: StatusHunian;

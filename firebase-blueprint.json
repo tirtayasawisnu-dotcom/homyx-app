@@ -87,6 +87,7 @@
         "no_hp": { "type": "string", "maxLength": 32 },
         "email": { "type": "string", "maxLength": 254 },
         "pin_awal": { "type": "string", "maxLength": 32 },
+        "pin_version": { "type": "number" },
         "role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "security", "warga"], "maxLength": 32 },
         "status": { "type": "string", "enum": ["pending", "active"], "maxLength": 16 },
         "status_hunian": { "type": "string", "enum": ["aktif", "alumni"], "maxLength": 16 },
@@ -547,6 +548,17 @@
         "created_at": { "type": "string", "format": "date-time" }
       },
       "required": ["captured_by", "firestore_tenants_count", "firestore_users_count", "firestore_logs_count", "created_at"]
+    },
+    "PhoneAuthVersion": {
+      "title": "PhoneAuthVersion",
+      "description": "Zero-PII lookup table keyed by SHA-256 hex hash of normalized phone digits to coordinate versioned phone PIN resets without exposing phone numbers.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["version", "perumahan_id", "updated_at"]
     }
   },
   "firestore": {
@@ -661,6 +673,10 @@
     "/usage_telemetry_snapshots/{snapshotId}": {
       "schema": { "$ref": "#/entities/UsageTelemetrySnapshot" },
       "description": "Historical infrastructure usage snapshots stored strictly for Super Admin."
+    },
+    "/phone_auth_version/{phoneHash}": {
+      "schema": { "$ref": "#/entities/PhoneAuthVersion" },
+      "description": "Zero-PII phone PIN reset generation lookup keyed by 64-char SHA-256 hash of normalized phone digits."
     }
   }
 }

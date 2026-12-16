@@ -22,6 +22,7 @@ import {
   registerNewPerumahan,
   registerOrSignInWithEmailPassword,
   registerOrSignInWithPhonePin,
+  requestEmailPinReset,
   syntheticEmailToPhone,
 } from '../services/authService';
 import { calculateSubscriptionFee } from '../services/billingService';
@@ -67,6 +68,11 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
   const [pinInput, setPinInput] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showForgotPin, setShowForgotPin] = useState(false);
+  const [forgotEmailInput, setForgotEmailInput] = useState('');
+  const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [isSendingReset, setIsSendingReset] = useState(false);
 
   // Step 1 Registration Auth options (Google | Email & Password | Nomor HP & PIN/Password)
   const [regAuthTab, setRegAuthTab] = useState<'google' | 'email' | 'phone'>('google');
@@ -150,6 +156,23 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
       setFormError(err instanceof Error ? err.message : 'Gagal masuk dengan Nomor HP / Email & PIN.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleForgotEmailReset = async (e: FormEvent) => {
+    e.preventDefault();
+    setForgotError(null);
+    setForgotSuccess(null);
+    setIsSendingReset(true);
+    try {
+      await requestEmailPinReset(forgotEmailInput);
+      setForgotSuccess(
+        'Jika email tersebut terdaftar dengan PIN/Kata Sandi, tautan reset telah dikirim ke kotak masuk (periksa juga folder Spam).'
+      );
+    } catch (err) {
+      setForgotError(err instanceof Error ? err.message : 'Gagal mengirim tautan reset ke email.');
+    } finally {
+      setIsSendingReset(false);
     }
   };
 
@@ -918,7 +941,12 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               </div>
               <button
                 type="button"
-                onClick={() => setModal(null)}
+                onClick={() => {
+                  setModal(null);
+                  setShowForgotPin(false);
+                  setForgotError(null);
+                  setForgotSuccess(null);
+                }}
                 className="p-2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg cursor-pointer shrink-0"
                 aria-label="Tutup"
               >
@@ -944,6 +972,9 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 onClick={() => {
                   setLoginTab('google');
                   setFormError(null);
+                  setShowForgotPin(false);
+                  setForgotError(null);
+                  setForgotSuccess(null);
                 }}
                 className={`min-h-[44px] px-2 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors cursor-pointer ${
                   loginTab === 'google' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs' : 'text-slate-600 dark:text-slate-400'
@@ -973,6 +1004,68 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   {isSubmitting ? 'Memproses...' : 'Masuk dengan Google'}
                 </button>
               </div>
+            ) : showForgotPin ? (
+              <div className="space-y-4">
+                <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+                  <p className="font-semibold">Lupa PIN untuk akun Nomor HP?</p>
+                  <p className="leading-relaxed">
+                    Minta Pengurus RT/RW Anda menekan tombol <span className="font-semibold">Reset PIN</span> di menu <span className="font-semibold">Data Warga</span> agar Anda langsung mendapat PIN baru (riwayat iuran & data rumah tetap aman).
+                  </p>
+                </div>
+
+                <form onSubmit={handleForgotEmailReset} className="space-y-3 pt-1">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Jika Anda login menggunakan <span className="font-semibold">Email asli</span> (Yahoo, Outlook, iCloud, email kantor, dll.), masukkan email Anda untuk menerima tautan reset PIN/Kata Sandi:
+                  </p>
+                  {forgotError && (
+                    <div className="p-2.5 text-xs text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg break-words">
+                      {forgotError}
+                    </div>
+                  )}
+                  {forgotSuccess && (
+                    <div className="p-2.5 text-xs text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg break-words">
+                      {forgotSuccess}
+                    </div>
+                  )}
+                  <div>
+                    <label htmlFor="forgot-email" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      Alamat Email Terdaftar
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        id="forgot-email"
+                        type="email"
+                        required
+                        value={forgotEmailInput}
+                        onChange={(e) => setForgotEmailInput(e.target.value)}
+                        placeholder="contoh: budi@yahoo.com"
+                        className="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <button
+                      type="submit"
+                      disabled={isSendingReset}
+                      className="flex-1 min-h-[44px] py-2.5 px-4 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-50 transition-colors cursor-pointer"
+                    >
+                      {isSendingReset ? 'Mengirim...' : 'Kirim Tautan Reset'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowForgotPin(false);
+                        setForgotError(null);
+                        setForgotSuccess(null);
+                      }}
+                      className="min-h-[44px] py-2.5 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+                    >
+                      Kembali
+                    </button>
+                  </div>
+                </form>
+              </div>
             ) : (
               <form onSubmit={handlePhoneLogin} className="space-y-4">
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -996,9 +1089,27 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="login-pin" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    PIN (6 digit)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label htmlFor="login-pin" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                      PIN (6 digit)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormError(null);
+                        clearAuthError();
+                        setForgotError(null);
+                        setForgotSuccess(null);
+                        if (phoneInput.includes('@')) {
+                          setForgotEmailInput(phoneInput.trim());
+                        }
+                        setShowForgotPin(true);
+                      }}
+                      className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      Lupa PIN?
+                    </button>
+                  </div>
                   <div className="relative">
                     <KeyRound className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input

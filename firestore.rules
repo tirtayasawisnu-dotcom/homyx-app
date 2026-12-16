@@ -101,13 +101,28 @@ service cloud.firestore {
       return isSignedIn()
         && 'email' in request.auth.token
         && request.auth.token.email is string
-        && request.auth.token.email.matches('^[0-9]+@(warga\\.app|phone\\.guyubyuk\\.id)$');
+        && request.auth.token.email.matches('^[0-9]+(_r[0-9]+)?@(warga\\.app|phone\\.guyubyuk\\.id)$');
+    }
+
+    function phoneAuthDigits() {
+      return request.auth.token.email.split('@')[0].split('_')[0];
+    }
+
+    function phoneAuthVersion() {
+      return request.auth.token.email.matches('^[0-9]+_r[0-9]+@(warga\\.app|phone\\.guyubyuk\\.id)$')
+        ? int(request.auth.token.email.split('@')[0].split('_r')[1])
+        : 1;
     }
 
     function isInvitedOwner(data) {
       return isSignedIn() && (
         ('activated_uid' in data && data.activated_uid == request.auth.uid) ||
-        (isPhoneAuthEmail() && 'no_hp' in data && data.no_hp == request.auth.token.email.split('@')[0]) ||
+        (
+          isPhoneAuthEmail() &&
+          'no_hp' in data &&
+          data.no_hp == phoneAuthDigits() &&
+          (!('pin_version' in data) ? phoneAuthVersion() == 1 : phoneAuthVersion() == data.pin_version)
+        ) ||
         (!isPhoneAuthEmail() && 'email' in request.auth.token && request.auth.token.email is string && 'email' in data && data.email == request.auth.token.email.lower())
       );
     }
@@ -176,7 +191,7 @@ service cloud.firestore {
       return data.keys().hasAll(['perumahan_id', 'nama', 'role', 'status', 'status_hunian', 'is_deleted', 'created_at'])
         && data.keys().hasOnly([
           'perumahan_id', 'nama', 'no_rumah', 'no_kk', 'nik', 'no_hp', 'email',
-          'pin_awal', 'role', 'status', 'status_hunian', 'is_deleted',
+          'pin_awal', 'pin_version', 'role', 'status', 'status_hunian', 'is_deleted',
           'deleted_at', 'deleted_by', 'activated_uid', 'bulan_masuk', 'created_at', 'updated_at'
         ])
         && isValidId(data.perumahan_id)
@@ -187,15 +202,24 @@ service cloud.firestore {
         && (!('no_hp' in data) || (data.no_hp is string && data.no_hp.size() <= 32))
         && (!('email' in data) || (data.email is string && data.email.size() <= 254))
         && (!('pin_awal' in data) || (data.pin_awal is string && data.pin_awal.size() <= 32))
+        && (!('pin_version' in data) || (data.pin_version is number && data.pin_version >= 1 && data.pin_version <= 1000))
         && data.role is string && data.role in ['super_admin', 'ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']
         && data.status is string && data.status in ['pending', 'active']
         && data.status_hunian is string && data.status_hunian in ['aktif', 'alumni']
         && data.is_deleted is bool
         && (!('deleted_at' in data) || data.deleted_at == null || data.deleted_at is timestamp)
         && (!('deleted_by' in data) || data.deleted_by == null || (data.deleted_by is string && data.deleted_by.size() <= 128))
-        && (!('activated_uid' in data) || (data.activated_uid is string && data.activated_uid.size() <= 128))
+        && (!('activated_uid' in data) || data.activated_uid == null || (data.activated_uid is string && data.activated_uid.size() <= 128))
         && (!('bulan_masuk' in data) || (data.bulan_masuk is string && data.bulan_masuk.size() <= 16))
         && data.created_at is timestamp;
+    }
+
+    function isValidPhoneAuthVersion(data) {
+      return data.keys().hasAll(['version', 'perumahan_id', 'updated_at'])
+        && data.keys().hasOnly(['version', 'perumahan_id', 'updated_at'])
+        && data.version is number && data.version >= 1 && data.version <= 1000
+        && isValidId(data.perumahan_id)
+        && data.updated_at is timestamp;
     }
 
     function isValidUserMapping(data) {
@@ -794,7 +818,11 @@ service cloud.firestore {
           (
             resource.data.status == 'pending' &&
             (
-              (isPhoneAuthEmail() && resource.data.no_hp == request.auth.token.email.split('@')[0]) ||
+              (
+                isPhoneAuthEmail() &&
+                resource.data.no_hp == phoneAuthDigits() &&
+                (!('pin_version' in resource.data) ? phoneAuthVersion() == 1 : phoneAuthVersion() == resource.data.pin_version)
+              ) ||
               (!isPhoneAuthEmail() && 'email' in request.auth.token && request.auth.token.email is string && resource.data.email == request.auth.token.email.lower())
             )
           )
@@ -863,6 +891,26 @@ service cloud.firestore {
             )
           )
         );
+    }
+
+    // 4b. Versioned Phone-Auth PIN Reset Pointer (Keyed by SHA-256 hex of normalized phone; zero resident PII)
+    match /phone_auth_version/{phoneHash} {
+      allow get: if phoneHash.matches('^[a-f0-9]{64}$');
+      allow list: if false;
+      allow create: if isAccountNotRestricted()
+        && phoneHash.matches('^[a-f0-9]{64}$')
+        && isValidPhoneAuthVersion(incoming())
+        && incoming().updated_at == request.time
+        && (isSuperAdmin() || isPimpinan(incoming().perumahan_id));
+      allow update: if isAccountNotRestricted()
+        && phoneHash.matches('^[a-f0-9]{64}$')
+        && isValidPhoneAuthVersion(incoming())
+        && incoming().updated_at == request.time
+        && (
+          isSuperAdmin() ||
+          (isPimpinan(existing().perumahan_id) && incoming().perumahan_id == existing().perumahan_id)
+        );
+      allow delete: if isSuperAdmin();
     }
 
     // 5. User Mappings (UID -> perumahan_id & role)
