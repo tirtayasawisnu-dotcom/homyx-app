@@ -14,18 +14,26 @@ import {
 } from 'firebase/firestore';
 import {
   AlertTriangle,
+  Bug,
+  Building2,
   Check,
   Copy,
+  CreditCard,
   Eye,
   ExternalLink,
+  HelpCircle,
+  History,
   Loader2,
-  LogOut,
+  Megaphone,
   MessageCircle,
+  Newspaper,
   Plus,
+  Receipt,
   RefreshCw,
   Save,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
   Trash2,
   Users,
@@ -35,7 +43,6 @@ import {
 import { BUILTIN_FAQS, normalizeWaPhone628 } from '../data/faqSeedData';
 import { db } from '../firebase';
 import { useFirebase } from '../contexts/FirebaseContext';
-import { ThemeToggleButton } from '../contexts/ThemeContext';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import {
   createPlatformAnnouncement,
@@ -54,7 +61,7 @@ import {
   SANDBOX_WARGA_PIN,
   seedOrResetPlayStoreSandbox,
 } from '../services/sandboxDemoService';
-import { HomyxLogo } from './HomyxLogo';
+import { DashboardShell, type DashboardNavGroup } from './DashboardShell';
 import type {
   FaqPanduan,
   InvitedWarga,
@@ -612,82 +619,105 @@ export function SuperAdminPanel() {
     (a) => a.severity === 'kritis' || a.severity === 'tinggi'
   ).length;
 
+  const pendingTrxCount = trxList.filter((t) => t.status === 'menunggu_verifikasi').length;
+  const newBugCount = bugList.filter((b) => b.status === 'baru').length;
+  const pendingDeletionCount = deletionRequests.filter((r) => r.status === 'menunggu').length;
+
+  const superAdminNavGroups: DashboardNavGroup[] = [
+    {
+      id: 'utama',
+      items: [
+        { id: 'cms_iuran', label: 'CMS Iuran', icon: Receipt },
+        {
+          id: 'tenants',
+          label: 'Daftar Perumahan',
+          icon: Building2,
+          badgeCount: perumahanList.length,
+          badgeTone: 'neutral',
+        },
+        { id: 'cms', label: 'Konten Global (CMS)', icon: Newspaper },
+        {
+          id: 'verifikasi',
+          label: 'Verifikasi Langganan',
+          icon: CreditCard,
+          badgeCount: pendingTrxCount,
+          badgeTone: 'amber',
+        },
+      ],
+    },
+    {
+      id: 'platform',
+      title: 'Platform & Konten',
+      items: [
+        { id: 'tarif', label: 'Tarif & QRIS Perumahan', icon: SlidersHorizontal },
+        { id: 'broadcast', label: 'Broadcast Pengumuman', icon: Megaphone },
+        { id: 'faq', label: 'Kelola FAQ', icon: HelpCircle },
+      ],
+    },
+    {
+      id: 'keamanan',
+      title: 'Keamanan & Audit',
+      items: [
+        {
+          id: 'security_alerts',
+          label: 'Alert Keamanan',
+          icon: ShieldAlert,
+          badgeCount: activeSecurityAlertCount,
+          badgeTone: criticalOrHighAlertCount > 0 ? 'rose' : 'amber',
+        },
+        { id: 'privasi_pdp', label: 'Privasi & Insiden UU PDP', icon: ShieldCheck },
+        {
+          id: 'bug',
+          label: 'Laporan Bug',
+          icon: Bug,
+          badgeCount: newBugCount,
+          badgeTone: 'amber',
+        },
+        {
+          id: 'hapus_akun',
+          label: 'Hapus Akun',
+          icon: UserX,
+          badgeCount: pendingDeletionCount,
+          badgeTone: 'rose',
+        },
+        {
+          id: 'log_aktivitas',
+          label: 'Log Aktivitas Admin',
+          icon: History,
+          badgeCount: adminLogs.length,
+          badgeTone: 'neutral',
+        },
+      ],
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-clip">
-      <header className="bg-slate-900 dark:bg-slate-950 border-b border-slate-800 text-white px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-6">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <HomyxLogo variant="dark" size={26} />
-          <span className="hidden min-[420px]:inline text-slate-400">·</span>
-          <span className="hidden min-[420px]:inline text-sm text-emerald-300 font-medium truncate">Konsol Super Admin</span>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
-          {activeSecurityAlertCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('security_alerts')}
-              className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                criticalOrHighAlertCount > 0
-                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-              }`}
-              title="Buka Pusat Alert Keamanan"
-            >
-              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden min-[480px]:inline">Alert</span>
-              <span className="font-mono tabular-nums">{activeSecurityAlertCount}</span>
-            </button>
-          )}
-          <span className="hidden sm:inline text-slate-300">{user?.email}</span>
-          <ThemeToggleButton variant="dark-header" />
-          <button
-            type="button"
-            onClick={() => void signOutUser()}
-            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Keluar</span>
-          </button>
-        </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto px-3 sm:px-8 py-5 sm:py-6 space-y-6">
-        <div className="flex overflow-x-auto sm:flex-wrap gap-1.5 p-1.5 bg-slate-200/70 dark:bg-slate-900 dark:border dark:border-slate-800 rounded-lg">
-          {(
-            [
-              ['cms_iuran', 'CMS Iuran'],
-              ['tenants', `Daftar Perumahan (${perumahanList.length})`],
-              ['cms', 'Konten Global (CMS)'],
-              ['verifikasi', `Verifikasi Langganan (${trxList.filter((t) => t.status === 'menunggu_verifikasi').length})`],
-              ['tarif', 'Tarif & QRIS Perumahan'],
-              ['broadcast', 'Broadcast Pengumuman'],
-              ['security_alerts', `Alert Keamanan (${activeSecurityAlertCount})`],
-              ['privasi_pdp', 'Privasi & Insiden UU PDP'],
-              ['faq', 'Kelola FAQ'],
-              ['bug', `Laporan Bug (${bugList.filter((b) => b.status === 'baru').length})`],
-              [
-                'hapus_akun',
-                `Hapus Akun (${deletionRequests.filter((r) => r.status === 'menunggu').length})`,
-              ],
-              ['log_aktivitas', `Log Aktivitas Admin (${adminLogs.length})`],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveTab(id)}
-              className={`min-h-[44px] sm:min-h-[36px] px-3.5 py-2 text-xs font-semibold rounded-md cursor-pointer shrink-0 whitespace-nowrap ${
-                activeTab === id
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
+    <>
+      <DashboardShell
+        workspaceName="Konsol Super Admin"
+        workspaceMeta={`${perumahanList.length} perumahan terdaftar`}
+        userName={user?.displayName || user?.email || 'Super Admin'}
+        userRoleLabel="Super Admin"
+        userSubLabel={user?.email || undefined}
+        navGroups={superAdminNavGroups}
+        activeTabId={activeTab}
+        onSelectTab={(id) => setActiveTab(id as typeof activeTab)}
+        onSignOut={() => void signOutUser()}
+        alertAction={
+          activeSecurityAlertCount > 0
+            ? {
+                count: activeSecurityAlertCount,
+                tone: criticalOrHighAlertCount > 0 ? 'rose' : 'amber',
+                label: 'Buka Pusat Alert Keamanan',
+                onClick: () => setActiveTab('security_alerts'),
+              }
+            : undefined
+        }
+        pageSubtitle="Homyx Pusat · Pengelolaan multi-perumahan & kepatuhan"
+      >
+        <div className="space-y-6">
         {feedback && (
-          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm text-emerald-900 dark:text-emerald-200">
+          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl text-sm text-emerald-900 dark:text-emerald-200">
             {feedback}
           </div>
         )}
@@ -1771,7 +1801,8 @@ export function SuperAdminPanel() {
             </div>
           </div>
         )}
-      </main>
+        </div>
+      </DashboardShell>
 
       {selectedPerumahanId &&
         (() => {
@@ -2186,6 +2217,6 @@ export function SuperAdminPanel() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

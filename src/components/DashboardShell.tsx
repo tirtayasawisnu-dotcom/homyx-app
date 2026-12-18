@@ -1,0 +1,534 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Bell,
+  Bug,
+  ChevronDown,
+  KeyRound,
+  LogOut,
+  Menu,
+  Moon,
+  Sun,
+  User,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
+import { HomyxLogo } from './HomyxLogo';
+import { PWAInstallButton } from './PWAInstallButton';
+
+export interface DashboardNavItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  badgeCount?: number;
+  badgeTone?: 'neutral' | 'amber' | 'rose';
+}
+
+export interface DashboardNavGroup {
+  id: string;
+  title?: string;
+  defaultOpen?: boolean;
+  items: DashboardNavItem[];
+}
+
+interface DashboardShellProps {
+  workspaceName: string;
+  workspaceMeta?: string;
+  userName: string;
+  userRoleLabel: string;
+  userSubLabel?: string;
+  navGroups: DashboardNavGroup[];
+  activeTabId: string;
+  onSelectTab: (id: string) => void;
+  onSignOut: () => void;
+  onOpenBugReport?: () => void;
+  onOpenChangePin?: () => void;
+  alertAction?: {
+    count: number;
+    tone: 'amber' | 'rose';
+    label: string;
+    onClick: () => void;
+  };
+  topNotices?: ReactNode;
+  pageSubtitle?: string;
+  children: ReactNode;
+}
+
+function getUserInitials(name: string): string {
+  const clean = name.trim();
+  if (!clean) return 'U';
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+}
+
+export function DashboardShell({
+  workspaceName,
+  workspaceMeta,
+  userName,
+  userRoleLabel,
+  userSubLabel,
+  navGroups,
+  activeTabId,
+  onSelectTab,
+  onSignOut,
+  onOpenBugReport,
+  onOpenChangePin,
+  alertAction,
+  topNotices,
+  pageSubtitle,
+  children,
+}: DashboardShellProps) {
+  const { isDark, toggleTheme } = useTheme();
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  const allItems = navGroups.flatMap((g) => g.items);
+  const activeItem = allItems.find((item) => item.id === activeTabId) || allItems[0];
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [accountMenuOpen]);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileDrawerOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [mobileDrawerOpen]);
+
+  const toggleGroup = (groupId: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  const handleSelectNav = (id: string) => {
+    onSelectTab(id);
+    setMobileDrawerOpen(false);
+  };
+
+  const renderSidebarNav = () => (
+    <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      {/* Compact Workspace Context Card */}
+      <div className="px-3.5 py-3 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 space-y-0.5">
+        <p
+          className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate"
+          title={workspaceName}
+        >
+          {workspaceName}
+        </p>
+        {workspaceMeta && (
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            {workspaceMeta}
+          </p>
+        )}
+        <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 pt-0.5 truncate">
+          {userName} · {userRoleLabel}
+        </p>
+      </div>
+
+      {/* Grouped Navigation Sections */}
+      <div className="space-y-4">
+        {navGroups
+          .filter((group) => group.items.length > 0)
+          .map((group) => {
+            const isCollapsible = Boolean(group.title);
+            const hasActiveChild = group.items.some((i) => i.id === activeTabId);
+            const isCollapsed = isCollapsible && !hasActiveChild && Boolean(collapsedGroups[group.id]);
+
+            return (
+              <div key={group.id} className="space-y-1">
+                {group.title && (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.id)}
+                    aria-expanded={!isCollapsed}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <span className="truncate">{group.title}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                        isCollapsed ? '-rotate-90' : ''
+                      }`}
+                    />
+                  </button>
+                )}
+
+                {!isCollapsed && (
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeTabId === item.id;
+                      const showCount = typeof item.badgeCount === 'number' && item.badgeCount > 0;
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleSelectNav(item.id)}
+                          aria-current={active ? 'page' : undefined}
+                          className={`w-full min-h-[40px] flex items-center justify-between gap-2.5 px-3 py-2 text-[13px] rounded-xl transition-colors cursor-pointer text-left ${
+                            active
+                              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/90 dark:ring-slate-700/80'
+                              : 'text-slate-600 dark:text-slate-300 font-medium hover:bg-white/75 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2.5 min-w-0">
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${
+                                active
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }`}
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {showCount && (
+                            <span
+                              className={`text-[11px] font-mono tabular-nums font-semibold shrink-0 ${
+                                item.badgeTone === 'rose'
+                                  ? 'text-rose-600 dark:text-rose-400'
+                                  : item.badgeTone === 'amber'
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              {item.badgeCount}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+      </div>
+    </div>
+  );
+
+  const renderSidebarFooter = () => (
+    <div className="p-3 border-t border-slate-200/80 dark:border-slate-800 space-y-1.5 shrink-0">
+      <PWAInstallButton variant="sidebar" />
+      {onOpenBugReport && (
+        <button
+          type="button"
+          onClick={() => {
+            setMobileDrawerOpen(false);
+            onOpenBugReport();
+          }}
+          className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors cursor-pointer text-left"
+        >
+          <Bug className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+          <span className="truncate">Beri masukan / Lapor Bug</span>
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen overflow-x-clip bg-[#047857] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col print:bg-white print:text-slate-900">
+      {/* Top Emerald Command Bar — seamlessly matches Android TWA theme-color (#047857) */}
+      <header className="sticky top-0 z-30 h-14 px-3 sm:px-5 bg-[#047857] dark:bg-slate-950 text-white flex items-center justify-between gap-3 shrink-0 no-print">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            aria-label="Buka menu navigasi"
+            className="lg:hidden min-w-[44px] min-h-[44px] -ml-1.5 inline-flex items-center justify-center rounded-xl text-white/90 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+
+          <HomyxLogo
+            variant="dark"
+            size={26}
+            wordmarkClassName="text-base sm:text-lg font-bold tracking-tight text-white"
+          />
+
+          <span aria-hidden="true" className="hidden md:inline text-white/35">
+            /
+          </span>
+          <span className="hidden md:inline text-xs font-medium text-emerald-50/90 truncate max-w-[260px]">
+            {workspaceName}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {alertAction && alertAction.count > 0 && (
+            <button
+              type="button"
+              onClick={alertAction.onClick}
+              title={alertAction.label}
+              aria-label={`${alertAction.label} (${alertAction.count})`}
+              className="relative min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl bg-white/12 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <Bell className="w-4 h-4 shrink-0" />
+              <span
+                className={`text-[11px] font-mono tabular-nums font-bold px-1.5 py-0.5 rounded-md ${
+                  alertAction.tone === 'rose'
+                    ? 'bg-rose-500 text-white'
+                    : 'bg-amber-400 text-slate-950'
+                }`}
+              >
+                {alertAction.count}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+            title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+          >
+            {isDark ? (
+              <Sun className="w-4 h-4 text-amber-300" />
+            ) : (
+              <Moon className="w-4 h-4 text-emerald-50" />
+            )}
+          </button>
+
+          {/* Account Menu Dropdown */}
+          <div className="relative" ref={accountMenuRef}>
+            <button
+              type="button"
+              onClick={() => setAccountMenuOpen((prev) => !prev)}
+              aria-haspopup="menu"
+              aria-expanded={accountMenuOpen}
+              aria-label="Menu akun pengguna"
+              className="min-h-[40px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-white/12 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <span className="w-7 h-7 rounded-lg bg-white text-[#047857] dark:bg-emerald-500/20 dark:text-emerald-200 text-xs font-bold inline-flex items-center justify-center shrink-0">
+                {getUserInitials(userName)}
+              </span>
+              <span className="hidden sm:inline text-xs font-medium text-white max-w-[140px] truncate">
+                {userName}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-white/80 shrink-0 transition-transform duration-150 ${
+                  accountMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {accountMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-64 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 text-slate-900 dark:text-slate-100 z-50"
+              >
+                <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <User className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                      {userName}
+                    </p>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {userRoleLabel}
+                    {userSubLabel ? ` · ${userSubLabel}` : ''}
+                  </p>
+                </div>
+
+                <div className="p-1.5 space-y-0.5">
+                  {onOpenChangePin && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        onOpenChangePin();
+                      }}
+                      className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer text-left"
+                    >
+                      <KeyRound className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                      <span>Ganti PIN Akun</span>
+                    </button>
+                  )}
+
+                  {onOpenBugReport && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        onOpenBugReport();
+                      }}
+                      className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer text-left"
+                    >
+                      <Bug className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                      <span>Beri Masukan / Lapor Bug</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      toggleTheme();
+                    }}
+                    className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer text-left"
+                  >
+                    {isDark ? (
+                      <Sun className="w-4 h-4 text-amber-400 shrink-0" />
+                    ) : (
+                      <Moon className="w-4 h-4 text-slate-500 shrink-0" />
+                    )}
+                    <span>{isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}</span>
+                  </button>
+                </div>
+
+                <div className="border-t border-slate-100 dark:border-slate-800 p-1.5">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      onSignOut();
+                    }}
+                    className="w-full min-h-[40px] flex items-center gap-2.5 px-2.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer text-left"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    <span>Keluar Akun</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Rounded Framed SaaS Workspace Shell */}
+      <div className="flex-1 flex flex-col lg:px-2 lg:pb-2 min-w-0 print:p-0">
+        <div className="flex-1 flex min-w-0 bg-white dark:bg-slate-950 rounded-t-2xl lg:rounded-2xl border-t lg:border border-emerald-900/15 dark:border-slate-800 shadow-sm overflow-x-clip print:rounded-none print:border-0 print:shadow-none">
+          {/* Desktop Left Sidebar — Soft Neutral Gray Canvas (Hostinger style) */}
+          <aside className="hidden lg:flex lg:w-[252px] lg:shrink-0 lg:flex-col lg:sticky lg:top-14 lg:h-[calc(100dvh-64px)] bg-[#F4F5F7] dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 lg:rounded-l-2xl no-print">
+            {renderSidebarNav()}
+            {renderSidebarFooter()}
+          </aside>
+
+          {/* Main Workspace Canvas */}
+          <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-slate-950 lg:rounded-r-2xl pb-24 lg:pb-8 print:pb-0 print:rounded-none">
+            {/* Mobile Horizontal Quick-Switch Nav Strip (non-sticky so sticky cap stays <= 10%) */}
+            <nav
+              aria-label="Navigasi Cepat Mobile"
+              className="lg:hidden bg-[#F4F5F7] dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 px-3 overflow-x-auto no-print"
+            >
+              <div className="flex items-center gap-1.5 py-2">
+                {allItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTabId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectNav(item.id)}
+                      className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 text-xs rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
+                          : 'text-slate-600 dark:text-slate-300 font-medium hover:bg-white/70 dark:hover:bg-slate-800/60'
+                      }`}
+                    >
+                      <Icon
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          active
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      />
+                      <span>{item.label}</span>
+                      {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+                        <span className="text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-semibold">
+                          ({item.badgeCount})
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+
+            {/* Banners / SOS / Offline Notices */}
+            {topNotices}
+
+            {/* Main Viewport Container */}
+            <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-7 lg:px-8 py-5 sm:py-7 min-w-0 space-y-5">
+              {/* Crisp Workspace Page Header */}
+              <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 pb-3 border-b border-slate-200/80 dark:border-slate-800/90 no-print">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
+                  {activeItem?.label || 'Beranda'}
+                </h1>
+                {pageSubtitle && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {pageSubtitle}
+                  </p>
+                )}
+              </div>
+
+              {children}
+            </main>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Slide-Over Navigation Drawer */}
+      {mobileDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu navigasi"
+        >
+          <div
+            className="fixed inset-0 bg-slate-950/55 backdrop-blur-[1px]"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+          <div className="relative z-10 w-[280px] max-w-[85vw] h-full bg-[#F4F5F7] dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col shadow-2xl">
+            <div className="h-14 px-4 bg-[#047857] dark:bg-slate-950 text-white flex items-center justify-between gap-2 shrink-0">
+              <HomyxLogo
+                variant="dark"
+                size={24}
+                wordmarkClassName="text-base font-bold tracking-tight text-white"
+              />
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="Tutup menu"
+                className="min-w-[44px] min-h-[44px] -mr-2 inline-flex items-center justify-center rounded-xl text-white/90 hover:bg-white/15 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderSidebarNav()}
+            {renderSidebarFooter()}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
