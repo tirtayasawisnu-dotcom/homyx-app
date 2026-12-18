@@ -306,7 +306,7 @@ export function LegalPages({
                     b. Akun &amp; Kontak Komunikasi
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Nomor HP / WhatsApp aktif, alamat Email, tautan autentikasi Akun Google (OAuth), peran pengguna (Warga, Pengurus, Satpam), serta PIN / Password yang dikelola dan disimpan secara terenkripsi.
+                    Nomor HP / WhatsApp aktif, alamat Email, tautan autentikasi Akun Google (OAuth), peran pengguna (Warga, Pengurus, Satpam), PIN / Password yang dikelola secara terenkripsi, serta kode sidik kriptografi satu arah (<em>hash</em> SHA-256) tanpa memuat nomor HP mentah yang digunakan khusus untuk sinkronisasi versi keamanan saat reset PIN.
                   </p>
                 </div>
 
@@ -324,7 +324,7 @@ export function LegalPages({
                     d. Keamanan Lingkungan &amp; Audit
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Log aktivasi sinyal darurat (SOS) beserta kategori/lokasi rumah pelapor, foto laporan keluhan/keamanan warga, akses tautan CCTV lingkungan sesuai hak akses peran, catatan permohonan penghapusan akun, serta log aktivitas administratif pengurus.
+                    Log aktivasi sinyal darurat (SOS) beserta kategori/lokasi rumah pelapor, foto laporan keluhan/keamanan warga, akses tautan CCTV lingkungan sesuai hak akses peran, catatan permohonan penghapusan akun, serta log aktivitas administratif dan keamanan akun oleh pengurus (seperti reset PIN atau pembaruan kontak warga).
                   </p>
                 </div>
               </div>
@@ -553,17 +553,20 @@ export function LegalPages({
               </div>
             </section>
 
-            {/* Section 5: Etika Penggunaan & Fitur Darurat (SOS) */}
+            {/* Section 5: Keamanan Akun, Etika Penggunaan & Fitur Darurat (SOS) */}
             <section className="space-y-3">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <ShieldAlert className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span>5. Etika Penggunaan &amp; Fitur Darurat (SOS)</span>
+                <span>5. Keamanan Akun, Etika Penggunaan &amp; Fitur Darurat (SOS)</span>
               </h2>
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
-                  Demi kenyamanan dan ketertiban bersama, seluruh pengguna wajib mematuhi etika penggunaan berikut:
+                  Demi keamanan akun, kenyamanan, dan ketertiban bersama, seluruh pengguna wajib mematuhi ketentuan berikut:
                 </p>
                 <ul className="list-disc pl-5 space-y-1.5">
+                  <li>
+                    <strong>Kerahasiaan Akun, Ganti PIN &amp; Reset PIN:</strong> Setiap pengguna bertanggung jawab penuh menjaga kerahasiaan PIN/password akunnya dan diimbau segera mengganti PIN awal melalui menu <strong>Ganti PIN</strong> di dalam aplikasi. Untuk akun berbasis Email, pemulihan PIN dilakukan secara mandiri melalui fitur <strong>Lupa PIN?</strong> ke email terdaftar. Khusus akun warga berbasis Nomor HP, apabila lupa PIN atau mengganti kontak (HP/Email), Pengurus Lingkungan yang sah berwenang melakukan <strong>Reset PIN / Pembaruan Kontak</strong> setelah memverifikasi identitas warga yang bersangkutan; tindakan reset otomatis menonaktifkan PIN lama tanpa menghapus riwayat iuran keluarga.
+                  </li>
                   <li>
                     <strong>Penggunaan Fitur Darurat (SOS):</strong> Tombol DARURAT SOS hanya diperuntukkan bagi kondisi darurat nyata (keamanan/pencurian, kebakaran, medis/ambulans, atau bencana). Pengguna dilarang keras menyalahgunakan tombol SOS untuk laporan palsu, uji coba berulang yang mengganggu, atau keisengan (<em>prank</em>).
                   </li>
@@ -624,7 +627,7 @@ export function LegalPages({
                   </h3>
                   <ol className="list-decimal pl-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
                     <li>Masuk (Login) ke aplikasi <strong>Homyx</strong> menggunakan Akun Google atau Nomor HP &amp; PIN Anda.</li>
-                    <li>Buka menu <strong>Hapus Akun</strong> di navigasi samping (desktop) atau bilah navigasi (HP).</li>
+                    <li>Buka menu <strong>Hapus Akun</strong> di navigasi samping (desktop) atau melalui tombol <strong>Menu</strong> di pojok kiri atas (HP).</li>
                     <li>Pilih <strong>Opsi 1: Ajukan Penghapusan</strong> ke Pengurus/Admin, atau <strong>Opsi 2: Hapus Akun Permanen Sekarang</strong> untuk menghapus akun secara mandiri dan seketika.</li>
                   </ol>
                   {isLoggedInMember && onOpenInAppDelete && (
