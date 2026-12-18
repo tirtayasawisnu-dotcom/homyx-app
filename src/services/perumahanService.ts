@@ -2962,7 +2962,8 @@ export async function migrateWargaContact(
   oldInvite: InvitedWarga,
   newContact: { no_hp?: string; email?: string; pin_awal?: string },
   actorUid: string,
-  auditActor?: AdminAuditActor
+  auditActor?: AdminAuditActor,
+  fallbackOldUid?: string
 ): Promise<void> {
   const identifier = newContact.no_hp?.trim() || newContact.email?.trim();
   if (!identifier) {
@@ -2973,6 +2974,7 @@ export async function migrateWargaContact(
     ? normalizePhoneDigits(newContact.no_hp)
     : oldInvite.no_hp || '';
   const cleanPin = (newContact.pin_awal || oldInvite.pin_awal || '123456').trim();
+  const oldUid = (oldInvite.activated_uid || fallbackOldUid || '').trim();
 
   // Apabila nomor HP yang dimasukkan sama dengan data lama dan akun sudah pernah diaktivasi,
   // otomatis naikkan versi akses phone_auth_version agar PIN baru langsung aktif menggantikan PIN lama.
@@ -2981,8 +2983,8 @@ export async function migrateWargaContact(
     newId.startsWith('hp_') &&
     normalizedPhone.length >= 9 &&
     normalizedPhone !== SANDBOX_DEMO_PHONE_DIGITS &&
-    Boolean(oldInvite.activated_uid || oldInvite.status === 'active') &&
-    oldInvite.activated_uid !== actorUid;
+    Boolean(oldUid || oldInvite.status === 'active') &&
+    oldUid !== actorUid;
 
   let nextPinVersion = Math.max(1, Math.floor(Number(oldInvite.pin_version || 1)));
   let phoneHash = '';
@@ -2992,7 +2994,6 @@ export async function migrateWargaContact(
     phoneHash = await hashPhoneForVersionLookup(normalizedPhone);
   }
 
-  const oldUid = (oldInvite.activated_uid || '').trim();
   let oldUserExists = false;
   if (isSamePhoneReset && oldUid && oldUid !== actorUid) {
     try {

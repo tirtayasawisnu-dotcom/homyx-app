@@ -479,18 +479,16 @@ export function TabWarga({
     [rawImportMatrix, perumahanId, existingPhoneSet, existingNikSet]
   );
 
-  // Migrate Contact Modal
-  const [migrateTarget, setMigrateTarget] = useState<InvitedWarga | null>(null);
-  const [migHp, setMigHp] = useState('');
-  const [migEmail, setMigEmail] = useState('');
-  const [migPin, setMigPin] = useState('123456');
-
-  // Reset PIN Modal (Nomor HP + PIN)
-  const [resetPinTarget, setResetPinTarget] = useState<{
+  // Unified Akses Login Modal (Reset PIN + Ubah No. HP / Email)
+  const [accessModalTarget, setAccessModalTarget] = useState<{
     invite: InvitedWarga;
     fallbackOldUid?: string;
   } | null>(null);
+  const [accessModalTab, setAccessModalTab] = useState<'reset_pin' | 'migrate_contact'>('reset_pin');
   const [resetPinValue, setResetPinValue] = useState('123456');
+  const [migHp, setMigHp] = useState('');
+  const [migEmail, setMigEmail] = useState('');
+  const [migPin, setMigPin] = useState('123456');
 
   // Serah Terima Jabatan Modal
   const [handoverSource, setHandoverSource] = useState<WargaDirectoryUser | null>(null);
@@ -1105,23 +1103,36 @@ export function TabWarga({
     }
   };
 
+  const openAccessModal = (invite: InvitedWarga, fallbackOldUid?: string) => {
+    const isSelf = invite.activated_uid === userUid || fallbackOldUid === userUid;
+    const canResetPin = Boolean(invite.no_hp && invite.no_hp.trim()) && !isSelf;
+    setAccessModalTarget({ invite, fallbackOldUid });
+    setAccessModalTab(canResetPin ? 'reset_pin' : 'migrate_contact');
+    setResetPinValue('123456');
+    setMigHp(invite.no_hp || '');
+    setMigEmail(invite.email || '');
+    setMigPin('123456');
+  };
+
   const handleMigrate = async (e: FormEvent) => {
     e.preventDefault();
-    if (!migrateTarget) return;
+    if (!accessModalTarget) return;
     setErrorMsg(null);
+    setFeedback(null);
     setIsBusy(true);
     try {
       await migrateWargaContact(
         perumahanId,
-        migrateTarget,
+        accessModalTarget.invite,
         { no_hp: migHp, email: migEmail, pin_awal: migPin },
         userUid,
-        auditActor
+        auditActor,
+        accessModalTarget.fallbackOldUid
       );
-      setFeedback(`Akses login ${migrateTarget.nama} berhasil dimigrasikan.`);
-      setMigrateTarget(null);
+      setFeedback(`Kontak & akses login ${accessModalTarget.invite.nama} berhasil diperbarui.`);
+      setAccessModalTarget(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal migrasi kontak.');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memperbarui kontak login.');
     } finally {
       setIsBusy(false);
     }
@@ -1138,7 +1149,7 @@ export function TabWarga({
 
   const handleResetWargaPin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!resetPinTarget) return;
+    if (!accessModalTarget) return;
     setErrorMsg(null);
     setFeedback(null);
     setIsBusy(true);
@@ -1146,16 +1157,16 @@ export function TabWarga({
       const cleanNewPin = resetPinValue.trim();
       const res = await resetWargaPinByPengurus(
         perumahanId,
-        resetPinTarget.invite,
+        accessModalTarget.invite,
         cleanNewPin,
         userUid,
         auditActor,
-        resetPinTarget.fallbackOldUid
+        accessModalTarget.fallbackOldUid
       );
       setFeedback(
-        `PIN login ${resetPinTarget.invite.nama} (HP ${res.normalizedPhone}) berhasil direset ke "${cleanNewPin}". PIN lama sudah dinonaktifkan; warga dapat langsung masuk memakai Nomor HP yang sama dan PIN baru ini.`
+        `PIN login ${accessModalTarget.invite.nama} (HP ${res.normalizedPhone}) berhasil direset ke "${cleanNewPin}". PIN lama sudah dinonaktifkan; warga dapat langsung masuk memakai Nomor HP yang sama dan PIN baru ini.`
       );
-      setResetPinTarget(null);
+      setAccessModalTarget(null);
       setResetPinValue('123456');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal mereset PIN warga.');
@@ -1717,34 +1728,14 @@ export function TabWarga({
                       </>
                     ) : (
                       <>
-                        {row.inviteDoc && row.inviteDoc.no_hp && row.inviteDoc.activated_uid !== userUid && row.userDoc?.uid !== userUid && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setResetPinTarget({
-                                invite: row.inviteDoc!,
-                                fallbackOldUid: row.userDoc?.uid,
-                              });
-                              setResetPinValue('123456');
-                            }}
-                            className="flex-1 min-[420px]:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg cursor-pointer"
-                          >
-                            <KeyRound className="w-3.5 h-3.5" />
-                            <span>Reset PIN</span>
-                          </button>
-                        )}
                         {row.inviteDoc && (
                           <button
                             type="button"
-                            onClick={() => {
-                              setMigrateTarget(row.inviteDoc!);
-                              setMigHp(row.inviteDoc!.no_hp || '');
-                              setMigEmail(row.inviteDoc!.email || '');
-                            }}
-                            className="flex-1 min-[420px]:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-lg cursor-pointer"
+                            onClick={() => openAccessModal(row.inviteDoc!, row.userDoc?.uid)}
+                            className="flex-1 min-[420px]:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg cursor-pointer"
                           >
-                            <PhoneForwarded className="w-3.5 h-3.5" />
-                            <span>Migrasi Kontak</span>
+                            <KeyRound className="w-3.5 h-3.5" />
+                            <span>Reset PIN / Kontak</span>
                           </button>
                         )}
                         {subTab === 'aktif' && (
@@ -1897,34 +1888,14 @@ export function TabWarga({
                           </div>
                         ) : (
                           <div className="inline-flex items-center gap-1">
-                            {row.inviteDoc && row.inviteDoc.no_hp && row.inviteDoc.activated_uid !== userUid && row.userDoc?.uid !== userUid && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setResetPinTarget({
-                                    invite: row.inviteDoc!,
-                                    fallbackOldUid: row.userDoc?.uid,
-                                  });
-                                  setResetPinValue('123456');
-                                }}
-                                title="Reset PIN Login Warga"
-                                className="p-1.5 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/60 rounded-lg cursor-pointer"
-                              >
-                                <KeyRound className="w-4 h-4" />
-                              </button>
-                            )}
                             {row.inviteDoc && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setMigrateTarget(row.inviteDoc!);
-                                  setMigHp(row.inviteDoc!.no_hp || '');
-                                  setMigEmail(row.inviteDoc!.email || '');
-                                }}
-                                title="Migrasi No. HP / Email"
-                                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
+                                onClick={() => openAccessModal(row.inviteDoc!, row.userDoc?.uid)}
+                                title="Reset PIN / Ubah Kontak Login"
+                                className="p-1.5 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/60 rounded-lg cursor-pointer"
                               >
-                                <PhoneForwarded className="w-4 h-4" />
+                                <KeyRound className="w-4 h-4" />
                               </button>
                             )}
                             {subTab === 'aktif' && (
@@ -2335,136 +2306,259 @@ export function TabWarga({
         </div>
       )}
 
-      {/* Migrate Contact Modal */}
-      {migrateTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
-          <form
-            onSubmit={handleMigrate}
-            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto"
-          >
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
-              Migrasi No. HP / Email — {migrateTarget.nama}
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
-              Riwayat pembayaran rumah <span className="font-semibold text-slate-900 dark:text-slate-100">{migrateTarget.no_rumah}</span> tetap tersimpan utuh.
-            </p>
-            <input
-              type="tel"
-              value={migHp}
-              onChange={(e) => setMigHp(e.target.value)}
-              placeholder="Nomor HP Baru (08xxx)"
-              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
-            />
-            <input
-              type="email"
-              value={migEmail}
-              onChange={(e) => setMigEmail(e.target.value)}
-              placeholder="Email Google Baru (opsional)"
-              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
-            />
-            <input
-              type="text"
-              value={migPin}
-              onChange={(e) => setMigPin(e.target.value)}
-              placeholder="PIN Baru (6 digit)"
-              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
-            />
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-              Jika Nomor HP tetap sama dan PIN diubah, sistem otomatis menonaktifkan PIN lama agar warga bisa langsung masuk dengan PIN baru.
-            </p>
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <button type="button" onClick={() => setMigrateTarget(null)} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer">
-                Batal
-              </button>
-              <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer">
-                Simpan Migrasi
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {/* Unified Akses Login Modal (Reset PIN + Ubah No. HP / Email) */}
+      {accessModalTarget && (() => {
+        const targetInvite = accessModalTarget.invite;
+        const isSelfTarget =
+          targetInvite.activated_uid === userUid || accessModalTarget.fallbackOldUid === userUid;
+        const hasPhone = Boolean(targetInvite.no_hp && targetInvite.no_hp.trim());
 
-      {/* Reset PIN Warga Modal */}
-      {resetPinTarget && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            onSubmit={handleResetWargaPin}
-            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto shadow-2xl"
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
           >
-            <div className="flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
-                Reset PIN Login — {resetPinTarget.invite.nama}
-              </h3>
-            </div>
-            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-200 space-y-1">
-              <p>
-                Rumah <span className="font-mono font-semibold">{resetPinTarget.invite.no_rumah || '-'}</span> · HP{' '}
-                <span className="font-mono font-semibold">{resetPinTarget.invite.no_hp}</span>
-              </p>
-              <p className="leading-relaxed">
-                PIN lama warga akan otomatis dinonaktifkan. Warga cukup login ulang memakai Nomor HP yang sama dan PIN baru di bawah ini. Seluruh riwayat iuran rumah tetap utuh.
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="reset-pin-input"
-                className="block text-xs font-medium text-slate-700 dark:text-slate-300"
-              >
-                PIN Baru untuk Warga (minimal 6 karakter)
-              </label>
-              <input
-                id="reset-pin-input"
-                type="text"
-                required
-                minLength={6}
-                maxLength={32}
-                value={resetPinValue}
-                onChange={(e) => setResetPinValue(e.target.value)}
-                placeholder="Contoh: 123456"
-                className="w-full min-h-[44px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
-              />
-              <div className="flex items-center gap-2 pt-0.5">
+            <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 my-auto shadow-2xl">
+              <div className="flex items-start justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <KeyRound className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      Akses Login — {targetInvite.nama}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Rumah <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">{targetInvite.no_rumah || '-'}</span>
+                      {hasPhone ? (
+                        <>
+                          {' '}· HP <span className="font-mono">{targetInvite.no_hp}</span>
+                        </>
+                      ) : targetInvite.email ? (
+                        <>
+                          {' '}· <span className="font-mono">{targetInvite.email}</span>
+                        </>
+                      ) : null}
+                    </p>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setResetPinValue('123456')}
-                  className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:underline cursor-pointer"
+                  onClick={() => setAccessModalTarget(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer shrink-0"
+                  aria-label="Tutup"
                 >
-                  Pakai 123456
-                </button>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <button
-                  type="button"
-                  onClick={() => setResetPinValue(generateRandomSixDigitPin())}
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                >
-                  Acak 6 Digit Aman
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+
+              <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setAccessModalTab('reset_pin')}
+                  className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    accessModalTab === 'reset_pin'
+                      ? 'bg-white dark:bg-slate-700 text-amber-800 dark:text-amber-300 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Reset PIN</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAccessModalTab('migrate_contact')}
+                  className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    accessModalTab === 'migrate_contact'
+                      ? 'bg-white dark:bg-slate-700 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <PhoneForwarded className="w-3.5 h-3.5" />
+                  <span>Ganti HP / Email</span>
+                </button>
+              </div>
+
+              {accessModalTab === 'reset_pin' ? (
+                !hasPhone ? (
+                  <div className="space-y-4">
+                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">
+                        Akun ini tidak terdaftar dengan Nomor HP.
+                      </p>
+                      <p>
+                        Jika warga masuk memakai Email &amp; PIN, arahkan warga menekan tombol <strong>&ldquo;Lupa PIN?&rdquo;</strong> di halaman login agar tautan reset dikirim ke emailnya. Atau gunakan tab <strong>Ganti HP / Email</strong> untuk menambahkan Nomor HP.
+                      </p>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAccessModalTab('migrate_contact')}
+                        className="min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 cursor-pointer"
+                      >
+                        Ke Tab Ganti HP / Email
+                      </button>
+                    </div>
+                  </div>
+                ) : isSelfTarget ? (
+                  <div className="space-y-4">
+                    <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
+                      Anda tidak dapat mereset PIN akun Anda sendiri di sini. Gunakan tombol <strong>Ganti PIN</strong> pada menu akun Anda (sidebar/header).
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setAccessModalTarget(null)}
+                        className="min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleResetWargaPin} className="space-y-4">
+                    <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
+                      PIN lama warga akan otomatis dinonaktifkan. Warga cukup masuk ulang memakai Nomor HP yang sama dan PIN baru di bawah ini. Seluruh riwayat iuran rumah tetap utuh.
+                    </div>
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="reset-pin-input"
+                        className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                      >
+                        PIN Baru untuk Warga (minimal 6 karakter)
+                      </label>
+                      <input
+                        id="reset-pin-input"
+                        type="text"
+                        required
+                        minLength={6}
+                        maxLength={32}
+                        value={resetPinValue}
+                        onChange={(e) => setResetPinValue(e.target.value)}
+                        placeholder="Contoh: 123456"
+                        className="w-full min-h-[44px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                      />
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setResetPinValue('123456')}
+                          className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:underline cursor-pointer"
+                        >
+                          Pakai 123456
+                        </button>
+                        <span className="text-slate-300 dark:text-slate-700">·</span>
+                        <button
+                          type="button"
+                          onClick={() => setResetPinValue(generateRandomSixDigitPin())}
+                          className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                        >
+                          Acak 6 Digit Aman
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setAccessModalTarget(null)}
+                        className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isBusy}
+                        className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 rounded-lg cursor-pointer"
+                      >
+                        {isBusy ? 'Mereset PIN...' : 'Konfirmasi Reset PIN'}
+                      </button>
+                    </div>
+                  </form>
+                )
+              ) : (
+                <form onSubmit={handleMigrate} className="space-y-3.5">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Gunakan menu ini jika warga ganti Nomor HP atau Email login. Riwayat pembayaran rumah{' '}
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{targetInvite.no_rumah || '-'}</span> tetap tersimpan utuh.
+                  </p>
+                  <div className="space-y-1">
+                    <label htmlFor="mig-hp-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Nomor HP Baru
+                    </label>
+                    <input
+                      id="mig-hp-input"
+                      type="tel"
+                      value={migHp}
+                      onChange={(e) => setMigHp(e.target.value)}
+                      placeholder="Contoh: 0812xxxxxxxx"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="mig-email-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Email Baru (opsional)
+                    </label>
+                    <input
+                      id="mig-email-input"
+                      type="email"
+                      value={migEmail}
+                      onChange={(e) => setMigEmail(e.target.value)}
+                      placeholder="nama@gmail.com"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="mig-pin-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      PIN Awal untuk Kontak Baru (minimal 6 karakter)
+                    </label>
+                    <input
+                      id="mig-pin-input"
+                      type="text"
+                      minLength={6}
+                      maxLength={32}
+                      value={migPin}
+                      onChange={(e) => setMigPin(e.target.value)}
+                      placeholder="Contoh: 123456"
+                      className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                    />
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setMigPin('123456')}
+                        className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:underline cursor-pointer"
+                      >
+                        Pakai 123456
+                      </button>
+                      <span className="text-slate-300 dark:text-slate-700">·</span>
+                      <button
+                        type="button"
+                        onClick={() => setMigPin(generateRandomSixDigitPin())}
+                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                      >
+                        Acak 6 Digit Aman
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setAccessModalTarget(null)}
+                      className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isBusy}
+                      className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isBusy ? 'Menyimpan...' : 'Simpan Kontak Baru'}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setResetPinTarget(null)}
-                className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={isBusy}
-                className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 rounded-lg cursor-pointer"
-              >
-                {isBusy ? 'Mereset PIN...' : 'Konfirmasi Reset PIN'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+        );
+      })()}
 
       {/* Serah Terima Jabatan Modal */}
       {handoverSource && (
