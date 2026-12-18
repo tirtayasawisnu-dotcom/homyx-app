@@ -37,6 +37,9 @@ const FormLaporanBug = lazyWithRetry(() =>
 const LegalPages = lazyWithRetry(() =>
   import('./components/LegalPages').then((m) => ({ default: m.LegalPages }))
 );
+const PresentationPage = lazyWithRetry(() =>
+  import('./components/PresentationPage').then((m) => ({ default: m.PresentationPage }))
+);
 const SuperAdminPanel = lazyWithRetry(() =>
   import('./components/SuperAdminPanel').then((m) => ({ default: m.SuperAdminPanel }))
 );
@@ -715,6 +718,14 @@ function TenantPortal() {
             navigateTo('/');
           }}
         />
+      </Suspense>
+    );
+  }
+
+  if (currentPath === '/presentasi') {
+    return (
+      <Suspense fallback={renderLazyFallback}>
+        <PresentationPage onNavigate={navigateTo} />
       </Suspense>
     );
   }

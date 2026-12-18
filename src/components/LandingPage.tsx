@@ -919,6 +919,22 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               Hapus Akun
             </a>
             <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+            <a
+              href="/presentasi"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigate) {
+                  onNavigate('/presentasi');
+                } else {
+                  window.history.pushState({}, '', '/presentasi');
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                }
+              }}
+              className="inline-flex items-center min-h-[44px] sm:min-h-[36px] py-1 font-medium text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap"
+            >
+              Materi Presentasi (PDF)
+            </a>
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
             <span className="break-all">Kontak Admin Homyx: {(billingConfig.email_admin_pusat || '').trim() || 'halo@homyx.id'}</span>
             <span aria-hidden="true">·</span>
             <span>© {new Date().getFullYear()} Homyx</span>
