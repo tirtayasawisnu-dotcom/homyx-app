@@ -279,8 +279,8 @@ export function FormLaporanBug({
               )}
               <span>
                 {isUploadingScreenshot
-                  ? 'Mengunggah Screenshot ke Cloudinary...'
-                  : 'Pilih Gambar Screenshot (Cloudinary)'}
+                  ? 'Mengunggah Screenshot...'
+                  : 'Pilih Gambar Screenshot'}
               </span>
               <input
                 type="file"

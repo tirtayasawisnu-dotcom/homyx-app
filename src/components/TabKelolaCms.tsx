@@ -31,8 +31,6 @@ import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import { recordAdminActivity, type AdminAuditActor } from '../services/auditService';
 import type { CmsCategory, CmsContent, Perumahan, UserRole } from '../types/guyub';
 import {
-  CLOUDINARY_CLOUD_NAME,
-  CLOUDINARY_UPLOAD_PRESET,
   getOptimizedCloudinaryUrl,
   uploadImageToCloudinary,
 } from '../utils/cloudinaryUploader';
@@ -234,18 +232,12 @@ export function TabKelolaCms({
 
     setIsUploadingImage(true);
     setErrorMsg(null);
-    setUploadStatusMsg(
-      `Mengunggah gambar ke Cloudinary (${CLOUDINARY_CLOUD_NAME} / preset: ${CLOUDINARY_UPLOAD_PRESET})...`
-    );
+    setUploadStatusMsg('Mengunggah gambar...');
 
     try {
       const result = await uploadImageToCloudinary(file);
       setImageUrl(result.secure_url);
-      setUploadStatusMsg(
-        result.provider === 'cloudinary'
-          ? 'Gambar berhasil diunggah ke Cloudinary (secure_url tersimpan).'
-          : 'Gambar berhasil dioptimasi & siap disimpan.'
-      );
+      setUploadStatusMsg('Gambar berhasil diunggah & siap disimpan.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal mengunggah gambar.');
       setUploadStatusMsg(null);
@@ -591,21 +583,17 @@ export function TabKelolaCms({
             />
           </div>
 
-          {/* Unggah Gambar via Cloudinary Unsigned API (CLOUD_NAME = "pkzlsjuw", UPLOAD_PRESET = "guyubyuk_cms") */}
+          {/* Unggah Gambar */}
           <div className="space-y-2 pt-1">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 break-words">
-              Unggah Gambar (Cloudinary:{' '}
-              <code className="font-mono text-emerald-700 dark:text-emerald-400">
-                {CLOUDINARY_CLOUD_NAME} / {CLOUDINARY_UPLOAD_PRESET}
-              </code>
-              )
+              Unggah Gambar (Opsional)
             </label>
 
             <label className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-lg cursor-pointer">
               {isUploadingImage ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-emerald-700 dark:text-emerald-400" />
-                  <span>Mengunggah ke Cloudinary...</span>
+                  <span>Mengunggah gambar...</span>
                 </>
               ) : (
                 <>

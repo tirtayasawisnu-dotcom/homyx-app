@@ -975,7 +975,7 @@ export function TabIuran({
       setPayMsg(
         `Bukti pembayaran ${selectedPeriods.length} bulan (${formatRupiah(
           totalSelectedNominal
-        )}) berhasil diunggah ke Cloudinary & dikirim. Menunggu verifikasi Bendahara/Pengurus.`
+        )}) berhasil diunggah & dikirim. Menunggu verifikasi Bendahara/Pengurus.`
       );
       setProofFile(null);
       window.setTimeout(() => {
@@ -3163,7 +3163,7 @@ export function TabIuran({
             <form onSubmit={handleUploadWargaMultiMonthProof} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  Unggah 1 Bukti Transfer / QRIS untuk {wargaSelectedCount} Bulan Terpilih (Cloudinary · Otomatis dikompres maks 1080px)
+                  Unggah 1 Bukti Transfer / QRIS untuk {wargaSelectedCount} Bulan Terpilih (Otomatis dikompres)
                 </label>
                 <input
                   type="file"
@@ -3201,7 +3201,7 @@ export function TabIuran({
               {isUploadingPay && (
                 <div className="p-2.5 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-lg text-xs text-blue-800 dark:text-blue-200 flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>Mengompresi & mengunggah bukti transfer ke Cloudinary...</span>
+                  <span>Mengompresi & mengunggah bukti transfer...</span>
                 </div>
               )}
 
@@ -3223,7 +3223,7 @@ export function TabIuran({
                   {isUploadingPay && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>
                     {isUploadingPay
-                      ? 'Mengunggah ke Cloudinary...'
+                      ? 'Mengunggah bukti...'
                       : `Kirim Bukti (${wargaSelectedCount} Bulan)`}
                   </span>
                 </button>

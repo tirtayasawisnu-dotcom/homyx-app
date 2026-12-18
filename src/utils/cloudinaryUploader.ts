@@ -108,15 +108,15 @@ export async function uploadToCloudinary(
     }
     throw new Error(
       errDetail
-        ? `Gagal mengunggah ke Cloudinary: ${errDetail}`
-        : `Gagal mengunggah file ke Cloudinary (HTTP ${response.status}).`
+        ? `Gagal mengunggah file: ${errDetail}`
+        : `Gagal mengunggah file (HTTP ${response.status}).`
     );
   }
 
   const data = (await response.json()) as { secure_url?: string; url?: string };
   const secureUrl = data.secure_url || data.url;
   if (!secureUrl) {
-    throw new Error('Respons Cloudinary tidak menyertakan secure_url.');
+    throw new Error('Respons server unggahan tidak menyertakan tautan berkas.');
   }
 
   return secureUrl;

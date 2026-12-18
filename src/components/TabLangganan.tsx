@@ -122,7 +122,7 @@ export function TabLangganan({
       });
       setProofFile(null);
       setFeedback(
-        'Bukti pembayaran langganan berhasil diunggah ke Cloudinary & dikirim. Masa aktif perumahan akan diperpanjang otomatis begitu diverifikasi Admin Homyx.'
+        'Bukti pembayaran langganan berhasil diunggah & dikirim. Masa aktif perumahan akan diperpanjang otomatis begitu diverifikasi Admin Homyx.'
       );
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Gagal mengirim pembayaran.');
@@ -248,7 +248,7 @@ export function TabLangganan({
 
           <div className="space-y-2">
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-              Unggah Bukti Transfer / QRIS (Cloudinary · guyubyuk/bukti_transfer)
+              Unggah Bukti Transfer / QRIS
             </label>
             <input
               type="file"
@@ -289,7 +289,7 @@ export function TabLangganan({
             className="w-full min-h-[44px] py-3 px-4 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-2"
           >
             {isSending && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{isSending ? 'Mengunggah ke Cloudinary...' : 'Kirim Konfirmasi Pembayaran Langganan'}</span>
+            <span>{isSending ? 'Mengunggah bukti...' : 'Kirim Konfirmasi Pembayaran Langganan'}</span>
           </button>
         </form>
 

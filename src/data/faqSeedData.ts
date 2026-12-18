@@ -54,7 +54,7 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
     kategori: 'Pembayaran Iuran',
     pertanyaan: 'Bagaimana cara membayar iuran bulanan atau beberapa bulan sekaligus?',
     jawaban:
-      'Buka tab Beranda & Lapor (tekan "Bayar Iuran Bulan Ini") atau tab Iuran (tekan "Bayar Iuran" untuk memilih pembayaran 1 bulan atau beberapa bulan sekaligus). Pindai QRIS lingkungan, transfer ke rekening RT/RW, atau gunakan Payment Link yang tersedia, lalu unggah foto bukti transfer. Foto dikompresi otomatis di browser ke Cloudinary dan status berubah menjadi "Menunggu Verifikasi" hingga disetujui Bendahara/Pengurus.',
+      'Buka tab Beranda & Lapor (tekan "Bayar Iuran Bulan Ini") atau tab Iuran (tekan "Bayar Iuran" untuk memilih pembayaran 1 bulan atau beberapa bulan sekaligus). Pindai QRIS lingkungan, transfer ke rekening RT/RW, atau gunakan Payment Link yang tersedia, lalu unggah foto bukti transfer. Foto dikompresi otomatis di browser dan status berubah menjadi "Menunggu Verifikasi" hingga disetujui Bendahara/Pengurus.',
     urutan: 3,
   },
   {
@@ -184,7 +184,7 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
     kategori: 'Info & Pengumuman (CMS) & Surat',
     pertanyaan: 'Bagaimana mengelola Info & Pengumuman (CMS) dan Template Surat Perumahan?',
     jawaban:
-      'Gunakan tab Info & Pengumuman untuk membuat artikel, agenda, tata tertib, atau banner utama perumahan (status Draft/Published, fitur Pin/Sematkan, dan upload foto ke Cloudinary). Untuk surat, masuk ke Pengaturan > 4. Surat & Stempel untuk mengunggah kop/stempel RT dan menambah Template Surat Perumahan—Anda bisa mengunggah file contoh .docx atau .pdf untuk diekstrak otomatis lalu menyisipkan variabel seperti {NAMA_WARGA}, {NIK}, {NO_KK}, dan {TANGGAL_SURAT}.',
+      'Gunakan tab Info & Pengumuman untuk membuat artikel, agenda, tata tertib, atau banner utama perumahan (status Draft/Published, fitur Pin/Sematkan, dan lampiran foto). Untuk surat, masuk ke Pengaturan > 4. Surat & Stempel untuk mengunggah kop/stempel RT dan menambah Template Surat Perumahan—Anda bisa mengunggah file contoh .docx atau .pdf untuk diekstrak otomatis lalu menyisipkan variabel seperti {NAMA_WARGA}, {NIK}, {NO_KK}, dan {TANGGAL_SURAT}.',
     urutan: 17,
   },
   {

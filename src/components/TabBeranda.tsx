@@ -306,7 +306,7 @@ export function TabBeranda({
         is_susulan: payModal.is_susulan,
         bukti_url: secureUrl,
       });
-      setPayMsg('Bukti transfer berhasil diunggah ke Cloudinary & dikirim. Menunggu verifikasi Bendahara/Pengurus.');
+      setPayMsg('Bukti transfer berhasil diunggah & dikirim. Menunggu verifikasi Bendahara/Pengurus.');
       setProofFile(null);
       window.setTimeout(() => {
         setPayModal(null);
@@ -1218,7 +1218,7 @@ export function TabBeranda({
             <form onSubmit={handleUploadIuranProof} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  Unggah Bukti Transfer / QRIS (Cloudinary · Otomatis dikompres maks 1080px)
+                  Unggah Bukti Transfer / QRIS (Otomatis dikompres)
                 </label>
                 <input
                   type="file"
@@ -1256,7 +1256,7 @@ export function TabBeranda({
               {isUploadingPay && (
                 <div className="p-2.5 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-lg text-xs text-blue-800 dark:text-blue-200 flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span>Mengompresi & mengunggah bukti transfer ke Cloudinary...</span>
+                  <span>Mengompresi & mengunggah bukti transfer...</span>
                 </div>
               )}
 
@@ -1276,7 +1276,7 @@ export function TabBeranda({
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] text-sm font-semibold text-white bg-emerald-700 dark:bg-emerald-600 rounded-lg hover:bg-emerald-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
                 >
                   {isUploadingPay && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{isUploadingPay ? 'Mengunggah ke Cloudinary...' : 'Kirim Bukti Pembayaran'}</span>
+                  <span>{isUploadingPay ? 'Mengunggah bukti...' : 'Kirim Bukti Pembayaran'}</span>
                 </button>
               </div>
             </form>

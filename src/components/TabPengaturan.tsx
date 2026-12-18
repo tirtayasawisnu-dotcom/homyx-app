@@ -230,9 +230,9 @@ export function TabPengaturan({
         },
         updated_at: serverTimestamp(),
       });
-      setFeedback('Foto QRIS Perumahan berhasil diunggah ke Cloudinary & disimpan ke Firestore.');
+      setFeedback('Foto QRIS Perumahan berhasil diunggah & disimpan.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Gagal unggah QRIS ke Cloudinary.');
+      setFeedback(err instanceof Error ? err.message : 'Gagal mengunggah foto QRIS.');
     } finally {
       setIsSaving(false);
     }
@@ -259,7 +259,7 @@ export function TabPengaturan({
         },
         updated_at: serverTimestamp(),
       });
-      setFeedback('Gambar stempel/TTD berhasil diunggah ke Cloudinary & disimpan ke Firestore.');
+      setFeedback('Gambar stempel/TTD berhasil diunggah & disimpan.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Gagal unggah stempel.');
     } finally {
@@ -919,7 +919,7 @@ export function TabPengaturan({
 
           <div className="space-y-2">
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Gambar QRIS Statis Perumahan (Cloudinary · guyubyuk/qris)
+              Gambar QRIS Statis Perumahan
             </label>
             {qrisUrl && (
               <div className="flex items-center gap-3">
@@ -934,7 +934,7 @@ export function TabPengaturan({
             {isSaving && (
               <div className="flex items-center gap-2 text-xs text-blue-700 dark:text-blue-400">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Mengunggah ke Cloudinary & menyimpan...</span>
+                <span>Mengunggah & menyimpan...</span>
               </div>
             )}
             {isPimpinan && (
@@ -1101,7 +1101,7 @@ export function TabPengaturan({
             {/* Upload QRIS Perumahan langsung dari tab Setting Iuran */}
             <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Foto QRIS Iuran Perumahan (Cloudinary · guyubyuk/qris)
+                Foto QRIS Iuran Perumahan
               </label>
               {qrisUrl && (
                 <img

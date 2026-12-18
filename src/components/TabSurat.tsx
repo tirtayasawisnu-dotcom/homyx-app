@@ -268,8 +268,8 @@ export function TabSurat({
     setIsUploadingFile(true);
     setUploadProgress(
       isPdf
-        ? 'Mengunggah dokumen PDF ke Cloudinary (guyubyuk/surat)...'
-        : 'Mengompresi gambar (maks 1080px) & mengunggah ke Cloudinary (guyubyuk/surat)...'
+        ? 'Mengunggah dokumen PDF...'
+        : 'Mengompresi & mengunggah gambar lampiran...'
     );
 
     try {
@@ -282,10 +282,10 @@ export function TabSurat({
             : selected.name
         );
       }
-      setUploadProgress('Lampiran berhasil diunggah ke Cloudinary & siap dikirim.');
+      setUploadProgress('Lampiran berhasil diunggah & siap dikirim.');
     } catch (err) {
       setFeedback(
-        err instanceof Error ? err.message : 'Gagal mengunggah lampiran surat ke Cloudinary.'
+        err instanceof Error ? err.message : 'Gagal mengunggah lampiran surat.'
       );
       setUploadProgress(null);
     } finally {
@@ -316,8 +316,8 @@ export function TabSurat({
           fileLampiran.name.toLowerCase().endsWith('.pdf');
         setUploadProgress(
           isPdf
-            ? 'Mengunggah dokumen PDF ke Cloudinary (guyubyuk/surat)...'
-            : 'Mengompresi gambar (maks 1080px) & mengunggah ke Cloudinary (guyubyuk/surat)...'
+            ? 'Mengunggah dokumen PDF...'
+            : 'Mengompresi & mengunggah gambar lampiran...'
         );
         lampiranUrl = await uploadToCloudinary(fileLampiran, 'guyubyuk/surat');
       }
@@ -455,10 +455,10 @@ export function TabSurat({
           ? { ...prev, lampiran_url: secureUrl, keterangan_lampiran: file.name }
           : prev
       );
-      setFeedback('Lampiran surat berhasil diunggah ke Cloudinary & diperbarui.');
+      setFeedback('Lampiran surat berhasil diunggah & diperbarui.');
     } catch (err) {
       setFeedback(
-        err instanceof Error ? err.message : 'Gagal mengunggah lampiran surat ke Cloudinary.'
+        err instanceof Error ? err.message : 'Gagal mengunggah lampiran surat.'
       );
     } finally {
       setIsUploadingModalDoc(false);
@@ -566,7 +566,7 @@ export function TabSurat({
       <div className="no-print">
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Surat-Menyurat & Cetak PDF A4</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-          Terintegrasi langsung dengan <strong>Template surat perumahan</strong> ({activeTemplates.length} template baku aktif), penomoran atomik Firestore, dan lampiran Cloudinary.
+          Terintegrasi langsung dengan <strong>Template surat perumahan</strong> ({activeTemplates.length} template baku aktif), penomoran otomatis, dan lampiran dokumen digital.
         </p>
       </div>
 
@@ -837,7 +837,7 @@ export function TabSurat({
               </span>
             </label>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Format: JPEG, PNG, WEBP (kompres otomatis maks 1080px) atau PDF (Cloudinary · guyubyuk/surat)
+              Format: JPEG, PNG, WEBP (kompres otomatis) atau PDF
             </span>
           </div>
 
@@ -906,7 +906,7 @@ export function TabSurat({
           {isUploadingFile && (
             <div className="p-2.5 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded-lg text-xs text-blue-800 dark:text-blue-200 flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400 shrink-0" />
-              <span>{uploadProgress || 'Mengunggah ke Cloudinary...'}</span>
+              <span>{uploadProgress || 'Mengunggah lampiran...'}</span>
             </div>
           )}
 
@@ -919,7 +919,7 @@ export function TabSurat({
                 </span>
                 {uploadedLampiranUrl && (
                   <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                    ✓ Tersimpan di Cloudinary
+                    ✓ Lampiran tersimpan
                   </span>
                 )}
               </div>
@@ -1161,7 +1161,7 @@ export function TabSurat({
               {isPimpinan && selectedLampiran.status === 'menunggu' && (
                 <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-slate-700 dark:text-slate-200">
-                    Unggah / Perbarui Lampiran Surat (Pengurus · guyubyuk/surat):
+                    Unggah / Perbarui Lampiran Surat (Pengurus):
                   </span>
                   <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
                     {isUploadingModalDoc && (

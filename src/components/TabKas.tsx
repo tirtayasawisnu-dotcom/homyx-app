@@ -261,7 +261,7 @@ export function TabKas({
                         'guyubyuk/bukti_transfer'
                       );
                       setNotaFileBase64(secureUrl);
-                      setFeedback('Nota/bukti kas berhasil diunggah ke Cloudinary.');
+                      setFeedback('Nota/bukti kas berhasil diunggah.');
                     } catch (err) {
                       setFeedback(err instanceof Error ? err.message : 'Gagal mengunggah nota.');
                     } finally {
@@ -285,7 +285,7 @@ export function TabKas({
                 </span>
               </label>
               {notaFileBase64 && (
-                <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">✓ Terlampir (Cloudinary)</span>
+                <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">✓ Nota terlampir</span>
               )}
             </div>
 
