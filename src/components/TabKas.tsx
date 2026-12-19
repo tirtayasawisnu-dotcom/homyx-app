@@ -66,6 +66,17 @@ export function TabKas({
     };
   }, [kasList]);
 
+  // Untuk warga, hilangkan rincian transaksi pembayaran iuran per nama warga demi privasi
+  // (total nominal iuran tetap terhitung penuh pada Saldo Kas Masuk di atas)
+  const visibleKasList = useMemo(() => {
+    if (isPengurus) return kasList;
+    return kasList.filter(
+      (k) =>
+        k.sumber !== 'iuran_otomatis' &&
+        !/^iuran\b/i.test((k.kategori || '').trim())
+    );
+  }, [kasList, isPengurus]);
+
   const canModifyKas = (k: TransaksiKas): { allowed: boolean; lockedReason?: string } => {
     if (!isPengurus || k.status !== 'sah') return { allowed: false };
     if (isPimpinan) return { allowed: true };
@@ -168,20 +179,26 @@ export function TabKas({
       <div>
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Laporan Keuangan Kas Real-Time</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-          Seluruh kas masuk (otomatis dari iuran maupun manual) dan kas keluar tercatat transparan. Transaksi dibatalkan tetap tampil dengan tanda coret audit.
+          {isPengurus
+            ? 'Seluruh kas masuk (otomatis dari iuran maupun manual) dan kas keluar tercatat transparan. Transaksi dibatalkan tetap tampil dengan tanda coret audit.'
+            : 'Ringkasan saldo kas masuk, saldo kas keluar, dan saldo kas akhir lingkungan secara real-time. Rincian nama warga pembayar iuran tidak ditampilkan demi menjaga privasi.'}
         </p>
       </div>
 
       {/* Summary Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Total Kas Masuk (Sah)</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {isPengurus ? 'Total Kas Masuk (Sah)' : 'Saldo Kas Masuk'}
+          </p>
           <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
             {formatRupiah(totalMasuk)}
           </p>
         </div>
         <div className="min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Total Kas Keluar (Sah)</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {isPengurus ? 'Total Kas Keluar (Sah)' : 'Saldo Kas Keluar'}
+          </p>
           <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-red-700 dark:text-red-400">
             {formatRupiah(totalKeluar)}
           </p>
@@ -318,15 +335,26 @@ export function TabKas({
       )}
 
       {/* Ledger: Mobile Cards + Desktop Table */}
+      {(isPengurus || visibleKasList.length > 0) ? (
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        {!isPengurus && (
+          <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Rincian Pengeluaran &amp; Transaksi Kas Umum
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Total penerimaan iuran warga terakumulasi otomatis pada Saldo Kas Masuk tanpa menampilkan nama pembayar perorangan.
+            </p>
+          </div>
+        )}
         {/* Mobile Cards */}
         <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
-          {kasList.length === 0 ? (
+          {visibleKasList.length === 0 ? (
             <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
               Belum ada catatan transaksi kas.
             </div>
           ) : (
-            kasList.map((k) => {
+            visibleKasList.map((k) => {
               const isVoid = k.status === 'dibatalkan';
               const mod = canModifyKas(k);
               return (
@@ -449,14 +477,14 @@ export function TabKas({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {kasList.length === 0 ? (
+            {visibleKasList.length === 0 ? (
               <tr>
                 <td colSpan={isPengurus ? 6 : 5} className="py-8 text-center text-slate-500 dark:text-slate-400">
                   Belum ada catatan transaksi kas.
                 </td>
               </tr>
             ) : (
-              kasList.map((k) => {
+              visibleKasList.map((k) => {
                 const isVoid = k.status === 'dibatalkan';
                 const mod = canModifyKas(k);
                 return (
@@ -559,6 +587,11 @@ export function TabKas({
         </table>
         </div>
       </div>
+      ) : (
+        <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-xs text-slate-500 dark:text-slate-400">
+          Seluruh pemasukan iuran warga sudah terhitung pada <strong className="text-slate-700 dark:text-slate-200">Saldo Kas Masuk</strong> di atas. Rincian transaksi pengeluaran operasional akan tampil di sini saat dicatat oleh Pengurus.
+        </div>
+      )}
 
       {/* Void Modal */}
       {voidTarget && (
