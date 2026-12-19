@@ -12,6 +12,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  AlertTriangle,
   CheckCircle2,
   CreditCard,
   ExternalLink,
@@ -237,12 +238,181 @@ export function TabBeranda({
     currentHouse,
   ]);
 
+  // Past unpaid routine periods (tunggakan) for the logged-in household (works for Warga & Pengurus)
+  const pastUnpaidPeriods = useMemo(() => {
+    const tarif = Math.max(0, Number(perumahan.total_iuran_rutin ?? 0));
+    const matchesHousehold = (noKk?: string, uid?: string, wargaId?: string, noRumah?: string) => {
+      const cleanedKk = (noKk || noRumah || '').trim();
+      return Boolean(
+        (currentUserNoKk && cleanedKk === currentUserNoKk) ||
+          uid === userUid ||
+          wargaId === userUid ||
+          (currentHouse && noRumah === currentHouse)
+      );
+    };
+
+    const hasSettledOrPendingPayment = (m: number, y: number) =>
+      iuranList.some(
+        (p) =>
+          (!p.perumahan_id || p.perumahan_id === perumahan.id) &&
+          p.tipe === 'rutin' &&
+          !p.is_susulan &&
+          !p.pos_id &&
+          p.periode_bulan === m &&
+          p.periode_tahun === y &&
+          p.status !== 'dibatalkan' &&
+          p.status !== 'ditolak' &&
+          p.status !== 'belum_bayar' &&
+          matchesHousehold(p.no_kk, p.uid_warga, undefined, p.no_rumah)
+      );
+
+    const arrearsMap = new Map<
+      string,
+      {
+        key: string;
+        bulan: number;
+        tahun: number;
+        nominal: number;
+        tagihanId?: string;
+        rincian_pos?: RincianPosSnapshotItem[];
+      }
+    >();
+
+    // 1. Explicit unpaid past tagihan_iuran documents (including months before bulan_masuk)
+    for (const t of tagihanList) {
+      if (t.perumahan_id !== perumahan.id) continue;
+      if (
+        t.status === 'dibatalkan' ||
+        t.status === 'ditolak' ||
+        t.status === 'lunas' ||
+        t.status === 'menunggu_verifikasi'
+      ) {
+        continue;
+      }
+      if (t.is_susulan || t.pos_id || (t.tipe && t.tipe !== 'rutin')) continue;
+
+      let tYear = Number(t.tahun || 0);
+      let tMonth = Number(t.bulan || 0);
+      if ((!tYear || !tMonth) && t.periode_bulan && /^\d{4}-\d{2}$/.test(t.periode_bulan)) {
+        const [yStr, mStr] = t.periode_bulan.split('-');
+        tYear = Number(yStr);
+        tMonth = Number(mStr);
+      }
+      if (tYear < 2020 || tMonth < 1 || tMonth > 12) continue;
+
+      const isStrictlyPast =
+        tYear < currentYear || (tYear === currentYear && tMonth < currentMonth);
+      if (!isStrictlyPast) continue;
+
+      const periodeStr = formatPeriodeBulan(tYear, tMonth);
+      const deterministicId = buildTagihanDocId(
+        perumahan.id,
+        currentUserNoKk || userUid,
+        periodeStr
+      );
+      if (
+        t.id !== deterministicId &&
+        !matchesHousehold(t.no_kk, t.uid_warga, t.warga_id, t.no_rumah)
+      ) {
+        continue;
+      }
+      if (hasSettledOrPendingPayment(tMonth, tYear)) continue;
+
+      const nominal = Math.max(0, Number(t.total_nominal ?? t.nominal ?? tarif));
+      if (nominal <= 0) continue;
+
+      if (!arrearsMap.has(periodeStr)) {
+        arrearsMap.set(periodeStr, {
+          key: periodeStr,
+          bulan: tMonth,
+          tahun: tYear,
+          nominal,
+          tagihanId: t.id,
+          rincian_pos: resolveEffectiveRincianPos(
+            t.rincian_pos,
+            nominal,
+            perumahan.pos_iuran_rutin || [],
+            periodeStr
+          ),
+        });
+      }
+    }
+
+    // 2. Scan months from currentWarga.bulan_masuk up to (currentMonth - 1) in currentYear
+    if (tarif > 0 && currentWarga) {
+      let joinedYear = currentYear;
+      let joinedMonth = currentMonth;
+      if (currentWarga.bulan_masuk && /^\d{4}-\d{2}$/.test(currentWarga.bulan_masuk)) {
+        const [yStr, mStr] = currentWarga.bulan_masuk.split('-');
+        const bmY = Number(yStr);
+        const bmM = Number(mStr);
+        if (bmY >= 2020 && bmM >= 1 && bmM <= 12) {
+          joinedYear = bmY;
+          joinedMonth = bmM;
+        }
+      } else if (currentWarga.created_at && typeof currentWarga.created_at.toDate === 'function') {
+        const dt = currentWarga.created_at.toDate();
+        joinedYear = dt.getFullYear();
+        joinedMonth = dt.getMonth() + 1;
+      }
+      const startYear = joinedYear < currentYear ? currentYear : joinedYear;
+      const startMonth = joinedYear < currentYear ? 1 : joinedMonth;
+      if (startYear <= currentYear) {
+        for (let m = startMonth; m < currentMonth; m++) {
+          const periodeStr = formatPeriodeBulan(currentYear, m);
+          if (arrearsMap.has(periodeStr)) continue;
+          if (hasSettledOrPendingPayment(m, currentYear)) continue;
+          const settledBill = tagihanList.some(
+            (t) =>
+              t.perumahan_id === perumahan.id &&
+              !t.is_susulan &&
+              !t.pos_id &&
+              (t.periode_bulan === periodeStr || (t.bulan === m && t.tahun === currentYear)) &&
+              (t.status === 'lunas' || t.status === 'menunggu_verifikasi') &&
+              matchesHousehold(t.no_kk, t.uid_warga, t.warga_id, t.no_rumah)
+          );
+          if (settledBill) continue;
+          arrearsMap.set(periodeStr, {
+            key: periodeStr,
+            bulan: m,
+            tahun: currentYear,
+            nominal: tarif,
+            rincian_pos: resolveEffectiveRincianPos(
+              undefined,
+              tarif,
+              perumahan.pos_iuran_rutin || [],
+              periodeStr
+            ),
+          });
+        }
+      }
+    }
+
+    return Array.from(arrearsMap.values()).sort((a, b) =>
+      a.tahun !== b.tahun ? a.tahun - b.tahun : a.bulan - b.bulan
+    );
+  }, [
+    tagihanList,
+    iuranList,
+    perumahan.id,
+    perumahan.total_iuran_rutin,
+    perumahan.pos_iuran_rutin,
+    currentUserNoKk,
+    userUid,
+    currentHouse,
+    currentWarga,
+    currentMonth,
+    currentYear,
+  ]);
+
   // Payment modal state
   const [payModal, setPayModal] = useState<{
     tipe: 'rutin' | 'sekali_bayar';
     tagihanId?: string;
     judul: string;
     nominal: number;
+    periode_bulan?: number;
+    periode_tahun?: number;
     rincian_pos?: RincianPosSnapshotItem[];
     pos_id?: string;
     is_susulan?: boolean;
@@ -299,8 +469,8 @@ export function TabBeranda({
         no_kk: currentUserNoKk,
         tipe: payModal.tipe,
         tagihan_id: payModal.tagihanId,
-        periode_bulan: currentMonth,
-        periode_tahun: currentYear,
+        periode_bulan: payModal.periode_bulan ?? currentMonth,
+        periode_tahun: payModal.periode_tahun ?? currentYear,
         nominal: payModal.nominal,
         rincian_pos: payModal.rincian_pos,
         pos_id: payModal.pos_id,
@@ -567,6 +737,65 @@ export function TabBeranda({
                 <span>Bayar Iuran Bulan Ini</span>
               </button>
             )}
+          </div>
+        </section>
+      )}
+
+      {/* Tunggakan Iuran Bulan Sebelumnya (Warga & Pengurus) */}
+      {!isSecurity && pastUnpaidPeriods.length > 0 && (
+        <section className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-xl p-4 sm:p-5 space-y-3">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-amber-950 dark:text-amber-100">
+                Tunggakan Iuran Bulan Sebelumnya ({pastUnpaidPeriods.length} Bulan)
+              </h3>
+              <p className="text-xs text-amber-900 dark:text-amber-300 mt-0.5">
+                {isPengurus
+                  ? `Iuran pribadi rumah Anda (${currentHouse || '-'}) memiliki tagihan bulan lalu yang belum dibayar.`
+                  : 'Rumah Anda memiliki tagihan iuran bulan sebelumnya yang belum dibayar.'}
+              </p>
+            </div>
+          </div>
+          <div className="divide-y divide-amber-200/80 dark:divide-amber-800/70">
+            {pastUnpaidPeriods.map((item) => (
+              <div
+                key={item.key}
+                className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
+                    Iuran Rutin {NAMA_BULAN_ID[item.bulan - 1]} {item.tahun}
+                  </p>
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    Status: <span className="font-semibold text-red-700 dark:text-red-300">Menunggak</span>
+                  </p>
+                </div>
+                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                  <span className="font-mono tabular-nums font-bold text-sm text-amber-950 dark:text-amber-100">
+                    {formatRupiah(item.nominal)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPayModal({
+                        tipe: 'rutin',
+                        tagihanId: item.tagihanId,
+                        judul: `Tunggakan Iuran ${NAMA_BULAN_ID[item.bulan - 1]} ${item.tahun}`,
+                        nominal: item.nominal,
+                        periode_bulan: item.bulan,
+                        periode_tahun: item.tahun,
+                        rincian_pos: item.rincian_pos,
+                      })
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-lg cursor-pointer"
+                  >
+                    <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                    <span>Bayar Tunggakan</span>
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       )}

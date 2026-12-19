@@ -513,28 +513,78 @@ export function TabIuran({
     const startMonth =
       joinedYear < currentYear ? 1 : joinedYear === currentYear ? joinedMonth : joinedMonth;
 
-    // Jika tarif lingkungan masih Rp 0, seluruh tagihan & tunggakan dimulai dari 0 (kosong)
-    if (tarifBulanan <= 0) {
-      return {
-        tunggakanList: [] as PeriodOption[],
-        fifoOptions: [] as PeriodOption[],
-        totalTunggakan: 0,
-        tagihanBulanBerjalan: 0,
-        totalKewajibanSaatIni: 0,
-        isCurrentUnpaid: false,
-        defaultRequiredCount: 0,
-        startMonthInCurrentYear: startYear <= currentYear ? startMonth : 13,
-        joinedYear,
-        joinedMonth,
-      };
+    const targetNoKk = getResidentNoKk(w);
+    const tunggakanMap = new Map<string, PeriodOption>();
+
+    // 1a. Include ALL explicit unpaid main routine tagihan_iuran documents strictly before currentMonth/currentYear
+    // (handles bills issued before bulan_masuk / created_at as well as previous-year arrears)
+    for (const t of scopedTagihanList) {
+      if (
+        t.status === 'dibatalkan' ||
+        t.status === 'ditolak' ||
+        t.status === 'lunas' ||
+        t.status === 'menunggu_verifikasi'
+      ) {
+        continue;
+      }
+      if (t.is_susulan || t.pos_id || (t.tipe && t.tipe !== 'rutin')) continue;
+
+      let tYear = Number(t.tahun || 0);
+      let tMonth = Number(t.bulan || 0);
+      if ((!tYear || !tMonth) && t.periode_bulan && /^\d{4}-\d{2}$/.test(t.periode_bulan)) {
+        const [yStr, mStr] = t.periode_bulan.split('-');
+        tYear = Number(yStr);
+        tMonth = Number(mStr);
+      }
+      if (tYear < 2020 || tMonth < 1 || tMonth > 12) continue;
+
+      const isStrictlyPast =
+        tYear < currentYear || (tYear === currentYear && tMonth < currentMonth);
+      if (!isStrictlyPast) continue;
+
+      const tNoKk = (t.no_kk || t.no_rumah || '').trim();
+      const deterministicId = buildTagihanDocId(
+        perumahan.id,
+        targetNoKk || w.uid,
+        formatPeriodeBulan(tYear, tMonth)
+      );
+      const matchesHousehold =
+        t.id === deterministicId ||
+        Boolean(targetNoKk && tNoKk === targetNoKk) ||
+        t.warga_id === w.uid ||
+        t.uid_warga === w.uid ||
+        (!isWarga && Boolean(w.no_rumah && t.no_rumah === w.no_rumah));
+      if (!matchesHousehold) continue;
+
+      // Skip if household already has a settled or pending-verification payment for this period
+      if (getPaymentForResidentMonth(w, tMonth, tYear)) continue;
+
+      const lockedNominal =
+        Number(t.total_nominal ?? t.nominal) > 0
+          ? Number(t.total_nominal ?? t.nominal)
+          : tarifBulanan;
+      if (lockedNominal <= 0) continue;
+
+      const key = `${tYear}-${String(tMonth).padStart(2, '0')}`;
+      if (!tunggakanMap.has(key)) {
+        tunggakanMap.set(key, {
+          key,
+          bulan: tMonth,
+          tahun: tYear,
+          label: `${NAMA_BULAN_ID[tMonth - 1]} ${tYear}`,
+          shortLabel: `${NAMA_BULAN_ID[tMonth - 1].slice(0, 3)} ${tYear}`,
+          category: 'tunggakan',
+          nominal: lockedNominal,
+          rincian_pos: t.rincian_pos,
+        });
+      }
     }
 
-    const tunggakanList: PeriodOption[] = [];
-    const fifoOptions: PeriodOption[] = [];
-
-    // 1. Scan past months in current year up to (currentMonth - 1)
-    if (startYear <= currentYear) {
+    // 1b. Scan past months in current year from bulan_masuk up to (currentMonth - 1) when tarifBulanan > 0
+    if (tarifBulanan > 0 && startYear <= currentYear) {
       for (let m = startMonth; m < currentMonth; m++) {
+        const key = `${currentYear}-${String(m).padStart(2, '0')}`;
+        if (tunggakanMap.has(key)) continue;
         const pay = getPaymentForResidentMonth(w, m, currentYear);
         if (!pay) {
           const existingBill = getTagihanForResidentMonth(w, m, currentYear);
@@ -542,8 +592,8 @@ export function TabIuran({
             existingBill && Number(existingBill.total_nominal ?? existingBill.nominal) > 0
               ? Number(existingBill.total_nominal ?? existingBill.nominal)
               : tarifBulanan;
-          const item: PeriodOption = {
-            key: `${currentYear}-${String(m).padStart(2, '0')}`,
+          tunggakanMap.set(key, {
+            key,
             bulan: m,
             tahun: currentYear,
             label: `${NAMA_BULAN_ID[m - 1]} ${currentYear}`,
@@ -551,23 +601,28 @@ export function TabIuran({
             category: 'tunggakan',
             nominal: lockedNominal,
             rincian_pos: existingBill?.rincian_pos,
-          };
-          tunggakanList.push(item);
-          fifoOptions.push(item);
+          });
         }
       }
     }
 
-    // 2. Check current month (only if resident is already registered by currentMonth)
-    const isJoinedByCurrentMonth =
-      joinedYear < currentYear || (joinedYear === currentYear && joinedMonth <= currentMonth);
+    const tunggakanList: PeriodOption[] = Array.from(tunggakanMap.values()).sort((a, b) =>
+      a.tahun !== b.tahun ? a.tahun - b.tahun : a.bulan - b.bulan
+    );
+    const fifoOptions: PeriodOption[] = [...tunggakanList];
+
+    // 2. Check current month (if resident is already registered by currentMonth OR has an explicit current bill)
     const currentPay = getPaymentForResidentMonth(w, currentMonth, currentYear);
     const currentTagihan = getTagihanForResidentMonth(w, currentMonth, currentYear);
+    const isJoinedByCurrentMonth =
+      joinedYear < currentYear ||
+      (joinedYear === currentYear && joinedMonth <= currentMonth) ||
+      Boolean(currentTagihan);
     const currentLockedNominal =
       currentTagihan && Number(currentTagihan.total_nominal ?? currentTagihan.nominal) > 0
         ? Number(currentTagihan.total_nominal ?? currentTagihan.nominal)
         : tarifBulanan;
-    const isCurrentUnpaid = isJoinedByCurrentMonth && !currentPay;
+    const isCurrentUnpaid = isJoinedByCurrentMonth && !currentPay && currentLockedNominal > 0;
     if (isCurrentUnpaid) {
       fifoOptions.push({
         key: `${currentYear}-${String(currentMonth).padStart(2, '0')}`,
@@ -597,26 +652,28 @@ export function TabIuran({
           advTagihan && Number(advTagihan.total_nominal ?? advTagihan.nominal) > 0
             ? Number(advTagihan.total_nominal ?? advTagihan.nominal)
             : tarifBulanan;
-        fifoOptions.push({
-          key: `${advYear}-${String(advMonth).padStart(2, '0')}`,
-          bulan: advMonth,
-          tahun: advYear,
-          label: `${NAMA_BULAN_ID[advMonth - 1]} ${advYear}`,
-          shortLabel: `${NAMA_BULAN_ID[advMonth - 1].slice(0, 3)} ${advYear}`,
-          category: 'dimuka',
-          nominal: advLockedNominal,
-          rincian_pos: advTagihan?.rincian_pos,
-        });
+        if (advLockedNominal > 0) {
+          fifoOptions.push({
+            key: `${advYear}-${String(advMonth).padStart(2, '0')}`,
+            bulan: advMonth,
+            tahun: advYear,
+            label: `${NAMA_BULAN_ID[advMonth - 1]} ${advYear}`,
+            shortLabel: `${NAMA_BULAN_ID[advMonth - 1].slice(0, 3)} ${advYear}`,
+            category: 'dimuka',
+            nominal: advLockedNominal,
+            rincian_pos: advTagihan?.rincian_pos,
+          });
+        }
       }
     }
 
     const totalTunggakan = tunggakanList.reduce((sum, item) => sum + item.nominal, 0);
     const tagihanBulanBerjalan = isCurrentUnpaid ? currentLockedNominal : 0;
     const totalKewajibanSaatIni = totalTunggakan + tagihanBulanBerjalan;
-    const defaultRequiredCount = Math.max(
-      1,
-      tunggakanList.length + (isCurrentUnpaid ? 1 : 0)
-    );
+    const defaultRequiredCount =
+      fifoOptions.length === 0
+        ? 0
+        : Math.max(1, tunggakanList.length + (isCurrentUnpaid ? 1 : 0));
 
     return {
       tunggakanList,
@@ -641,11 +698,25 @@ export function TabIuran({
     return map;
   }, [activeResidents, scopedIuranList, scopedTagihanList, tarifBulanan, currentMonth, currentYear]);
 
-  // Current logged-in Warga household summary
+  // Current logged-in household summary (works for both Warga and Pengurus)
   const currentWargaTarget = useMemo(() => {
-    if (currentWarga) return currentWarga;
-    return activeResidents[0] || null;
-  }, [currentWarga, activeResidents]);
+    if (currentWarga) {
+      const matchedActive = activeResidents.find(
+        (w) =>
+          w.uid === currentWarga.uid ||
+          (currentUserNoKk && getResidentNoKk(w) === currentUserNoKk) ||
+          (currentWarga.no_rumah &&
+            currentWarga.no_rumah !== '-' &&
+            w.no_rumah.trim().toLowerCase() === currentWarga.no_rumah.trim().toLowerCase())
+      );
+      if (matchedActive) return matchedActive;
+      return {
+        ...currentWarga,
+        no_kk: currentUserNoKk || currentWarga.no_kk || currentWarga.no_rumah,
+      };
+    }
+    return isWarga ? activeResidents[0] || null : null;
+  }, [currentWarga, activeResidents, currentUserNoKk, isWarga, piiMap]);
 
   const wargaArrearsInfo = useMemo(() => {
     if (!currentWargaTarget) return null;
@@ -967,8 +1038,13 @@ export function TabIuran({
         uid_warga: userUid,
         nama_warga: currentWargaTarget.nama || 'Warga',
         no_rumah: currentWargaTarget.no_rumah || '-',
-        no_kk: currentUserNoKk,
-        periodes: selectedPeriods.map((p) => ({ bulan: p.bulan, tahun: p.tahun })),
+        no_kk: getResidentNoKk(currentWargaTarget) || currentUserNoKk,
+        periodes: selectedPeriods.map((p) => ({
+          bulan: p.bulan,
+          tahun: p.tahun,
+          nominal: p.nominal,
+          rincian_pos: p.rincian_pos,
+        })),
         nominalPerBulan: tarifBulanan,
         bukti_url: secureUrl,
       });
@@ -1340,8 +1416,7 @@ export function TabIuran({
     const isBeforeJoin =
       yearNum < joinedYear || (yearNum === joinedYear && monthNum < joinedMonth);
 
-    // Rules: Tanggal Bergabung Warga -> bulan sebelum warga terdaftar ditandai '-' (Belum Bergabung)
-    if (isBeforeJoin || pos.nominal <= 0) {
+    if (pos.nominal <= 0) {
       return {
         month: monthNum,
         status: 'belum_bergabung',
@@ -1361,6 +1436,16 @@ export function TabIuran({
         pos.nama
       );
       const lowerPosNama = pos.nama.trim().toLowerCase();
+
+      // Rules: Tanggal Bergabung Warga -> bulan sebelum warga terdaftar ditandai '-'
+      // KECUALI jika memang sudah ada tagihan/pembayaran eksplisit yang diterbitkan pada bulan tersebut
+      if (isBeforeJoin && !pay && !tagihan && !susulan.pay && !susulan.tagihan) {
+        return {
+          month: monthNum,
+          status: 'belum_bergabung',
+          nominal: 0,
+        };
+      }
 
       // 1. If main monthly bill or payment exists for this month, inspect its rincian_pos snapshot
       if (pay || tagihan) {
@@ -1520,7 +1605,7 @@ export function TabIuran({
     }
 
     // Pos Tagihan Sekali Bayar (Insidental / THR / Renovasi): hanya aktif pada bulan & tahun penerbitannya
-    if (pos.tahunTerbit !== yearNum || pos.bulanTerbit !== monthNum) {
+    if (isBeforeJoin || pos.tahunTerbit !== yearNum || pos.bulanTerbit !== monthNum) {
       return {
         month: monthNum,
         status: 'belum_bergabung',
@@ -1878,87 +1963,120 @@ export function TabIuran({
         </section>
       )}
 
-      {/* Arrears Warning Banner & Obligation Summary for Role Warga */}
-      {isWarga && tarifBulanan > 0 && wargaArrearsInfo && wargaArrearsInfo.tunggakanList.length > 0 && (
-        <section className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div className="space-y-1 text-sm text-amber-950 dark:text-amber-200">
-              <p className="font-semibold">
-                Perhatian: Rumah Anda memiliki tunggakan {wargaArrearsInfo.tunggakanList.length}{' '}
-                bulan (
-                {wargaArrearsInfo.tunggakanList
-                  .map((t) => NAMA_BULAN_ID[t.bulan - 1])
-                  .join(', ')}{' '}
-                {currentYear}) sebesar{' '}
-                <span className="font-mono font-bold">
-                  {formatRupiah(wargaArrearsInfo.totalTunggakan)}
-                </span>
-                .
-              </p>
-              <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-300">
-                Total kewajiban termasuk bulan ini ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear}):{' '}
-                <span className="font-mono font-bold text-amber-950 dark:text-amber-100">
-                  {formatRupiah(wargaArrearsInfo.totalKewajibanSaatIni)}
-                </span>
-                . Pembayaran dilakukan berurutan mulai dari bulan tertua (FIFO).
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => openWargaMultiMonthModal()}
-            className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-lg cursor-pointer"
-          >
-            <CreditCard className="w-4 h-4 shrink-0" />
-            <span>Lunasi Tunggakan & Bulan Ini</span>
-          </button>
-        </section>
-      )}
-
-      {/* Warga Quick Summary Card when no arrears */}
-      {isWarga && wargaArrearsInfo && wargaArrearsInfo.tunggakanList.length === 0 && (
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1 min-w-0">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Status Kewajiban Rumah Tangga (No. KK: <span className="font-mono break-all">{currentUserNoKk}</span>)
-            </p>
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Tidak ada tunggakan bulan sebelumnya.{' '}
-              {tarifBulanan <= 0 ? (
-                <span className="text-slate-600 dark:text-slate-400">
-                  Belum ada tagihan iuran rutin (tarif lingkungan saat ini Rp 0).
-                </span>
-              ) : wargaArrearsInfo.isCurrentUnpaid ? (
-                <span className="text-amber-700 dark:text-amber-400">
-                  Tagihan bulan berjalan ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear}):{' '}
-                  <span className="font-mono">
-                    {formatRupiah(wargaArrearsInfo.tagihanBulanBerjalan)}
+      {/* Arrears Warning Banner & Obligation Summary for Personal Household (Warga & Pengurus) */}
+      {(isWarga || isPengurus) &&
+        currentWargaTarget &&
+        wargaArrearsInfo &&
+        wargaArrearsInfo.tunggakanList.length > 0 && (
+          <section className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1 text-sm text-amber-950 dark:text-amber-200">
+                {isPengurus && (
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                    Iuran Pribadi Pengurus · Rumah {currentWargaTarget.no_rumah} (No. KK:{' '}
+                    <span className="font-mono">{getResidentNoKk(currentWargaTarget) || currentUserNoKk}</span>)
+                  </p>
+                )}
+                <p className="font-semibold">
+                  Perhatian: Rumah Anda memiliki tunggakan {wargaArrearsInfo.tunggakanList.length}{' '}
+                  bulan (
+                  {wargaArrearsInfo.tunggakanList
+                    .map((t) => `${NAMA_BULAN_ID[t.bulan - 1]} ${t.tahun}`)
+                    .join(', ')}
+                  ) sebesar{' '}
+                  <span className="font-mono font-bold">
+                    {formatRupiah(wargaArrearsInfo.totalTunggakan)}
                   </span>
-                </span>
-              ) : (
-                <span className="text-emerald-700 dark:text-emerald-400">
-                  Iuran bulan {NAMA_BULAN_ID[currentMonth - 1]} {currentYear} sudah dibayar.
-                </span>
-              )}
-            </p>
-          </div>
-          {tarifBulanan > 0 && wargaArrearsInfo.fifoOptions.length > 0 && (
+                  .
+                </p>
+                <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-300">
+                  {wargaArrearsInfo.isCurrentUnpaid ? (
+                    <>
+                      Total kewajiban termasuk bulan ini ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear}):{' '}
+                      <span className="font-mono font-bold text-amber-950 dark:text-amber-100">
+                        {formatRupiah(wargaArrearsInfo.totalKewajibanSaatIni)}
+                      </span>
+                      . Pembayaran dilakukan berurutan mulai dari bulan tertua (FIFO).
+                    </>
+                  ) : (
+                    <>
+                      Iuran bulan berjalan ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear}) sudah tercatat. Pembayaran tunggakan dilakukan berurutan mulai dari bulan tertua (FIFO).
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => openWargaMultiMonthModal()}
-              className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+              className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-lg cursor-pointer"
             >
               <CreditCard className="w-4 h-4 shrink-0" />
               <span>
                 {wargaArrearsInfo.isCurrentUnpaid
-                  ? 'Bayar Iuran Bulan Ini / Multi-Bulan'
-                  : 'Bayar Iuran di Muka'}
+                  ? 'Lunasi Tunggakan & Bulan Ini'
+                  : 'Lunasi Tunggakan Sekarang'}
               </span>
             </button>
-          )}
-        </section>
-      )}
+          </section>
+        )}
+
+      {/* Personal Household Quick Summary Card when no arrears (Warga & Pengurus) */}
+      {(isWarga || isPengurus) &&
+        currentWargaTarget &&
+        wargaArrearsInfo &&
+        wargaArrearsInfo.tunggakanList.length === 0 && (
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {isPengurus
+                  ? `Iuran Pribadi Pengurus · Rumah ${currentWargaTarget.no_rumah}`
+                  : 'Status Kewajiban Rumah Tangga'}{' '}
+                (No. KK:{' '}
+                <span className="font-mono break-all">
+                  {getResidentNoKk(currentWargaTarget) || currentUserNoKk}
+                </span>
+                )
+              </p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Tidak ada tunggakan bulan sebelumnya.{' '}
+                {tarifBulanan <= 0 && !wargaArrearsInfo.isCurrentUnpaid ? (
+                  <span className="text-slate-600 dark:text-slate-400">
+                    Belum ada tagihan iuran rutin (tarif lingkungan saat ini Rp 0).
+                  </span>
+                ) : wargaArrearsInfo.isCurrentUnpaid ? (
+                  <span className="text-amber-700 dark:text-amber-400">
+                    Tagihan bulan berjalan ({NAMA_BULAN_ID[currentMonth - 1]} {currentYear}):{' '}
+                    <span className="font-mono">
+                      {formatRupiah(wargaArrearsInfo.tagihanBulanBerjalan)}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-emerald-700 dark:text-emerald-400">
+                    Iuran bulan {NAMA_BULAN_ID[currentMonth - 1]} {currentYear} sudah dibayar.
+                  </span>
+                )}
+              </p>
+            </div>
+            {wargaArrearsInfo.fifoOptions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => openWargaMultiMonthModal()}
+                className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+              >
+                <CreditCard className="w-4 h-4 shrink-0" />
+                <span>
+                  {wargaArrearsInfo.isCurrentUnpaid
+                    ? isPengurus
+                      ? 'Bayar Iuran Pribadi'
+                      : 'Bayar Iuran Bulan Ini / Multi-Bulan'
+                    : 'Bayar Iuran di Muka'}
+                </span>
+              </button>
+            )}
+          </section>
+        )}
 
       {/* Struk / Kuitansi Pembayaran Lunas Warga dengan Rincian Item Pos Penyusun dari Snapshot rincian_pos */}
       {isWarga &&
@@ -2314,8 +2432,17 @@ export function TabIuran({
               const arrears = residentArrearsMap.get(w.uid);
               const tunggakanCount = arrears?.tunggakanList.length || 0;
               const tunggakanMonthsText = arrears?.tunggakanList
-                .map((t) => NAMA_BULAN_ID[t.bulan - 1].slice(0, 3))
+                .map((t) => `${NAMA_BULAN_ID[t.bulan - 1].slice(0, 3)} ${t.tahun}`)
                 .join(', ');
+              const kasirDefaultCount = arrears?.defaultRequiredCount || 1;
+              const isOwnRow = Boolean(
+                currentWargaTarget &&
+                  (w.uid === currentWargaTarget.uid ||
+                    (currentUserNoKk && getResidentNoKk(w) === currentUserNoKk))
+              );
+              const isSelectedPeriodPast =
+                selectedYear < currentYear ||
+                (selectedYear === currentYear && selectedMonth < currentMonth);
               const joinedYear = arrears?.joinedYear ?? currentYear;
               const joinedMonth = arrears?.joinedMonth ?? currentMonth;
               const isBeforeJoin =
@@ -2358,9 +2485,15 @@ export function TabIuran({
                           Menunggu Verifikasi
                         </span>
                       ) : tagihan?.status === 'belum_bayar' ? (
-                        <span className="inline-block text-[11px] px-2 py-0.5 font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded">
-                          Belum Bayar
-                        </span>
+                        isSelectedPeriodPast ? (
+                          <span className="inline-block text-[11px] px-2 py-0.5 font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded">
+                            Menunggak
+                          </span>
+                        ) : (
+                          <span className="inline-block text-[11px] px-2 py-0.5 font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded">
+                            Belum Bayar
+                          </span>
+                        )
                       ) : tarifBulanan <= 0 ? (
                         <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                           Belum Ada Tagihan
@@ -2369,8 +2502,7 @@ export function TabIuran({
                         <span className="text-xs text-slate-400 dark:text-slate-500">
                           Belum Bergabung
                         </span>
-                      ) : selectedYear < currentYear ||
-                        (selectedYear === currentYear && selectedMonth < currentMonth) ? (
+                      ) : isSelectedPeriodPast ? (
                         <span className="inline-block text-[11px] px-2 py-0.5 font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded">
                           Menunggak
                         </span>
@@ -2391,7 +2523,7 @@ export function TabIuran({
                         {tunggakanCount} Bln Menunggak ({formatRupiah(arrears?.totalTunggakan || 0)})
                       </span>
                       <span className="text-slate-600 dark:text-slate-300 ml-1">
-                        · {tunggakanMonthsText} {currentYear}
+                        · {tunggakanMonthsText}
                       </span>
                     </div>
                   )}
@@ -2429,20 +2561,36 @@ export function TabIuran({
                     <div className="flex flex-wrap items-center gap-1.5 w-full min-[420px]:w-auto">
                       {isPengurus ? (
                         <>
-                          {!pay && (tarifBulanan > 0 || Boolean(tagihan)) && !isBeforeJoin && (
-                            <button
-                              type="button"
-                              onClick={() => openKasirModalForResident(w)}
-                              className="flex-1 min-[420px]:flex-none inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>
-                                {tunggakanCount > 0
-                                  ? `+ Kasir (${tunggakanCount + 1} Bln)`
-                                  : '+ Kasir Tunai'}
-                              </span>
-                            </button>
-                          )}
+                          {!pay &&
+                            (tarifBulanan > 0 || Boolean(tagihan)) &&
+                            (!isBeforeJoin || Boolean(tagihan)) && (
+                              <>
+                                {isOwnRow && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      openWargaMultiMonthModal(selectedMonth, selectedYear)
+                                    }
+                                    className="flex-1 min-[420px]:flex-none inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold text-amber-950 dark:text-amber-100 bg-amber-100 dark:bg-amber-900/60 border border-amber-300 dark:border-amber-700 rounded-lg hover:bg-amber-200 dark:hover:bg-amber-900 cursor-pointer"
+                                  >
+                                    <CreditCard className="w-3.5 h-3.5" />
+                                    <span>Bayar Pribadi</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => openKasirModalForResident(w)}
+                                  className="flex-1 min-[420px]:flex-none inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>
+                                    {tunggakanCount > 0
+                                      ? `+ Kasir (${kasirDefaultCount} Bln)`
+                                      : '+ Kasir Tunai'}
+                                  </span>
+                                </button>
+                              </>
+                            )}
                           {pay?.status === 'lunas' && (
                             <>
                               <button
@@ -2469,7 +2617,8 @@ export function TabIuran({
                         </>
                       ) : isWarga ? (
                         !pay ? (
-                          (tarifBulanan > 0 || Boolean(tagihan)) && !isBeforeJoin ? (
+                          (tarifBulanan > 0 || Boolean(tagihan)) &&
+                          (!isBeforeJoin || Boolean(tagihan)) ? (
                             <button
                               type="button"
                               onClick={() => openWargaMultiMonthModal(selectedMonth, selectedYear)}
@@ -2526,8 +2675,17 @@ export function TabIuran({
                 const arrears = residentArrearsMap.get(w.uid);
                 const tunggakanCount = arrears?.tunggakanList.length || 0;
                 const tunggakanMonthsText = arrears?.tunggakanList
-                  .map((t) => NAMA_BULAN_ID[t.bulan - 1].slice(0, 3))
+                  .map((t) => `${NAMA_BULAN_ID[t.bulan - 1].slice(0, 3)} ${t.tahun}`)
                   .join(', ');
+                const kasirDefaultCount = arrears?.defaultRequiredCount || 1;
+                const isOwnRow = Boolean(
+                  currentWargaTarget &&
+                    (w.uid === currentWargaTarget.uid ||
+                      (currentUserNoKk && getResidentNoKk(w) === currentUserNoKk))
+                );
+                const isSelectedPeriodPast =
+                  selectedYear < currentYear ||
+                  (selectedYear === currentYear && selectedMonth < currentMonth);
                 const joinedYear = arrears?.joinedYear ?? currentYear;
                 const joinedMonth = arrears?.joinedMonth ?? currentMonth;
                 const isBeforeJoin =
@@ -2570,7 +2728,7 @@ export function TabIuran({
                             </span>
                           </span>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            {tunggakanMonthsText} {currentYear}
+                            {tunggakanMonthsText}
                           </p>
                         </div>
                       ) : (
@@ -2585,15 +2743,20 @@ export function TabIuran({
                       ) : pay?.status === 'menunggu_verifikasi' ? (
                         <span className="text-amber-700 dark:text-amber-400 font-semibold">Menunggu Verifikasi</span>
                       ) : tagihan?.status === 'belum_bayar' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded">
-                          Tagihan Terbit · Belum Bayar
-                        </span>
+                        isSelectedPeriodPast ? (
+                          <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded">
+                            Menunggak · Tagihan Terbit
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded">
+                            Tagihan Terbit · Belum Bayar
+                          </span>
+                        )
                       ) : tarifBulanan <= 0 ? (
                         <span className="text-slate-500 dark:text-slate-400 font-medium">Belum Ada Tagihan</span>
                       ) : isBeforeJoin ? (
                         <span className="text-slate-400 dark:text-slate-500">Belum Bergabung (-)</span>
-                      ) : selectedYear < currentYear ||
-                        (selectedYear === currentYear && selectedMonth < currentMonth) ? (
+                      ) : isSelectedPeriodPast ? (
                         <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded">
                           Menunggak
                         </span>
@@ -2642,20 +2805,36 @@ export function TabIuran({
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       {isPengurus ? (
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          {!pay && (tarifBulanan > 0 || Boolean(tagihan)) && !isBeforeJoin && (
-                            <button
-                              type="button"
-                              onClick={() => openKasirModalForResident(w)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>
-                                {tunggakanCount > 0
-                                  ? `+ Kasir (${tunggakanCount + 1} Bln)`
-                                  : '+ Kasir Tunai'}
-                              </span>
-                            </button>
-                          )}
+                          {!pay &&
+                            (tarifBulanan > 0 || Boolean(tagihan)) &&
+                            (!isBeforeJoin || Boolean(tagihan)) && (
+                              <>
+                                {isOwnRow && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      openWargaMultiMonthModal(selectedMonth, selectedYear)
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-amber-950 dark:text-amber-100 bg-amber-100 dark:bg-amber-900/60 border border-amber-300 dark:border-amber-700 rounded-lg hover:bg-amber-200 dark:hover:bg-amber-900 cursor-pointer"
+                                  >
+                                    <CreditCard className="w-3.5 h-3.5" />
+                                    <span>Bayar Pribadi</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => openKasirModalForResident(w)}
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>
+                                    {tunggakanCount > 0
+                                      ? `+ Kasir (${kasirDefaultCount} Bln)`
+                                      : '+ Kasir Tunai'}
+                                  </span>
+                                </button>
+                              </>
+                            )}
                           {pay?.status === 'lunas' && (
                             <>
                               <button
@@ -2682,7 +2861,8 @@ export function TabIuran({
                         </div>
                       ) : isWarga ? (
                         !pay ? (
-                          (tarifBulanan > 0 || Boolean(tagihan)) && !isBeforeJoin ? (
+                          (tarifBulanan > 0 || Boolean(tagihan)) &&
+                          (!isBeforeJoin || Boolean(tagihan)) ? (
                             <button
                               type="button"
                               onClick={() =>
@@ -2860,7 +3040,14 @@ export function TabIuran({
                                     </span>
                                   </div>
                                 ) : cell.status === 'tunggak' ? (
-                                  isWarga && sec.pos.tipe === 'rutin' ? (
+                                  (isWarga ||
+                                    (isPengurus &&
+                                      Boolean(
+                                        currentWargaTarget &&
+                                          (row.warga.uid === currentWargaTarget.uid ||
+                                            (currentUserNoKk && row.noKk === currentUserNoKk))
+                                      ))) &&
+                                  sec.pos.tipe === 'rutin' ? (
                                     <button
                                       type="button"
                                       onClick={() =>
