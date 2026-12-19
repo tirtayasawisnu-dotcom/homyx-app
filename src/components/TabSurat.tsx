@@ -41,7 +41,11 @@ import {
   uploadToCloudinary,
 } from '../utils/cloudinaryUploader';
 import { formatDateId } from '../utils/imageCompressor';
-import { mergeTemplateRedaksi, toCustomSuratKey } from '../utils/suratTemplateUtils';
+import {
+  getOrderedStandardSuratVariables,
+  mergeTemplateRedaksi,
+  toCustomSuratKey,
+} from '../utils/suratTemplateUtils';
 
 interface TabSuratProps {
   perumahan: Perumahan;
@@ -159,6 +163,13 @@ export function TabSurat({
   );
   const isStandardVarActive = (token: string) =>
     !disabledStandardSet.has(token.toUpperCase());
+  const orderedStandardVars = useMemo(
+    () =>
+      getOrderedStandardSuratVariables(
+        perumahan.pengaturan_surat?.variabel_standar_urutan
+      ),
+    [perumahan.pengaturan_surat?.variabel_standar_urutan]
+  );
   const hasAnyActiveBiodataField =
     isStandardVarActive('{NIK}') ||
     isStandardVarActive('{NO_KK}') ||
@@ -675,153 +686,169 @@ export function TabSurat({
           </div>
           {hasAnyActiveBiodataField && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
-            {isStandardVarActive('{NIK}') && (
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
-                NIK ({'{NIK}'})
-              </label>
-              <input
-                type="text"
-                maxLength={32}
-                value={nikInput}
-                onChange={(e) => {
-                  touchedBiodataRef.current.add('nik');
-                  setNikInput(e.target.value);
-                }}
-                placeholder="16 Digit NIK"
-                className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-              />
-            </div>
-            )}
-            {isStandardVarActive('{NO_KK}') && (
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
-                No. KK ({'{NO_KK}'})
-              </label>
-              <input
-                type="text"
-                maxLength={32}
-                value={noKkInput}
-                onChange={(e) => {
-                  touchedBiodataRef.current.add('no_kk');
-                  setNoKkInput(e.target.value);
-                }}
-                placeholder="16 Digit No. KK"
-                className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-              />
-            </div>
-            )}
-            {isStandardVarActive('{TTL}') && (
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
-                Tempat, Tgl Lahir ({'{TTL}'})
-              </label>
-              <input
-                type="text"
-                maxLength={120}
-                value={ttlInput}
-                onChange={(e) => {
-                  touchedBiodataRef.current.add('ttl');
-                  setTtlInput(e.target.value);
-                }}
-                placeholder="Jakarta, 17 Agustus 1985"
-                className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-              />
-            </div>
-            )}
-            {isStandardVarActive('{JENIS_KELAMIN}') && (
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
-                Jenis Kelamin ({'{JENIS_KELAMIN}'})
-              </label>
-              <select
-                value={jenisKelaminInput}
-                onChange={(e) => {
-                  touchedBiodataRef.current.add('jenis_kelamin');
-                  setJenisKelaminInput(e.target.value);
-                }}
-                className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
-              >
-                <option value="">-- Pilih Jenis Kelamin --</option>
-                <option value="Laki-laki">Laki-laki</option>
-                <option value="Perempuan">Perempuan</option>
-              </select>
-            </div>
-            )}
-            {isStandardVarActive('{STATUS_PERKAWINAN}') && (
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
-                Status Perkawinan ({'{STATUS_PERKAWINAN}'})
-              </label>
-              <select
-                value={statusPerkawinanInput}
-                onChange={(e) => {
-                  touchedBiodataRef.current.add('status_perkawinan');
-                  setStatusPerkawinanInput(e.target.value);
-                }}
-                className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
-              >
-                <option value="">-- Pilih Status --</option>
-                <option value="Belum Kawin">Belum Kawin</option>
-                <option value="Kawin">Kawin</option>
-                <option value="Cerai">Cerai</option>
-              </select>
-            </div>
-            )}
-            {isStandardVarActive('{KEWARGANEGARAAN}') && (
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
-                Kewarganegaraan ({'{KEWARGANEGARAAN}'})
-              </label>
-              <input
-                type="text"
-                maxLength={64}
-                value={kewarganegaraanInput}
-                onChange={(e) => {
-                  touchedBiodataRef.current.add('kewarganegaraan');
-                  setKewarganegaraanInput(e.target.value);
-                }}
-                placeholder="WNI"
-                className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-              />
-            </div>
-            )}
-            {isStandardVarActive('{AGAMA}') && (
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
-                Agama ({'{AGAMA}'})
-              </label>
-              <input
-                type="text"
-                maxLength={64}
-                value={agamaInput}
-                onChange={(e) => {
-                  touchedBiodataRef.current.add('agama');
-                  setAgamaInput(e.target.value);
-                }}
-                placeholder="Islam / Kristen / ..."
-                className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-              />
-            </div>
-            )}
-            {isStandardVarActive('{PEKERJAAN}') && (
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
-                Pekerjaan ({'{PEKERJAAN}'})
-              </label>
-              <input
-                type="text"
-                maxLength={120}
-                value={pekerjaanInput}
-                onChange={(e) => {
-                  touchedBiodataRef.current.add('pekerjaan');
-                  setPekerjaanInput(e.target.value);
-                }}
-                placeholder="Karyawan Swasta / Wiraswasta"
-                className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-              />
-            </div>
-            )}
+            {orderedStandardVars.map((sv) => {
+              const token = sv.token.toUpperCase();
+              if (!isStandardVarActive(token)) return null;
+              switch (token) {
+                case '{NIK}':
+                  return (
+                    <div key={token}>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
+                        NIK ({'{NIK}'})
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={32}
+                        value={nikInput}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add('nik');
+                          setNikInput(e.target.value);
+                        }}
+                        placeholder="16 Digit NIK"
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      />
+                    </div>
+                  );
+                case '{NO_KK}':
+                  return (
+                    <div key={token}>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
+                        No. KK ({'{NO_KK}'})
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={32}
+                        value={noKkInput}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add('no_kk');
+                          setNoKkInput(e.target.value);
+                        }}
+                        placeholder="16 Digit No. KK"
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      />
+                    </div>
+                  );
+                case '{TTL}':
+                  return (
+                    <div key={token}>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
+                        Tempat, Tgl Lahir ({'{TTL}'})
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={ttlInput}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add('ttl');
+                          setTtlInput(e.target.value);
+                        }}
+                        placeholder="Jakarta, 17 Agustus 1985"
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      />
+                    </div>
+                  );
+                case '{JENIS_KELAMIN}':
+                  return (
+                    <div key={token}>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
+                        Jenis Kelamin ({'{JENIS_KELAMIN}'})
+                      </label>
+                      <select
+                        value={jenisKelaminInput}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add('jenis_kelamin');
+                          setJenisKelaminInput(e.target.value);
+                        }}
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                      >
+                        <option value="">-- Pilih Jenis Kelamin --</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                      </select>
+                    </div>
+                  );
+                case '{STATUS_PERKAWINAN}':
+                  return (
+                    <div key={token}>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
+                        Status Perkawinan ({'{STATUS_PERKAWINAN}'})
+                      </label>
+                      <select
+                        value={statusPerkawinanInput}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add('status_perkawinan');
+                          setStatusPerkawinanInput(e.target.value);
+                        }}
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                      >
+                        <option value="">-- Pilih Status --</option>
+                        <option value="Belum Kawin">Belum Kawin</option>
+                        <option value="Kawin">Kawin</option>
+                        <option value="Cerai">Cerai</option>
+                      </select>
+                    </div>
+                  );
+                case '{KEWARGANEGARAAN}':
+                  return (
+                    <div key={token}>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
+                        Kewarganegaraan ({'{KEWARGANEGARAAN}'})
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={64}
+                        value={kewarganegaraanInput}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add('kewarganegaraan');
+                          setKewarganegaraanInput(e.target.value);
+                        }}
+                        placeholder="WNI"
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      />
+                    </div>
+                  );
+                case '{AGAMA}':
+                  return (
+                    <div key={token}>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
+                        Agama ({'{AGAMA}'})
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={64}
+                        value={agamaInput}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add('agama');
+                          setAgamaInput(e.target.value);
+                        }}
+                        placeholder="Islam / Kristen / ..."
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      />
+                    </div>
+                  );
+                case '{PEKERJAAN}':
+                  return (
+                    <div key={token}>
+                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
+                        Pekerjaan ({'{PEKERJAAN}'})
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={pekerjaanInput}
+                        onChange={(e) => {
+                          touchedBiodataRef.current.add('pekerjaan');
+                          setPekerjaanInput(e.target.value);
+                        }}
+                        placeholder="Karyawan Swasta / Wiraswasta"
+                        className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      />
+                    </div>
+                  );
+                default:
+                  return null;
+              }
+            })}
           </div>
           )}
 
@@ -1385,88 +1412,108 @@ export function TabSurat({
                   <div className="overflow-x-auto print:overflow-visible">
                     <table className="w-full text-xs sm:text-sm print:text-sm">
                       <tbody>
-                        {isStandardVarActive('{NAMA_WARGA}') && (
-                          <tr>
-                            <td className="py-1 w-28 sm:w-44 print:w-44 align-top pr-2">Nama Lengkap</td>
-                            <td className="py-1 break-words">
-                              : <strong>{previewSurat.pemohon_nama}</strong>
-                            </td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{NIK}') && previewSurat.nik && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">NIK</td>
-                            <td className="py-1 font-mono break-all">: {previewSurat.nik}</td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{NO_KK}') && previewSurat.no_kk && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Nomor KK</td>
-                            <td className="py-1 font-mono break-all">: {previewSurat.no_kk}</td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{TTL}') && previewSurat.ttl && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Tempat, Tgl Lahir</td>
-                            <td className="py-1 break-words">: {previewSurat.ttl}</td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{JENIS_KELAMIN}') && previewSurat.jenis_kelamin && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Jenis Kelamin</td>
-                            <td className="py-1 break-words">: {previewSurat.jenis_kelamin}</td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{STATUS_PERKAWINAN}') && previewSurat.status_perkawinan && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Status Perkawinan</td>
-                            <td className="py-1 break-words">: {previewSurat.status_perkawinan}</td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{KEWARGANEGARAAN}') && previewSurat.kewarganegaraan && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Kewarganegaraan</td>
-                            <td className="py-1 break-words">: {previewSurat.kewarganegaraan}</td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{AGAMA}') && previewSurat.agama && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Agama</td>
-                            <td className="py-1 break-words">: {previewSurat.agama}</td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{PEKERJAAN}') && previewSurat.pekerjaan && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Pekerjaan</td>
-                            <td className="py-1 break-words">: {previewSurat.pekerjaan}</td>
-                          </tr>
-                        )}
+                        {orderedStandardVars.map((sv) => {
+                          const token = sv.token.toUpperCase();
+                          if (!isStandardVarActive(token)) return null;
+                          const tdLabelClass = 'py-1 w-28 sm:w-44 print:w-44 align-top pr-2';
+                          switch (token) {
+                            case '{NAMA_WARGA}':
+                              return (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Nama Lengkap</td>
+                                  <td className="py-1 break-words">
+                                    : <strong>{previewSurat.pemohon_nama}</strong>
+                                  </td>
+                                </tr>
+                              );
+                            case '{NIK}':
+                              return previewSurat.nik ? (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>NIK</td>
+                                  <td className="py-1 font-mono break-all">: {previewSurat.nik}</td>
+                                </tr>
+                              ) : null;
+                            case '{NO_KK}':
+                              return previewSurat.no_kk ? (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Nomor KK</td>
+                                  <td className="py-1 font-mono break-all">: {previewSurat.no_kk}</td>
+                                </tr>
+                              ) : null;
+                            case '{TTL}':
+                              return previewSurat.ttl ? (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Tempat, Tgl Lahir</td>
+                                  <td className="py-1 break-words">: {previewSurat.ttl}</td>
+                                </tr>
+                              ) : null;
+                            case '{JENIS_KELAMIN}':
+                              return previewSurat.jenis_kelamin ? (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Jenis Kelamin</td>
+                                  <td className="py-1 break-words">: {previewSurat.jenis_kelamin}</td>
+                                </tr>
+                              ) : null;
+                            case '{STATUS_PERKAWINAN}':
+                              return previewSurat.status_perkawinan ? (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Status Perkawinan</td>
+                                  <td className="py-1 break-words">: {previewSurat.status_perkawinan}</td>
+                                </tr>
+                              ) : null;
+                            case '{KEWARGANEGARAAN}':
+                              return previewSurat.kewarganegaraan ? (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Kewarganegaraan</td>
+                                  <td className="py-1 break-words">: {previewSurat.kewarganegaraan}</td>
+                                </tr>
+                              ) : null;
+                            case '{AGAMA}':
+                              return previewSurat.agama ? (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Agama</td>
+                                  <td className="py-1 break-words">: {previewSurat.agama}</td>
+                                </tr>
+                              ) : null;
+                            case '{PEKERJAAN}':
+                              return previewSurat.pekerjaan ? (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Pekerjaan</td>
+                                  <td className="py-1 break-words">: {previewSurat.pekerjaan}</td>
+                                </tr>
+                              ) : null;
+                            case '{BLOK_RUMAH}':
+                              return (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Alamat / No. Rumah</td>
+                                  <td className="py-1 break-words">
+                                    : Blok / No. {previewSurat.no_rumah || '-'}, {perumahan.nama_perumahan},{' '}
+                                    {perumahan.rt_rw}
+                                  </td>
+                                </tr>
+                              );
+                            case '{KEPERLUAN}':
+                              return (
+                                <tr key={token}>
+                                  <td className={tdLabelClass}>Keperluan</td>
+                                  <td className="py-1 break-words">: {previewSurat.keperluan}</td>
+                                </tr>
+                              );
+                            default:
+                              return null;
+                          }
+                        })}
                         {customSuratVars.map((cv) => {
                           const key = toCustomSuratKey(cv.token || cv.label);
                           const val = key ? previewSurat.variabel_custom?.[key] : '';
                           if (!val) return null;
                           return (
                             <tr key={cv.id}>
-                              <td className="py-1 align-top pr-2">{cv.label}</td>
+                              <td className="py-1 w-28 sm:w-44 print:w-44 align-top pr-2">{cv.label}</td>
                               <td className="py-1 break-words">: {val}</td>
                             </tr>
                           );
                         })}
-                        {isStandardVarActive('{BLOK_RUMAH}') && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Alamat / No. Rumah</td>
-                            <td className="py-1 break-words">
-                              : Blok / No. {previewSurat.no_rumah || '-'}, {perumahan.nama_perumahan},{' '}
-                              {perumahan.rt_rw}
-                            </td>
-                          </tr>
-                        )}
-                        {isStandardVarActive('{KEPERLUAN}') && (
-                          <tr>
-                            <td className="py-1 align-top pr-2">Keperluan</td>
-                            <td className="py-1 break-words">: {previewSurat.keperluan}</td>
-                          </tr>
-                        )}
                       </tbody>
                     </table>
                   </div>

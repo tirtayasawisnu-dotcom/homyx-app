@@ -141,6 +141,7 @@ export interface PengaturanSurat {
   jenis_surat_tersedia: string[];
   variabel_custom?: CustomSuratVariable[];
   variabel_standar_nonaktif?: string[];
+  variabel_standar_urutan?: string[];
 }
 
 export interface NomorPentingItem {

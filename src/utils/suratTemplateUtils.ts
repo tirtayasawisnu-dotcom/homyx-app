@@ -37,16 +37,49 @@ export function toCustomSuratToken(label: string): string {
   return key ? `{${key}}` : '';
 }
 
+export function getOrderedStandardSuratVariables(
+  customOrder?: string[] | null
+): SuratVariableInfo[] {
+  if (!Array.isArray(customOrder) || customOrder.length === 0) {
+    return [...SURAT_TEMPLATE_VARIABLES];
+  }
+  const byToken = new Map<string, SuratVariableInfo>(
+    SURAT_TEMPLATE_VARIABLES.map((v) => [v.token.toUpperCase(), v])
+  );
+  const ordered: SuratVariableInfo[] = [];
+  const seen = new Set<string>();
+
+  for (const raw of customOrder) {
+    const token = String(raw || '').trim().toUpperCase();
+    if (!token || seen.has(token)) continue;
+    const found = byToken.get(token);
+    if (found) {
+      ordered.push(found);
+      seen.add(token);
+    }
+  }
+  for (const sv of SURAT_TEMPLATE_VARIABLES) {
+    const token = sv.token.toUpperCase();
+    if (!seen.has(token)) {
+      ordered.push(sv);
+      seen.add(token);
+    }
+  }
+  return ordered;
+}
+
 export function buildAllSuratVariables(
   customVars?: CustomSuratVariable[] | null,
-  disabledStandardTokens?: string[] | null
+  disabledStandardTokens?: string[] | null,
+  customStandardOrder?: string[] | null
 ): SuratVariableInfo[] {
   const disabledSet = new Set(
     Array.isArray(disabledStandardTokens)
       ? disabledStandardTokens.map((t) => String(t || '').trim().toUpperCase())
       : []
   );
-  const result: SuratVariableInfo[] = SURAT_TEMPLATE_VARIABLES.filter(
+  const orderedStandard = getOrderedStandardSuratVariables(customStandardOrder);
+  const result: SuratVariableInfo[] = orderedStandard.filter(
     (v) => !disabledSet.has(v.token.toUpperCase())
   );
   const seen = new Set(SURAT_TEMPLATE_VARIABLES.map((v) => v.token.toUpperCase()));
@@ -88,26 +121,40 @@ Nama tersebut di atas adalah benar warga yang berdomisili di lingkungan kami. Su
 
 Demikian surat ini dibuat pada tanggal {TANGGAL_SURAT} dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.`;
 
-export function buildDefaultRedaksiSurat(disabledStandardTokens?: string[] | null): string {
+const STANDARD_REDAKSI_LINES: Record<string, string> = {
+  '{NAMA_WARGA}': 'Nama Lengkap       : {NAMA_WARGA}',
+  '{NIK}': 'NIK                : {NIK}',
+  '{NO_KK}': 'Nomor KK           : {NO_KK}',
+  '{TTL}': 'Tempat, Tgl Lahir  : {TTL}',
+  '{JENIS_KELAMIN}': 'Jenis Kelamin      : {JENIS_KELAMIN}',
+  '{STATUS_PERKAWINAN}': 'Status Perkawinan  : {STATUS_PERKAWINAN}',
+  '{KEWARGANEGARAAN}': 'Kewarganegaraan    : {KEWARGANEGARAAN}',
+  '{AGAMA}': 'Agama              : {AGAMA}',
+  '{PEKERJAAN}': 'Pekerjaan          : {PEKERJAAN}',
+  '{BLOK_RUMAH}': 'Alamat / Blok      : Blok / No. {BLOK_RUMAH}',
+};
+
+export function buildDefaultRedaksiSurat(
+  disabledStandardTokens?: string[] | null,
+  customStandardOrder?: string[] | null
+): string {
   const disabledSet = new Set(
     Array.isArray(disabledStandardTokens)
       ? disabledStandardTokens.map((t) => String(t || '').trim().toUpperCase())
       : []
   );
-  if (disabledSet.size === 0) return DEFAULT_REDAKSI_SURAT;
+  const hasCustomOrder = Array.isArray(customStandardOrder) && customStandardOrder.length > 0;
+  if (disabledSet.size === 0 && !hasCustomOrder) return DEFAULT_REDAKSI_SURAT;
 
   const isOn = (token: string) => !disabledSet.has(token);
+  const orderedStandard = getOrderedStandardSuratVariables(customStandardOrder);
   const bioLines: string[] = [];
-  if (isOn('{NAMA_WARGA}')) bioLines.push('Nama Lengkap       : {NAMA_WARGA}');
-  if (isOn('{NIK}')) bioLines.push('NIK                : {NIK}');
-  if (isOn('{NO_KK}')) bioLines.push('Nomor KK           : {NO_KK}');
-  if (isOn('{TTL}')) bioLines.push('Tempat, Tgl Lahir  : {TTL}');
-  if (isOn('{JENIS_KELAMIN}')) bioLines.push('Jenis Kelamin      : {JENIS_KELAMIN}');
-  if (isOn('{STATUS_PERKAWINAN}')) bioLines.push('Status Perkawinan  : {STATUS_PERKAWINAN}');
-  if (isOn('{KEWARGANEGARAAN}')) bioLines.push('Kewarganegaraan    : {KEWARGANEGARAAN}');
-  if (isOn('{AGAMA}')) bioLines.push('Agama              : {AGAMA}');
-  if (isOn('{PEKERJAAN}')) bioLines.push('Pekerjaan          : {PEKERJAAN}');
-  if (isOn('{BLOK_RUMAH}')) bioLines.push('Alamat / Blok      : Blok / No. {BLOK_RUMAH}');
+  for (const sv of orderedStandard) {
+    const token = sv.token.toUpperCase();
+    if (!isOn(token)) continue;
+    const line = STANDARD_REDAKSI_LINES[token];
+    if (line) bioLines.push(line);
+  }
 
   const keperluanBlock = isOn('{KEPERLUAN}')
     ? 'Nama tersebut di atas adalah benar warga yang berdomisili di lingkungan kami. Surat pengantar / keterangan ini diberikan untuk keperluan:\n"{KEPERLUAN}"'

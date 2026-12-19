@@ -13,6 +13,8 @@ import {
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Edit3,
   FileText,
@@ -57,6 +59,7 @@ import {
   buildDefaultRedaksiSurat,
   DEFAULT_REDAKSI_SURAT,
   extractTextFromSuratFile,
+  getOrderedStandardSuratVariables,
   SURAT_TEMPLATE_VARIABLES,
   toCustomSuratToken,
 } from '../utils/suratTemplateUtils';
@@ -136,6 +139,9 @@ export function TabPengaturan({
   const [disabledStandardVars, setDisabledStandardVars] = useState<string[]>(
     perumahan.pengaturan_surat?.variabel_standar_nonaktif || []
   );
+  const [standardVarOrder, setStandardVarOrder] = useState<string[]>(
+    perumahan.pengaturan_surat?.variabel_standar_urutan || []
+  );
   const [newVarLabel, setNewVarLabel] = useState('');
 
   useEffect(() => {
@@ -145,6 +151,12 @@ export function TabPengaturan({
   useEffect(() => {
     setDisabledStandardVars(perumahan.pengaturan_surat?.variabel_standar_nonaktif || []);
   }, [perumahan.id, perumahan.pengaturan_surat?.variabel_standar_nonaktif]);
+
+  useEffect(() => {
+    setStandardVarOrder(perumahan.pengaturan_surat?.variabel_standar_urutan || []);
+  }, [perumahan.id, perumahan.pengaturan_surat?.variabel_standar_urutan]);
+
+  const orderedStandardVars = getOrderedStandardSuratVariables(standardVarOrder);
 
   // Template Surat Perumahan State (koleksi Firestore: template_surat)
   const [templates, setTemplates] = useState<TemplateSurat[]>([]);
@@ -265,6 +277,7 @@ export function TabPengaturan({
           stempel_ttd_url: secureUrl,
           variabel_custom: customVars,
           variabel_standar_nonaktif: disabledStandardVars,
+          variabel_standar_urutan: standardVarOrder,
         },
         updated_at: serverTimestamp(),
       });
@@ -281,7 +294,7 @@ export function TabPengaturan({
     setTplNamaJenis('');
     setTplFormatNomor('');
     setTplSyaratLampiran('Foto KTP & KK');
-    setTplRedaksi(buildDefaultRedaksiSurat(disabledStandardVars));
+    setTplRedaksi(buildDefaultRedaksiSurat(disabledStandardVars, standardVarOrder));
     setTplFileName('');
     setTplAktif(true);
     setExtractInfo(null);
@@ -520,6 +533,7 @@ export function TabPengaturan({
           stempel_ttd_url: stempelUrl,
           variabel_custom: nextVars,
           variabel_standar_nonaktif: disabledStandardVars,
+          variabel_standar_urutan: standardVarOrder,
         },
       },
       `Variabel surat custom ${token} (${cleanLabel}) berhasil ditambahkan untuk perumahan ${perumahan.nama_perumahan}.`,
@@ -550,6 +564,7 @@ export function TabPengaturan({
           stempel_ttd_url: stempelUrl,
           variabel_custom: nextVars,
           variabel_standar_nonaktif: disabledStandardVars,
+          variabel_standar_urutan: standardVarOrder,
         },
       },
       `Variabel surat custom ${target.token} (${target.label}) berhasil dihapus.`,
@@ -584,6 +599,7 @@ export function TabPengaturan({
           stempel_ttd_url: stempelUrl,
           variabel_custom: customVars,
           variabel_standar_nonaktif: nextDisabled,
+          variabel_standar_urutan: standardVarOrder,
         },
       },
       isCurrentlyDisabled
@@ -617,6 +633,7 @@ export function TabPengaturan({
           stempel_ttd_url: stempelUrl,
           variabel_custom: customVars,
           variabel_standar_nonaktif: [],
+          variabel_standar_urutan: standardVarOrder,
         },
       },
       'Seluruh 12 variabel standar kelurahan berhasil diaktifkan kembali.',
@@ -625,6 +642,71 @@ export function TabPengaturan({
         jenis_aktivitas: 'Aktifkan Semua Variabel Standar Surat',
         detail: `Mengaktifkan kembali seluruh variabel standar surat pada perumahan_id: ${perumahan.id}`,
         target_info: 'ALL_STANDARD',
+      }
+    );
+  };
+
+  const handleMoveStandardVariable = async (index: number, direction: -1 | 1) => {
+    if (!isPimpinan) return;
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= orderedStandardVars.length) return;
+    const nextTokens = orderedStandardVars.map((v) => v.token);
+    const [moved] = nextTokens.splice(index, 1);
+    nextTokens.splice(targetIdx, 0, moved);
+    setStandardVarOrder(nextTokens);
+
+    await savePerumahanPatch(
+      {
+        pengaturan_surat: {
+          ...perumahan.pengaturan_surat,
+          kop_baris_1: kop1,
+          kop_baris_2: kop2,
+          kop_baris_3: kop3,
+          format_nomor_surat: fmtNomor,
+          nama_penandatangan: namaTtd,
+          jabatan_penandatangan: jabatanTtd,
+          stempel_ttd_url: stempelUrl,
+          variabel_custom: customVars,
+          variabel_standar_nonaktif: disabledStandardVars,
+          variabel_standar_urutan: nextTokens,
+        },
+      },
+      `Urutan variabel ${moved} dipindahkan ke posisi #${targetIdx + 1}.`,
+      {
+        kategori: 'Surat & Pengumuman',
+        jenis_aktivitas: 'Ubah Urutan Variabel Standar Surat',
+        detail: `Memindahkan urutan variabel ${moved} ke posisi #${targetIdx + 1} pada perumahan_id: ${perumahan.id}`,
+        target_info: moved,
+      }
+    );
+  };
+
+  const handleResetStandardVariableOrder = async () => {
+    if (!isPimpinan || standardVarOrder.length === 0) return;
+    setStandardVarOrder([]);
+
+    await savePerumahanPatch(
+      {
+        pengaturan_surat: {
+          ...perumahan.pengaturan_surat,
+          kop_baris_1: kop1,
+          kop_baris_2: kop2,
+          kop_baris_3: kop3,
+          format_nomor_surat: fmtNomor,
+          nama_penandatangan: namaTtd,
+          jabatan_penandatangan: jabatanTtd,
+          stempel_ttd_url: stempelUrl,
+          variabel_custom: customVars,
+          variabel_standar_nonaktif: disabledStandardVars,
+          variabel_standar_urutan: [],
+        },
+      },
+      'Urutan variabel standar dikembalikan ke urutan bawaan.',
+      {
+        kategori: 'Surat & Pengumuman',
+        jenis_aktivitas: 'Reset Urutan Variabel Standar Surat',
+        detail: `Mengembalikan urutan variabel standar surat ke bawaan pada perumahan_id: ${perumahan.id}`,
+        target_info: 'RESET_ORDER',
       }
     );
   };
@@ -1281,6 +1363,7 @@ export function TabPengaturan({
                     stempel_ttd_url: stempelUrl,
                     variabel_custom: customVars,
                     variabel_standar_nonaktif: disabledStandardVars,
+                    variabel_standar_urutan: standardVarOrder,
                   },
                 },
                 'Pengaturan Kop & Stempel Surat berhasil disimpan.',
@@ -1377,32 +1460,46 @@ export function TabPengaturan({
               </span>
             </div>
 
-            {/* Pengaturan Variabel Standar Bawaan (Bisa Pilih / Nonaktifkan) */}
+            {/* Pengaturan Variabel Standar Bawaan (Bisa Pilih & Atur Urutan) */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Variabel Standar Kelurahan (Pilih yang Dibutuhkan)
+                    Variabel Standar Kelurahan (Pilih &amp; Atur Urutan)
                   </p>
                   {isPimpinan && (
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      Klik variabel untuk menonaktifkan atau mengaktifkan kembali. Variabel nonaktif tidak tampil di Editor Template dan Form Pengajuan Surat Warga.
+                      Gunakan panah kiri/kanan untuk mengatur urutan baris cetak surat &amp; form, atau klik nama variabel untuk menonaktifkan/mengaktifkan kembali.
                     </p>
                   )}
                 </div>
-                {isPimpinan && disabledStandardVars.length > 0 && (
-                  <button
-                    type="button"
-                    disabled={isSaving}
-                    onClick={() => void handleEnableAllStandardVariables()}
-                    className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-50 shrink-0"
-                  >
-                    Aktifkan Semua ({disabledStandardVars.length} nonaktif)
-                  </button>
+                {isPimpinan && (disabledStandardVars.length > 0 || standardVarOrder.length > 0) && (
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    {standardVarOrder.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void handleResetStandardVariableOrder()}
+                        className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:underline cursor-pointer disabled:opacity-50"
+                      >
+                        Reset Urutan
+                      </button>
+                    )}
+                    {disabledStandardVars.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void handleEnableAllStandardVariables()}
+                        className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-50"
+                      >
+                        Aktifkan Semua ({disabledStandardVars.length} nonaktif)
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {SURAT_TEMPLATE_VARIABLES.map((sv) => {
+                {orderedStandardVars.map((sv, idx) => {
                   const isDisabled = disabledStandardVars.some(
                     (t) => t.toUpperCase() === sv.token.toUpperCase()
                   );
@@ -1417,6 +1514,7 @@ export function TabPengaturan({
                         }`}
                         title={`${sv.label}${isDisabled ? ' (Nonaktif)' : ` (contoh: ${sv.example})`}`}
                       >
+                        <span className="font-sans text-[10px] text-slate-400 dark:text-slate-500">{idx + 1}.</span>
                         <span className={`font-semibold break-all ${isDisabled ? 'text-slate-400 dark:text-slate-500' : 'text-emerald-800 dark:text-emerald-400'}`}>
                           {sv.token}
                         </span>
@@ -1425,41 +1523,68 @@ export function TabPengaturan({
                     );
                   }
                   return (
-                    <button
+                    <div
                       key={sv.token}
-                      type="button"
-                      disabled={isSaving}
-                      onClick={() => void handleToggleStandardVariable(sv.token, sv.label)}
-                      title={
+                      className={`inline-flex items-center max-w-full min-h-[34px] text-[11px] font-mono border rounded-md transition-colors ${
                         isDisabled
-                          ? `Klik untuk mengaktifkan kembali ${sv.token} (${sv.label})`
-                          : `Klik untuk menonaktifkan ${sv.token} (${sv.label})`
-                      }
-                      aria-pressed={!isDisabled}
-                      className={`inline-flex flex-wrap items-center gap-1.5 max-w-full min-h-[34px] px-2.5 py-1 text-[11px] font-mono border rounded-md cursor-pointer transition-colors disabled:opacity-50 ${
-                        isDisabled
-                          ? 'bg-slate-50/60 dark:bg-slate-900/60 text-slate-400 dark:text-slate-500 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-400 dark:hover:border-emerald-600 hover:text-slate-600 dark:hover:text-slate-300'
-                          : 'bg-emerald-50/70 dark:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border-emerald-200 dark:border-emerald-800 hover:bg-rose-50/70 dark:hover:bg-rose-950/40 hover:border-rose-300 dark:hover:border-rose-800'
+                          ? 'bg-slate-50/60 dark:bg-slate-900/60 text-slate-400 dark:text-slate-500 border-dashed border-slate-300 dark:border-slate-700'
+                          : 'bg-emerald-50/70 dark:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border-emerald-200 dark:border-emerald-800'
                       }`}
                     >
-                      <span
-                        className={`font-semibold break-all ${
-                          isDisabled
-                            ? 'line-through text-slate-400 dark:text-slate-500'
-                            : 'text-emerald-800 dark:text-emerald-400'
-                        }`}
+                      <button
+                        type="button"
+                        disabled={isSaving || idx === 0}
+                        onClick={() => void handleMoveStandardVariable(idx, -1)}
+                        title="Geser lebih awal"
+                        aria-label={`Geser ${sv.label} ke kiri`}
+                        className="h-full px-1.5 py-1 text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed border-r border-slate-200/70 dark:border-slate-700/70"
                       >
-                        {sv.token}
-                      </span>
-                      <span className={`font-sans ${isDisabled ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-600 dark:text-slate-300'}`}>
-                        · {sv.label}
-                      </span>
-                      {isDisabled ? (
-                        <Plus className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      ) : (
-                        <X className="w-3 h-3 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 shrink-0" />
-                      )}
-                    </button>
+                        <ChevronLeft className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void handleToggleStandardVariable(sv.token, sv.label)}
+                        title={
+                          isDisabled
+                            ? `Klik untuk mengaktifkan kembali ${sv.token} (${sv.label})`
+                            : `Klik untuk menonaktifkan ${sv.token} (${sv.label})`
+                        }
+                        aria-pressed={!isDisabled}
+                        className="inline-flex flex-wrap items-center gap-1 px-2 py-1 cursor-pointer disabled:opacity-50 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                      >
+                        <span className="font-sans text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                          {idx + 1}.
+                        </span>
+                        <span
+                          className={`font-semibold break-all ${
+                            isDisabled
+                              ? 'line-through text-slate-400 dark:text-slate-500'
+                              : 'text-emerald-800 dark:text-emerald-400'
+                          }`}
+                        >
+                          {sv.token}
+                        </span>
+                        <span className={`font-sans ${isDisabled ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-600 dark:text-slate-300'}`}>
+                          · {sv.label}
+                        </span>
+                        {isDisabled ? (
+                          <Plus className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        ) : (
+                          <X className="w-3 h-3 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 shrink-0" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving || idx === orderedStandardVars.length - 1}
+                        onClick={() => void handleMoveStandardVariable(idx, 1)}
+                        title="Geser lebih akhir"
+                        aria-label={`Geser ${sv.label} ke kanan`}
+                        className="h-full px-1.5 py-1 text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed border-l border-slate-200/70 dark:border-slate-700/70"
+                      >
+                        <ChevronRight className="w-3 h-3" />
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -1849,7 +1974,7 @@ export function TabPengaturan({
                 </label>
                 <button
                   type="button"
-                  onClick={() => setTplRedaksi(buildDefaultRedaksiSurat(disabledStandardVars))}
+                  onClick={() => setTplRedaksi(buildDefaultRedaksiSurat(disabledStandardVars, standardVarOrder))}
                   className="min-h-[36px] inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3" />
@@ -1858,7 +1983,7 @@ export function TabPengaturan({
               </div>
 
               <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg">
-                {buildAllSuratVariables(customVars, disabledStandardVars).map((v) => (
+                {buildAllSuratVariables(customVars, disabledStandardVars, standardVarOrder).map((v) => (
                   <button
                     key={v.token}
                     type="button"
