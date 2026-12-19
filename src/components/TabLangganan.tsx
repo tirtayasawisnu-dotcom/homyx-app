@@ -22,6 +22,7 @@ import {
   formatDateTimeId,
   formatRupiah,
 } from '../utils/imageCompressor';
+import { sanitizeSafeHttpUrl } from '../utils/urlSafety';
 
 interface TabLanggananProps {
   perumahan: Perumahan;
@@ -227,23 +228,25 @@ export function TabLangganan({
               </div>
             )}
 
-            {(paket === 'bulanan'
-              ? billingConfig.payment_link_bulanan_url
-              : billingConfig.payment_link_tahunan_url) && (
-              <a
-                href={
-                  paket === 'bulanan'
-                    ? billingConfig.payment_link_bulanan_url
-                    : billingConfig.payment_link_tahunan_url
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg"
-              >
-                <span>Bayar via Payment Link</span>
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-              </a>
-            )}
+            {(() => {
+              const safeSubPayLink = sanitizeSafeHttpUrl(
+                paket === 'bulanan'
+                  ? billingConfig.payment_link_bulanan_url
+                  : billingConfig.payment_link_tahunan_url
+              );
+              if (!safeSubPayLink) return null;
+              return (
+                <a
+                  href={safeSubPayLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg"
+                >
+                  <span>Bayar via Payment Link</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              );
+            })()}
           </div>
 
           <div className="space-y-2">

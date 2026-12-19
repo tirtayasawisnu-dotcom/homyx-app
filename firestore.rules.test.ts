@@ -193,10 +193,107 @@ function canReadPengajuanSurat(
   if (isSuperAdmin(auth)) return 'ALLOW';
   if (auth.perumahanId !== perumahanId) return 'PERMISSION_DENIED';
   if (auth.role === 'security') return 'PERMISSION_DENIED';
-  if (auth.role === 'ketua_rt' || auth.role === 'sekretaris' || auth.role === 'bendahara') {
+  if (auth.role === 'ketua_rt' || auth.role === 'sekretaris') {
     return 'ALLOW';
   }
   return doc.pemohon_uid === auth.uid ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
+function canCreateUserMapping(
+  auth: SimAuth | null,
+  targetUid: string,
+  payload: { perumahan_id: string; role: Role; invite_id?: string },
+  ctx: {
+    perumahanAlreadyExists: boolean;
+    createsTrialPerumahanInBatch: boolean;
+    invite?: {
+      id: string;
+      perumahan_id: string;
+      role: Role;
+      ownerMatches: boolean;
+      is_deleted: boolean;
+      activated_uid?: string;
+    };
+  }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (auth.uid !== targetUid || payload.role === 'super_admin') return 'PERMISSION_DENIED';
+  if (
+    payload.role === 'ketua_rt' &&
+    !ctx.perumahanAlreadyExists &&
+    ctx.createsTrialPerumahanInBatch
+  ) {
+    return 'ALLOW';
+  }
+  if (
+    payload.invite_id &&
+    ctx.invite &&
+    ctx.invite.id === payload.invite_id &&
+    ctx.invite.ownerMatches &&
+    (!ctx.invite.is_deleted || ctx.invite.activated_uid === auth.uid) &&
+    ctx.invite.perumahan_id === payload.perumahan_id &&
+    ctx.invite.role === payload.role
+  ) {
+    return 'ALLOW';
+  }
+  return 'PERMISSION_DENIED';
+}
+
+function canReadTagihanIuran(
+  auth: (SimAuth & { noKk?: string }) | null,
+  doc: { perumahan_id: string; uid_warga?: string; warga_id: string; no_kk?: string }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (auth.perumahanId !== doc.perumahan_id) return 'PERMISSION_DENIED';
+  if (auth.role === 'security') return 'PERMISSION_DENIED';
+  if (auth.role === 'ketua_rt' || auth.role === 'sekretaris' || auth.role === 'bendahara') {
+    return 'ALLOW';
+  }
+  if (doc.uid_warga === auth.uid || doc.warga_id === auth.uid) return 'ALLOW';
+  if (auth.noKk && doc.no_kk && doc.no_kk === auth.noKk) return 'ALLOW';
+  return 'PERMISSION_DENIED';
+}
+
+function canWargaUpdateTagihanIuran(
+  auth: (SimAuth & { noKk?: string }) | null,
+  existing: { perumahan_id: string; uid_warga?: string; warga_id: string; no_kk?: string; nominal: number; status: string },
+  incoming: { uid_warga?: string; nominal: number; status: string; verified_by?: string }
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (canReadTagihanIuran(auth, existing) !== 'ALLOW') return 'PERMISSION_DENIED';
+  if (!auth || auth.role !== 'warga') return 'PERMISSION_DENIED';
+  if (incoming.uid_warga !== auth.uid) return 'PERMISSION_DENIED';
+  if (incoming.nominal !== existing.nominal) return 'PERMISSION_DENIED';
+  if (!['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'].includes(existing.status)) {
+    return 'PERMISSION_DENIED';
+  }
+  if (incoming.status !== 'menunggu_verifikasi' || incoming.verified_by !== undefined) {
+    return 'PERMISSION_DENIED';
+  }
+  return 'ALLOW';
+}
+
+function canMutateInvitedWarga(auth: SimAuth | null, perumahanId: string): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (auth.perumahanId !== perumahanId) return 'PERMISSION_DENIED';
+  return auth.role === 'ketua_rt' || auth.role === 'sekretaris' ? 'ALLOW' : 'PERMISSION_DENIED';
+}
+
+function canAccessTemplateSurat(
+  auth: SimAuth | null,
+  perumahanId: string,
+  op: 'read' | 'write'
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (!auth) return 'PERMISSION_DENIED';
+  if (isSuperAdmin(auth)) return 'ALLOW';
+  if (auth.perumahanId !== perumahanId) return 'PERMISSION_DENIED';
+  if (auth.role === 'security') return 'PERMISSION_DENIED';
+  if (op === 'write') {
+    return auth.role === 'ketua_rt' || auth.role === 'sekretaris' ? 'ALLOW' : 'PERMISSION_DENIED';
+  }
+  return 'ALLOW';
 }
 
 function canBypassAccountControl(
@@ -304,6 +401,22 @@ export function runDirtyDozenAudit(): { passed: number; total: number } {
     ['20c. Cross-tenant pengurus tampering phone_auth_version', canMutatePhoneAuthVersion(ketuaA, 'p2', 'p2'), 'PERMISSION_DENIED'],
     ['20d. Bendahara tampering phone_auth_version', canMutatePhoneAuthVersion(bendahara, 'p1', 'p1'), 'PERMISSION_DENIED'],
     ['20e. Pimpinan resetting resident phone_auth_version in own perumahan', canMutatePhoneAuthVersion(ketuaA, 'p1', 'p1'), 'ALLOW'],
+    ['21a. Uninvited attacker forging ketua_rt mapping on existing perumahan', canCreateUserMapping(wargaA, 'w1', { perumahan_id: 'p2', role: 'ketua_rt' }, { perumahanAlreadyExists: true, createsTrialPerumahanInBatch: false }), 'PERMISSION_DENIED'],
+    ['21b. Invited resident elevating role to ketua_rt during mapping create', canCreateUserMapping(wargaA, 'w1', { perumahan_id: 'p1', role: 'ketua_rt', invite_id: 'inv1' }, { perumahanAlreadyExists: true, createsTrialPerumahanInBatch: false, invite: { id: 'inv1', perumahan_id: 'p1', role: 'warga', ownerMatches: true, is_deleted: false } }), 'PERMISSION_DENIED'],
+    ['21c. Verified invited resident creating matching user_mapping', canCreateUserMapping(wargaA, 'w1', { perumahan_id: 'p1', role: 'warga', invite_id: 'inv1' }, { perumahanAlreadyExists: true, createsTrialPerumahanInBatch: false, invite: { id: 'inv1', perumahan_id: 'p1', role: 'warga', ownerMatches: true, is_deleted: false } }), 'ALLOW'],
+    ['21d. New Ketua RT registering brand-new trial perumahan in batch', canCreateUserMapping(ketuaA, 'k1', { perumahan_id: 'p_new', role: 'ketua_rt' }, { perumahanAlreadyExists: false, createsTrialPerumahanInBatch: true }), 'ALLOW'],
+    ['22a. Warga reading neighbor household tagihan_iuran', canReadTagihanIuran({ ...wargaA, noKk: '32750101' }, { perumahan_id: 'p1', warga_id: '32750999', no_kk: '32750999' }), 'PERMISSION_DENIED'],
+    ['22b. Warga reading own household tagihan_iuran by no_kk', canReadTagihanIuran({ ...wargaA, noKk: '32750101' }, { perumahan_id: 'p1', warga_id: '32750101', no_kk: '32750101' }), 'ALLOW'],
+    ['22c. Security reading tagihan_iuran in own perumahan', canReadTagihanIuran(satpam, { perumahan_id: 'p1', warga_id: '32750101', no_kk: '32750101' }), 'PERMISSION_DENIED'],
+    ['22d. Warga tampering nominal on own tagihan_iuran', canWargaUpdateTagihanIuran({ ...wargaA, noKk: '32750101' }, { perumahan_id: 'p1', warga_id: '32750101', no_kk: '32750101', nominal: 125000, status: 'belum_bayar' }, { uid_warga: 'w1', nominal: 1000, status: 'menunggu_verifikasi' }), 'PERMISSION_DENIED'],
+    ['22e. Warga submitting valid proof on own tagihan_iuran with unchanged nominal', canWargaUpdateTagihanIuran({ ...wargaA, noKk: '32750101' }, { perumahan_id: 'p1', warga_id: '32750101', no_kk: '32750101', nominal: 125000, status: 'belum_bayar' }, { uid_warga: 'w1', nominal: 125000, status: 'menunggu_verifikasi' }), 'ALLOW'],
+    ['23a. Bendahara reading another resident pengajuan_surat (KTP/NIK)', canReadPengajuanSurat(bendahara, 'p1', { pemohon_uid: 'w1' }), 'PERMISSION_DENIED'],
+    ['23b. Bendahara reading own pengajuan_surat', canReadPengajuanSurat(bendahara, 'p1', { pemohon_uid: 'b1' }), 'ALLOW'],
+    ['23c. Bendahara mutating invited_warga whitelist', canMutateInvitedWarga(bendahara, 'p1'), 'PERMISSION_DENIED'],
+    ['23d. Pimpinan mutating invited_warga whitelist in own perumahan', canMutateInvitedWarga(ketuaA, 'p1'), 'ALLOW'],
+    ['24a. Security reading template_surat', canAccessTemplateSurat(satpam, 'p1', 'read'), 'PERMISSION_DENIED'],
+    ['24b. Bendahara writing template_surat', canAccessTemplateSurat(bendahara, 'p1', 'write'), 'PERMISSION_DENIED'],
+    ['24c. Pimpinan writing template_surat in own perumahan', canAccessTemplateSurat(ketuaA, 'p1', 'write'), 'ALLOW'],
   ];
 
   for (const [label, actual, expected] of checks) {

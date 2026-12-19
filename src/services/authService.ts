@@ -826,6 +826,7 @@ export async function syncWargaProfile(user: User): Promise<SyncProfileResult> {
     batch.set(mappingRef, {
       perumahan_id: perumahanId,
       role,
+      invite_id: inviteRef.id,
       updated_at: serverTimestamp(),
     });
 

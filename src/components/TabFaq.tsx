@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { ChevronDown, Download, HelpCircle, MessageCircle, Presentation, ShieldCheck, Users } from 'lucide-react';
 import { db } from '../firebase';
 import {
@@ -9,7 +9,6 @@ import {
 } from '../data/faqSeedData';
 import type {
   FaqPanduan,
-  InvitedWarga,
   Perumahan,
   PlatformBillingConfig,
   UserRole,
@@ -43,14 +42,12 @@ export function TabFaq({
   role,
   perumahan,
   billingConfig,
-  wargaList = [],
   onNavigate,
 }: TabFaqProps) {
   const [roleTab, setRoleTab] = useState<'warga' | 'satpam' | 'pengurus' | 'admin_guyub'>(defaultRole);
   const [firestoreFaqs, setFirestoreFaqs] = useState<FaqPanduan[]>([]);
   const [hasFirestoreFaqs, setHasFirestoreFaqs] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tenantInvites, setTenantInvites] = useState<InvitedWarga[]>([]);
 
   useEffect(() => {
     setRoleTab(defaultRole);
@@ -81,31 +78,6 @@ export function TabFaq({
   const isWargaOrSatpam =
     role === 'warga' || role === 'security' || role === 'satpam';
 
-  // For Warga & Satpam, fetch active invited_warga records of the same perumahan_id to locate Ketua RT / Pengurus phone
-  useEffect(() => {
-    if (!perumahanId || !isWargaOrSatpam) {
-      setTenantInvites([]);
-      return;
-    }
-    const q = query(
-      collection(db, 'invited_warga'),
-      where('perumahan_id', '==', perumahanId),
-      limit(150)
-    );
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setTenantInvites(
-          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<InvitedWarga, 'id'>) }))
-        );
-      },
-      () => {
-        // Fallback smoothly to perumahan.kontak_pengurus / nomor_penting
-      }
-    );
-    return () => unsub();
-  }, [perumahanId, isWargaOrSatpam]);
-
   // Use Firestore FAQs for a role tab when present; otherwise gracefully fall back to up-to-date BUILTIN_FAQS
   const filtered = useMemo(() => {
     if (hasFirestoreFaqs) {
@@ -115,46 +87,8 @@ export function TabFaq({
     return BUILTIN_FAQS.filter((f) => f.target_role === roleTab);
   }, [hasFirestoreFaqs, firestoreFaqs, roleTab]);
 
-  // Resolve active Ketua RT / Pengurus contact for the same perumahan_id (for Warga & Satpam)
+  // Resolve active Ketua RT / Pengurus contact from perumahan public configuration (zero unauthorized whitelist queries)
   const pengurusContact = useMemo(() => {
-    const activeDirectoryUids = new Set(
-      wargaList
-        .filter((u) => !u.is_deleted && u.status_hunian === 'aktif')
-        .map((u) => u.uid)
-    );
-
-    const activePengurusInvites = tenantInvites.filter((inv) => {
-      if (inv.perumahan_id !== perumahanId) return false;
-      if (inv.is_deleted || inv.status_hunian === 'alumni') return false;
-      if (!['ketua_rt', 'pengurus', 'sekretaris', 'bendahara'].includes(inv.role)) return false;
-      if (inv.activated_uid && activeDirectoryUids.size > 0 && !activeDirectoryUids.has(inv.activated_uid)) {
-        // Keep if directory only fetched own KK (warga role), skip only if explicitly deactivated in tenantInvites
-      }
-      return normalizeWaPhone628(inv.no_hp).length >= 9;
-    });
-
-    const ketuaRtInvite = activePengurusInvites.find((inv) => inv.role === 'ketua_rt');
-    if (ketuaRtInvite) {
-      return {
-        phone: normalizeWaPhone628(ketuaRtInvite.no_hp),
-        label: `Ketua RT · ${ketuaRtInvite.nama}`,
-      };
-    }
-
-    const otherPengurusInvite = activePengurusInvites[0];
-    if (otherPengurusInvite) {
-      const roleText =
-        otherPengurusInvite.role === 'sekretaris'
-          ? 'Sekretaris'
-          : otherPengurusInvite.role === 'bendahara'
-          ? 'Bendahara'
-          : 'Pengurus';
-      return {
-        phone: normalizeWaPhone628(otherPengurusInvite.no_hp),
-        label: `${roleText} · ${otherPengurusInvite.nama}`,
-      };
-    }
-
     const directKontak = normalizeWaPhone628(perumahan?.kontak_pengurus);
     if (directKontak.length >= 9) {
       return {
@@ -174,7 +108,7 @@ export function TabFaq({
     }
 
     return null;
-  }, [tenantInvites, wargaList, perumahanId, perumahan?.kontak_pengurus, perumahan?.nomor_penting, namaPerumahan]);
+  }, [perumahan?.kontak_pengurus, perumahan?.nomor_penting, namaPerumahan]);
 
   const adminPusatWaPhone = normalizeWaPhone628(billingConfig?.whatsapp_admin_pusat);
   const pengurusWaUrl = useMemo(() => {

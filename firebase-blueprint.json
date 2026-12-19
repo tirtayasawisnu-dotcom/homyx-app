@@ -105,7 +105,8 @@
       "type": "object",
       "properties": {
         "perumahan_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "security", "warga"], "maxLength": 32 },
+        "role": { "type": "string", "enum": ["super_admin", "ketua_rt", "sekretaris", "bendahara", "pengurus", "security", "satpam", "warga"], "maxLength": 32 },
+        "invite_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "updated_at": { "type": "string", "format": "date-time" }
       },
       "required": ["perumahan_id", "role", "updated_at"]

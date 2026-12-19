@@ -43,6 +43,7 @@ import {
   generateTagihanSusulanPosRutin,
   removeOnceOffBill,
 } from '../services/perumahanService';
+import { sanitizeSafeHttpUrl } from '../utils/urlSafety';
 import type {
   CustomSuratVariable,
   IuranSekaliBayar,
@@ -363,6 +364,7 @@ export function TabPengaturan({
 
   const handleSaveTemplateSurat = async (e: FormEvent) => {
     e.preventDefault();
+    if (!isPimpinan) return;
     if (!tplNamaJenis.trim() || !tplRedaksi.trim()) return;
     setIsSaving(true);
     setFeedback(null);
@@ -434,6 +436,7 @@ export function TabPengaturan({
   };
 
   const handleToggleTemplateAktif = async (tpl: TemplateSurat) => {
+    if (!isPimpinan) return;
     setIsSaving(true);
     setFeedback(null);
     try {
@@ -470,6 +473,7 @@ export function TabPengaturan({
   };
 
   const handleDeleteTemplate = async (tpl: TemplateSurat) => {
+    if (!isPimpinan) return;
     setIsSaving(true);
     setFeedback(null);
     try {
@@ -868,15 +872,17 @@ export function TabPengaturan({
             Konfigurasi khusus untuk <span className="font-semibold">{perumahan.nama_perumahan}</span>.
           </p>
         </div>
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={() => void handleBackup()}
-          className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] sm:min-h-[42px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 text-center sm:whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Download className="w-4 h-4 shrink-0" />
-          <span>Download Backup Data Lingkungan (.JSON & CSV)</span>
-        </button>
+        {isPimpinan && (
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => void handleBackup()}
+            className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] sm:min-h-[42px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 text-center sm:whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-4 h-4 shrink-0" />
+            <span>Download Backup Data Lingkungan (.JSON & CSV)</span>
+          </button>
+        )}
       </div>
 
       {/* 5 Sub-Tabs */}
@@ -1012,6 +1018,12 @@ export function TabPengaturan({
           onSubmit={(e) => {
             e.preventDefault();
             if (!isPimpinan) return;
+            const trimmedPayLink = payLinkUrl.trim();
+            const safePayLink = trimmedPayLink ? sanitizeSafeHttpUrl(trimmedPayLink) : '';
+            if (trimmedPayLink && !safePayLink) {
+              setFeedback('URL Payment Link tidak valid. Gunakan tautan yang diawali http:// atau https://.');
+              return;
+            }
             void savePerumahanPatch(
               {
                 pengaturan_pembayaran: {
@@ -1021,8 +1033,8 @@ export function TabPengaturan({
                   bank_nama: bankNama,
                   bank_norek: bankNorek,
                   bank_atas_nama: bankAtasNama,
-                  payment_link_url: payLinkUrl,
-                  payment_link_label: payLinkUrl.trim() ? 'Bayar via Payment Link' : '',
+                  payment_link_url: safePayLink || '',
+                  payment_link_label: safePayLink ? 'Bayar via Payment Link' : '',
                 },
               },
               'Pengaturan QRIS & rekening tujuan warga berhasil disimpan.',
@@ -1689,7 +1701,7 @@ export function TabPengaturan({
                 </p>
               </div>
 
-              {isPengurus && (
+              {isPimpinan && (
                 <button
                   type="button"
                   onClick={openAddTemplateModal}
@@ -1766,60 +1778,62 @@ export function TabPengaturan({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditTemplateModal(tpl)}
-                          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isSaving}
-                          onClick={() => void handleToggleTemplateAktif(tpl)}
-                          className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                            tpl.aktif
-                              ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-950 border border-amber-200 dark:border-amber-800'
-                              : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-950 border border-emerald-200 dark:border-emerald-800'
-                          }`}
-                        >
-                          <Power className="w-3.5 h-3.5" />
-                          <span>{tpl.aktif ? 'Nonaktifkan' : 'Aktifkan'}</span>
-                        </button>
-                      </div>
-
-                      {deleteConfirmId === tpl.id ? (
-                        <div className="flex items-center gap-1.5">
+                    {isPimpinan && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditTemplateModal(tpl)}
+                            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
                           <button
                             type="button"
                             disabled={isSaving}
-                            onClick={() => void handleDeleteTemplate(tpl)}
-                            className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+                            onClick={() => void handleToggleTemplateAktif(tpl)}
+                            className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                              tpl.aktif
+                                ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-950 border border-amber-200 dark:border-amber-800'
+                                : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-950 border border-emerald-200 dark:border-emerald-800'
+                            }`}
                           >
-                            Ya, Hapus
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteConfirmId(null)}
-                            className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-                          >
-                            Batal
+                            <Power className="w-3.5 h-3.5" />
+                            <span>{tpl.aktif ? 'Nonaktifkan' : 'Aktifkan'}</span>
                           </button>
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setDeleteConfirmId(tpl.id)}
-                          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Hapus</span>
-                        </button>
-                      )}
-                    </div>
+
+                        {deleteConfirmId === tpl.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isSaving}
+                              onClick={() => void handleDeleteTemplate(tpl)}
+                              className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer"
+                            >
+                              Ya, Hapus
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteConfirmId(null)}
+                              className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(tpl.id)}
+                            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Hapus</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -2052,6 +2066,14 @@ export function TabPengaturan({
         <div className="space-y-6">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 min-w-0">
             <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Daftar Nomor Penting Lingkungan</h3>
+            {!isPimpinan && (
+              <div className="flex items-center gap-2 p-3 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-900 dark:text-amber-200">
+                <Lock className="w-4 h-4 shrink-0" />
+                <span>
+                  Hanya <strong>Ketua RT</strong> dan <strong>Sekretaris</strong> yang berwenang mengubah daftar nomor penting dan kamera CCTV lingkungan.
+                </span>
+              </div>
+            )}
             <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {nomorList.map((np) => (
                 <div key={np.id} className="py-2.5 flex items-center justify-between gap-2 text-sm">
@@ -2062,72 +2084,80 @@ export function TabPengaturan({
                     <span className="text-slate-300 dark:text-slate-600">·</span>
                     <span className="text-xs text-slate-500 dark:text-slate-400">{np.kategori}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setNomorList((prev) => prev.filter((item) => item.id !== np.id))}
-                    className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 cursor-pointer shrink-0"
-                    aria-label={`Hapus ${np.nama}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {isPimpinan && (
+                    <button
+                      type="button"
+                      onClick={() => setNomorList((prev) => prev.filter((item) => item.id !== np.id))}
+                      className="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 cursor-pointer shrink-0"
+                      aria-label={`Hapus ${np.nama}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2">
-              <input type="text" value={npNama} onChange={(e) => setNpNama(e.target.value)} placeholder="Nama (misal: Pos Satpam)" className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
-              <input type="text" value={npNomor} onChange={(e) => setNpNomor(e.target.value)} placeholder="Nomor Telepon / WA" className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
-              <select value={npKategori} onChange={(e) => setNpKategori(e.target.value as NomorPentingItem['kategori'])} className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-                <option value="Pengurus">Pengurus</option>
-                <option value="Keamanan">Keamanan</option>
-                <option value="Darurat">Darurat</option>
-                <option value="Kesehatan">Kesehatan</option>
-                <option value="Utilitas">Utilitas</option>
-              </select>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!npNama.trim() || !npNomor.trim()) return;
-                  setNomorList((prev) => [
-                    ...prev,
-                    { id: `np_${Date.now().toString(36)}`, nama: npNama.trim(), nomor: npNomor.trim(), kategori: npKategori, isWa: npIsWa },
-                  ]);
-                  setNpNama('');
-                  setNpNomor('');
-                }}
-                className="px-3 py-2 min-h-[44px] sm:min-h-[40px] text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
-              >
-                + Tambah Nomor
-              </button>
-            </div>
-            <label className="inline-flex items-center gap-2.5 min-h-[40px] text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-              <input type="checkbox" checked={npIsWa} onChange={(e) => setNpIsWa(e.target.checked)} className="w-4 h-4 shrink-0" />
-              <span>Aktifkan tombol WhatsApp untuk nomor baru</span>
-            </label>
+            {isPimpinan && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2">
+                  <input type="text" value={npNama} onChange={(e) => setNpNama(e.target.value)} placeholder="Nama (misal: Pos Satpam)" className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+                  <input type="text" value={npNomor} onChange={(e) => setNpNomor(e.target.value)} placeholder="Nomor Telepon / WA" className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+                  <select value={npKategori} onChange={(e) => setNpKategori(e.target.value as NomorPentingItem['kategori'])} className="min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                    <option value="Pengurus">Pengurus</option>
+                    <option value="Keamanan">Keamanan</option>
+                    <option value="Darurat">Darurat</option>
+                    <option value="Kesehatan">Kesehatan</option>
+                    <option value="Utilitas">Utilitas</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!npNama.trim() || !npNomor.trim()) return;
+                      setNomorList((prev) => [
+                        ...prev,
+                        { id: `np_${Date.now().toString(36)}`, nama: npNama.trim(), nomor: npNomor.trim(), kategori: npKategori, isWa: npIsWa },
+                      ]);
+                      setNpNama('');
+                      setNpNomor('');
+                    }}
+                    className="px-3 py-2 min-h-[44px] sm:min-h-[40px] text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+                  >
+                    + Tambah Nomor
+                  </button>
+                </div>
+                <label className="inline-flex items-center gap-2.5 min-h-[40px] text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked={npIsWa} onChange={(e) => setNpIsWa(e.target.checked)} className="w-4 h-4 shrink-0" />
+                  <span>Aktifkan tombol WhatsApp untuk nomor baru</span>
+                </label>
+              </>
+            )}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
               <button type="button" onClick={onGoToCctv} className="min-h-[44px] sm:min-h-[36px] inline-flex items-center text-left text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">
-                Kelola Kamera CCTV di Tab CCTV →
+                {isPimpinan ? 'Kelola Kamera CCTV di Tab CCTV →' : 'Lihat Pantauan CCTV di Tab CCTV →'}
               </button>
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={() =>
-                  void savePerumahanPatch(
-                    { nomor_penting: nomorList },
-                    'Daftar nomor penting berhasil disimpan.',
-                    {
-                      kategori: 'Pengaturan & Backup',
-                      jenis_aktivitas: 'Ubah Daftar Kontak Penting',
-                      detail: `Menyimpan ${nomorList.length} kontak penting lingkungan`,
-                      target_info: `${nomorList.length} kontak`,
-                    }
-                  )
-                }
-                className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
-              >
-                Simpan Nomor Penting
-              </button>
+              {isPimpinan && (
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() =>
+                    void savePerumahanPatch(
+                      { nomor_penting: nomorList },
+                      'Daftar nomor penting berhasil disimpan.',
+                      {
+                        kategori: 'Pengaturan & Backup',
+                        jenis_aktivitas: 'Ubah Daftar Kontak Penting',
+                        detail: `Menyimpan ${nomorList.length} kontak penting lingkungan`,
+                        target_info: `${nomorList.length} kontak`,
+                      }
+                    )
+                  }
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 cursor-pointer"
+                >
+                  Simpan Nomor Penting
+                </button>
+              )}
             </div>
           </div>
         </div>

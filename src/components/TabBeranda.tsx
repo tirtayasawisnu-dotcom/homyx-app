@@ -33,6 +33,7 @@ import {
   resolveEffectiveRincianPos,
   submitWargaIuranProof,
 } from '../services/perumahanService';
+import { sanitizeSafeHttpUrl } from '../utils/urlSafety';
 import type {
   CmsContent,
   IuranSekaliBayar,
@@ -1194,17 +1195,25 @@ export function TabBeranda({
                 </div>
               )}
 
-              {perumahan.pengaturan_pembayaran?.payment_link_url && (
-                <a
-                  href={perumahan.pengaturan_pembayaran.payment_link_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500"
-                >
-                  <span>{perumahan.pengaturan_pembayaran.payment_link_label || 'Bayar via Payment Link'}</span>
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                </a>
-              )}
+              {(() => {
+                const safePayLink = sanitizeSafeHttpUrl(
+                  perumahan.pengaturan_pembayaran?.payment_link_url
+                );
+                if (!safePayLink) return null;
+                return (
+                  <a
+                    href={safePayLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500"
+                  >
+                    <span>
+                      {perumahan.pengaturan_pembayaran?.payment_link_label || 'Bayar via Payment Link'}
+                    </span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                );
+              })()}
 
               {!perumahan.pengaturan_pembayaran?.qris_image_url &&
                 !perumahan.pengaturan_pembayaran?.bank_norek &&

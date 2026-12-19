@@ -224,9 +224,10 @@ service cloud.firestore {
 
     function isValidUserMapping(data) {
       return data.keys().hasAll(['perumahan_id', 'role', 'updated_at'])
-        && data.keys().hasOnly(['perumahan_id', 'role', 'updated_at'])
+        && data.keys().hasOnly(['perumahan_id', 'role', 'invite_id', 'updated_at'])
         && isValidId(data.perumahan_id)
         && data.role is string && data.role in ['super_admin', 'ketua_rt', 'sekretaris', 'bendahara', 'pengurus', 'security', 'satpam', 'warga']
+        && (!('invite_id' in data) || isValidId(data.invite_id))
         && data.updated_at is timestamp;
     }
 
@@ -564,6 +565,10 @@ service cloud.firestore {
       return isAccountNotRestricted() && hasMapping() && mappingData().role in ['ketua_rt', 'sekretaris', 'bendahara', 'pengurus'];
     }
 
+    function isAnyPimpinan() {
+      return isAccountNotRestricted() && hasMapping() && mappingData().role in ['ketua_rt', 'sekretaris', 'pengurus'];
+    }
+
     function isValidLogAktivitasAdmin(data) {
       return data.keys().hasAll([
           'perumahan_id', 'actor_uid', 'actor_nama', 'actor_role',
@@ -781,7 +786,7 @@ service cloud.firestore {
     // 3. SaaS Subscription Payments
     match /pembayaran_langganan/{trxId} {
       allow get: if isSignedIn() && isValidId(trxId) && (isSuperAdmin() || isPengurus(existing().perumahan_id));
-      allow list: if isSignedIn() && (isSuperAdmin() || (hasMapping() && resource.data.perumahan_id == mappingData().perumahan_id && mappingData().role in ['ketua_rt', 'sekretaris', 'bendahara']));
+      allow list: if isSignedIn() && (isSuperAdmin() || (isAnyPengurus() && resource.data.perumahan_id == mappingData().perumahan_id));
       allow create: if isSignedIn()
         && isValidId(trxId)
         && isValidPembayaranLangganan(incoming())
@@ -834,7 +839,7 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           (
-            isPengurus(incoming().perumahan_id) &&
+            isPimpinan(incoming().perumahan_id) &&
             incoming().role != 'super_admin' &&
             incoming().status == 'pending'
           ) ||
@@ -857,7 +862,7 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           (
-            isPengurus(existing().perumahan_id) &&
+            isPimpinan(existing().perumahan_id) &&
             incoming().role != 'super_admin' &&
             (incoming().created_at == existing().created_at || incoming().created_at == request.time)
           ) ||
@@ -923,7 +928,31 @@ service cloud.firestore {
         && incoming().updated_at == request.time
         && (
           isSuperAdmin() ||
-          (request.auth.uid == uid && incoming().role != 'super_admin')
+          (
+            request.auth.uid == uid &&
+            incoming().role == 'ketua_rt' &&
+            !exists(/databases/$(database)/documents/perumahan/$(incoming().perumahan_id)) &&
+            existsAfter(/databases/$(database)/documents/perumahan/$(incoming().perumahan_id)) &&
+            getAfter(/databases/$(database)/documents/perumahan/$(incoming().perumahan_id)).data.paket_langganan == 'trial' &&
+            getAfter(/databases/$(database)/documents/perumahan/$(incoming().perumahan_id)).data.status_aktif == true
+          ) ||
+          (
+            request.auth.uid == uid &&
+            incoming().role != 'super_admin' &&
+            'invite_id' in incoming() &&
+            isValidId(incoming().invite_id) &&
+            exists(/databases/$(database)/documents/invited_warga/$(incoming().invite_id)) &&
+            isInvitedOwner(get(/databases/$(database)/documents/invited_warga/$(incoming().invite_id)).data) &&
+            (
+              get(/databases/$(database)/documents/invited_warga/$(incoming().invite_id)).data.is_deleted != true ||
+              (
+                'activated_uid' in get(/databases/$(database)/documents/invited_warga/$(incoming().invite_id)).data &&
+                get(/databases/$(database)/documents/invited_warga/$(incoming().invite_id)).data.activated_uid == request.auth.uid
+              )
+            ) &&
+            get(/databases/$(database)/documents/invited_warga/$(incoming().invite_id)).data.perumahan_id == incoming().perumahan_id &&
+            get(/databases/$(database)/documents/invited_warga/$(incoming().invite_id)).data.role == incoming().role
+          )
         );
       allow update: if isAccountNotRestricted()
         && isValidId(uid)
@@ -969,8 +998,7 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           isPimpinan(perumahanId) ||
-          (isBendahara(perumahanId) && incoming().diff(existing()).affectedKeys().hasOnly(['pos_iuran_rutin', 'total_iuran_rutin', 'tanggal_jatuh_tempo', 'updated_at'])) ||
-          (isMemberOf(perumahanId) && incoming().diff(existing()).affectedKeys().hasOnly(['counter_nomor_surat']))
+          (isBendahara(perumahanId) && incoming().diff(existing()).affectedKeys().hasOnly(['pos_iuran_rutin', 'total_iuran_rutin', 'tanggal_jatuh_tempo', 'updated_at']))
         );
       allow delete: if false;
 
@@ -1092,9 +1120,13 @@ service cloud.firestore {
           );
       }
 
-      // 6b. Isolated Resident PII (NIK, No. KK, phone, email) - Owner + Pengurus + Super Admin
+      // 6b. Isolated Resident PII (NIK, No. KK, phone, email) - Owner (same tenant) + Pimpinan + Super Admin (Strictly hidden from Bendahara & Security)
       match /users_pii/{uid} {
-        allow read: if isAccountNotRestricted() && (isSuperAdmin() || isPengurus(perumahanId) || request.auth.uid == uid);
+        allow read: if isAccountNotRestricted() && (
+          isSuperAdmin() ||
+          isPimpinan(perumahanId) ||
+          (request.auth.uid == uid && isMemberOf(perumahanId))
+        );
         allow create: if isAccountNotRestricted()
           && isValidId(uid)
           && isValidWargaPii(incoming(), uid)
@@ -1102,7 +1134,13 @@ service cloud.firestore {
           && (
             isSuperAdmin() ||
             isPimpinan(perumahanId) ||
-            request.auth.uid == uid
+            (
+              request.auth.uid == uid &&
+              (
+                isMemberOf(perumahanId) ||
+                getAfter(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data.perumahan_id == perumahanId
+              )
+            )
           );
         allow update: if isAccountNotRestricted()
           && isValidId(uid)
@@ -1111,14 +1149,20 @@ service cloud.firestore {
           && (
             isSuperAdmin() ||
             isPimpinan(perumahanId) ||
-            request.auth.uid == uid
+            (
+              request.auth.uid == uid &&
+              (
+                isMemberOf(perumahanId) ||
+                getAfter(/databases/$(database)/documents/user_mappings/$(request.auth.uid)).data.perumahan_id == perumahanId
+              )
+            )
           );
         allow delete: if isAccountNotRestricted()
           && isValidId(uid)
           && (
             resource == null ||
             isSuperAdmin() ||
-            request.auth.uid == uid ||
+            (request.auth.uid == uid && isMemberOf(perumahanId)) ||
             (
               isPimpinan(perumahanId)
               && uid != request.auth.uid
@@ -1224,6 +1268,7 @@ service cloud.firestore {
                 )
               ) &&
               incoming().uid_warga == request.auth.uid &&
+              incoming().nominal == existing().nominal &&
               existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] &&
               incoming().status == 'menunggu_verifikasi' &&
               !('verified_by' in incoming())
@@ -1298,21 +1343,21 @@ service cloud.firestore {
         allow delete: if isSignedIn() && isValidId(laporanId) && (isSuperAdmin() || isPimpinan(perumahanId) || (isMemberOf(perumahanId) && existing().pelapor_uid == request.auth.uid && existing().status == 'baru'));
       }
 
-      // 6h. Official Letter Requests (Hidden from security; warga only reads own requests)
+      // 6h. Official Letter Requests (Hidden from security & Bendahara; warga/Bendahara only reads own requests)
       match /pengajuan_surat/{suratId} {
         allow get: if isSignedIn()
           && isValidId(perumahanId)
           && isValidId(suratId)
           && (
             isSuperAdmin() ||
-            isPengurus(perumahanId) ||
+            isPimpinan(perumahanId) ||
             (isMemberOf(perumahanId) && !isSecurity(perumahanId) && existing().pemohon_uid == request.auth.uid)
           );
         allow list: if isSignedIn()
           && isValidId(perumahanId)
           && (
             isSuperAdmin() ||
-            isPengurus(perumahanId) ||
+            isPimpinan(perumahanId) ||
             (isMemberOf(perumahanId) && !isSecurity(perumahanId) && resource.data.pemohon_uid == request.auth.uid)
           );
         allow create: if isSignedIn()
@@ -1466,18 +1511,18 @@ service cloud.firestore {
         );
     }
 
-    // 11. Official Letter Templates (template_surat) - Scoped by perumahan_id
+    // 11. Official Letter Templates (template_surat) - Scoped by perumahan_id (Hidden from security; write strictly Pimpinan/Super Admin)
     match /template_surat/{templateId} {
       allow get: if isAccountNotRestricted()
         && isValidId(templateId)
         && (
           isSuperAdmin() ||
-          (hasMapping() && existing().perumahan_id == mappingData().perumahan_id)
+          (hasMapping() && existing().perumahan_id == mappingData().perumahan_id && !(mappingData().role in ['security', 'satpam']))
         );
       allow list: if isAccountNotRestricted()
         && (
           isSuperAdmin() ||
-          (hasMapping() && resource.data.perumahan_id == mappingData().perumahan_id)
+          (hasMapping() && resource.data.perumahan_id == mappingData().perumahan_id && !(mappingData().role in ['security', 'satpam']))
         );
       allow create: if isSignedIn()
         && isValidId(templateId)
@@ -1486,7 +1531,7 @@ service cloud.firestore {
         && incoming().updated_at == request.time
         && (
           isSuperAdmin() ||
-          (isAnyPengurus() && incoming().perumahan_id == mappingData().perumahan_id)
+          (isAnyPimpinan() && incoming().perumahan_id == mappingData().perumahan_id)
         );
       allow update: if isSignedIn()
         && isValidId(templateId)
@@ -1496,29 +1541,63 @@ service cloud.firestore {
         && incoming().perumahan_id == existing().perumahan_id
         && (
           isSuperAdmin() ||
-          (isAnyPengurus() && existing().perumahan_id == mappingData().perumahan_id)
+          (isAnyPimpinan() && existing().perumahan_id == mappingData().perumahan_id)
         );
       allow delete: if isSignedIn()
         && isValidId(templateId)
         && (
           isSuperAdmin() ||
-          (isAnyPengurus() && existing().perumahan_id == mappingData().perumahan_id)
+          (isAnyPimpinan() && existing().perumahan_id == mappingData().perumahan_id)
         );
     }
 
     // 12. Deterministic Dues Bills (tagihan_iuran) - Keyed by ${perumahan_id}_${warga_id}_${periode_bulan}
+    // Strictly scoped to Pengurus/Super Admin or owning household (uid_warga / warga_id / No. KK); hidden from Security
     match /tagihan_iuran/{tagihanId} {
       allow get: if isSignedIn()
         && isValidId(tagihanId)
         && (
           resource == null ||
           isSuperAdmin() ||
-          (isMemberOf(existing().perumahan_id) && !isSecurity(existing().perumahan_id))
+          isPengurus(existing().perumahan_id) ||
+          (
+            isMemberOf(existing().perumahan_id) &&
+            !isSecurity(existing().perumahan_id) &&
+            (
+              ('uid_warga' in existing() && existing().uid_warga == request.auth.uid) ||
+              existing().warga_id == request.auth.uid ||
+              (
+                hasLocalUser(existing().perumahan_id) &&
+                'no_kk' in localUserData(existing().perumahan_id) &&
+                localUserData(existing().perumahan_id).no_kk is string &&
+                localUserData(existing().perumahan_id).no_kk.size() > 0 &&
+                'no_kk' in existing() &&
+                existing().no_kk == localUserData(existing().perumahan_id).no_kk
+              )
+            )
+          )
         );
       allow list: if isSignedIn()
         && (
           isSuperAdmin() ||
-          (hasMapping() && mappingData().perumahan_id == resource.data.perumahan_id && !(mappingData().role in ['security', 'satpam']))
+          (isAnyPengurus() && resource.data.perumahan_id == mappingData().perumahan_id) ||
+          (
+            isAccountNotRestricted() &&
+            hasMapping() &&
+            resource.data.perumahan_id == mappingData().perumahan_id &&
+            !(mappingData().role in ['security', 'satpam']) &&
+            (
+              resource.data.uid_warga == request.auth.uid ||
+              resource.data.warga_id == request.auth.uid ||
+              (
+                hasLocalUser(mappingData().perumahan_id) &&
+                'no_kk' in localUserData(mappingData().perumahan_id) &&
+                localUserData(mappingData().perumahan_id).no_kk is string &&
+                localUserData(mappingData().perumahan_id).no_kk.size() > 0 &&
+                resource.data.no_kk == localUserData(mappingData().perumahan_id).no_kk
+              )
+            )
+          )
         );
       allow create: if isSignedIn()
         && isValidId(tagihanId)
@@ -1528,7 +1607,21 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           isPengurus(incoming().perumahan_id) ||
-          (isMemberOf(incoming().perumahan_id) && !isSecurity(incoming().perumahan_id) && incoming().status == 'menunggu_verifikasi' && !('verified_by' in incoming()))
+          (
+            isMemberOf(incoming().perumahan_id) &&
+            !isSecurity(incoming().perumahan_id) &&
+            'uid_warga' in incoming() &&
+            incoming().uid_warga == request.auth.uid &&
+            (
+              !hasLocalUser(incoming().perumahan_id) ||
+              !('no_kk' in localUserData(incoming().perumahan_id)) ||
+              !(localUserData(incoming().perumahan_id).no_kk is string) ||
+              localUserData(incoming().perumahan_id).no_kk.size() == 0 ||
+              ('no_kk' in incoming() && incoming().no_kk == localUserData(incoming().perumahan_id).no_kk)
+            ) &&
+            incoming().status == 'menunggu_verifikasi' &&
+            !('verified_by' in incoming())
+          )
         );
       allow update: if isSignedIn()
         && isValidId(tagihanId)
@@ -1539,7 +1632,28 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           isPengurus(existing().perumahan_id) ||
-          (isMemberOf(existing().perumahan_id) && !isSecurity(existing().perumahan_id) && existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] && incoming().status == 'menunggu_verifikasi')
+          (
+            isMemberOf(existing().perumahan_id) &&
+            !isSecurity(existing().perumahan_id) &&
+            (
+              ('uid_warga' in existing() && existing().uid_warga == request.auth.uid) ||
+              existing().warga_id == request.auth.uid ||
+              (
+                hasLocalUser(existing().perumahan_id) &&
+                'no_kk' in localUserData(existing().perumahan_id) &&
+                localUserData(existing().perumahan_id).no_kk is string &&
+                localUserData(existing().perumahan_id).no_kk.size() > 0 &&
+                'no_kk' in existing() &&
+                existing().no_kk == localUserData(existing().perumahan_id).no_kk
+              )
+            ) &&
+            'uid_warga' in incoming() &&
+            incoming().uid_warga == request.auth.uid &&
+            incoming().nominal == existing().nominal &&
+            existing().status in ['belum_bayar', 'ditolak', 'dibatalkan', 'menunggu_verifikasi'] &&
+            incoming().status == 'menunggu_verifikasi' &&
+            !('verified_by' in incoming())
+          )
         );
       allow delete: if isSignedIn() && isValidId(tagihanId) && (isSuperAdmin() || isPengurus(existing().perumahan_id));
     }
@@ -1557,7 +1671,7 @@ service cloud.firestore {
         && (
           isSuperAdmin() ||
           resource.data.pemohon_uid == request.auth.uid ||
-          (isAnyPengurus() && resource.data.perumahan_id == mappingData().perumahan_id)
+          (isAnyPimpinan() && resource.data.perumahan_id == mappingData().perumahan_id)
         );
       allow create: if isSignedIn()
         && isValidId(reqId)

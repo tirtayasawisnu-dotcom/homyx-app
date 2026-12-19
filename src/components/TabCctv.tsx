@@ -5,6 +5,7 @@ import { db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import { recordAdminActivity, type AdminAuditActor } from '../services/auditService';
 import type { CctvItem, Perumahan, UserRole } from '../types/guyub';
+import { sanitizeSafeHttpUrl } from '../utils/urlSafety';
 
 interface TabCctvProps {
   perumahan: Perumahan;
@@ -37,12 +38,12 @@ function getYoutubeEmbedUrl(url: string): string | null {
 }
 
 export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabCctvProps) {
-  const isPengurus =
-    role === 'ketua_rt' || role === 'sekretaris' || role === 'bendahara' || role === 'pengurus';
+  const isPimpinan = role === 'ketua_rt' || role === 'sekretaris' || role === 'pengurus';
+  const isPengurus = isPimpinan || role === 'bendahara';
   const isSecurity = role === 'security' || role === 'satpam';
   const canViewPrivate = isPengurus || isSecurity;
   const auditActor: AdminAuditActor | undefined =
-    isPengurus && userUid
+    isPimpinan && userUid
       ? { uid: userUid, nama: actorNama || 'Pengurus', email: userEmail, role }
       : undefined;
 
@@ -53,14 +54,15 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
   const [tipeStream, setTipeStream] = useState<CctvItem['tipe_stream']>('youtube');
   const [khususPengurus, setKhususPengurus] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const visibleCameras = useMemo(() => {
     const all = perumahan.daftar_cctv || [];
-    if (isPengurus) return all;
-    if (isSecurity) return all.filter((c) => c.aktif);
+    if (isPimpinan) return all;
+    if (canViewPrivate) return all.filter((c) => c.aktif);
     // Warga: strictly active & public only
     return all.filter((c) => c.aktif && !c.khusus_pengurus);
-  }, [perumahan.daftar_cctv, isPengurus, isSecurity]);
+  }, [perumahan.daftar_cctv, isPimpinan, canViewPrivate]);
 
   const saveCameraList = async (nextList: CctvItem[], auditDetail?: string) => {
     try {
@@ -83,14 +85,20 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
 
   const handleAddCamera = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isPengurus) return;
+    if (!isPimpinan) return;
+    setFormError(null);
+    const safeUrl = sanitizeSafeHttpUrl(streamUrl);
+    if (!safeUrl) {
+      setFormError('URL kamera harus menggunakan tautan http:// atau https:// yang valid.');
+      return;
+    }
     setIsSaving(true);
     try {
       const next: CctvItem = {
         id: `cctv_${Date.now().toString(36)}`,
         nama_titik: namaTitik.trim(),
         lokasi: lokasi.trim(),
-        stream_url: streamUrl.trim(),
+        stream_url: safeUrl,
         tipe_stream: tipeStream,
         aktif: true,
         khusus_pengurus: khususPengurus,
@@ -110,7 +118,7 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
   };
 
   const handleToggleActive = async (camId: string) => {
-    if (!isPengurus) return;
+    if (!isPimpinan) return;
     const cam = (perumahan.daftar_cctv || []).find((c) => c.id === camId);
     const next = (perumahan.daftar_cctv || []).map((c) =>
       c.id === camId ? { ...c, aktif: !c.aktif } : c
@@ -124,7 +132,7 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
   };
 
   const handleDeleteCamera = async (camId: string) => {
-    if (!isPengurus) return;
+    if (!isPimpinan) return;
     const cam = (perumahan.daftar_cctv || []).find((c) => c.id === camId);
     const next = (perumahan.daftar_cctv || []).filter((c) => c.id !== camId);
     await saveCameraList(
@@ -143,10 +151,13 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
           </p>
         </div>
 
-        {isPengurus && (
+        {isPimpinan && (
           <button
             type="button"
-            onClick={() => setShowForm((v) => !v)}
+            onClick={() => {
+              setFormError(null);
+              setShowForm((v) => !v);
+            }}
             className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-500 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -155,12 +166,17 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
         )}
       </div>
 
-      {isPengurus && showForm && (
+      {isPimpinan && showForm && (
         <form
           onSubmit={handleAddCamera}
           className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-4 min-w-0"
         >
           <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Tambah Titik Kamera Baru</h3>
+          {formError && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-800 dark:text-red-200">
+              {formError}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <input
               type="text"
@@ -233,7 +249,7 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
           <Camera className="w-8 h-8 text-slate-400 mx-auto" />
           <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Belum ada kamera CCTV aktif</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            {isPengurus
+            {isPimpinan
               ? 'Tambahkan tautan live stream kamera CCTV lingkungan Anda di atas.'
               : 'Pengurus belum mengaktifkan kamera CCTV publik untuk lingkungan ini.'}
           </p>
@@ -241,7 +257,11 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {visibleCameras.map((cam) => {
-            const ytEmbed = cam.tipe_stream === 'youtube' ? getYoutubeEmbedUrl(cam.stream_url) : null;
+            const safeStreamUrl = sanitizeSafeHttpUrl(cam.stream_url);
+            const ytEmbed =
+              safeStreamUrl && cam.tipe_stream === 'youtube'
+                ? getYoutubeEmbedUrl(safeStreamUrl)
+                : null;
             return (
               <article
                 key={cam.id}
@@ -255,6 +275,11 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
                       <Video className="w-8 h-8 mx-auto mb-2 opacity-60" />
                       <p className="text-xs">Kamera sedang dinonaktifkan pengurus</p>
                     </div>
+                  ) : !safeStreamUrl ? (
+                    <div className="text-center text-slate-400 p-4">
+                      <Video className="w-8 h-8 mx-auto mb-2 opacity-60" />
+                      <p className="text-xs">Tautan stream kamera tidak valid</p>
+                    </div>
                   ) : ytEmbed ? (
                     <iframe
                       src={ytEmbed}
@@ -265,14 +290,14 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
                     />
                   ) : cam.tipe_stream === 'embed' ? (
                     <iframe
-                      src={cam.stream_url}
+                      src={safeStreamUrl}
                       title={cam.nama_titik}
                       className="w-full h-full"
                       allowFullScreen
                     />
                   ) : cam.tipe_stream === 'hls' ? (
                     <video
-                      src={cam.stream_url}
+                      src={safeStreamUrl}
                       controls
                       playsInline
                       className="w-full h-full object-contain bg-black"
@@ -284,7 +309,7 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
                         Stream IP Cam / DDNS langsung
                       </p>
                       <a
-                        href={cam.stream_url}
+                        href={safeStreamUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-semibold bg-emerald-700 text-white rounded-lg hover:bg-emerald-800"
@@ -317,8 +342,8 @@ export function TabCctv({ perumahan, role, userUid, userEmail, actorNama }: TabC
                     </h3>
                   </div>
 
-                  {/* Read-only for warga & security; CRUD strictly for Pengurus */}
-                  {isPengurus && (
+                  {/* Read-only for warga, security & bendahara; CRUD strictly for Pimpinan */}
+                  {isPimpinan && (
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"

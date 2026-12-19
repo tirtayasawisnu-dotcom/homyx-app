@@ -531,10 +531,9 @@ export function TabSurat({
     }
   };
 
-  const visibleSurat =
-    isPimpinan || role === 'bendahara'
-      ? suratList
-      : suratList.filter((s) => s.pemohon_uid === userUid);
+  const visibleSurat = isPimpinan
+    ? suratList
+    : suratList.filter((s) => s.pemohon_uid === userUid);
 
   const isCurrentFilePdf =
     Boolean(
@@ -1430,14 +1429,18 @@ export function TabSurat({
                               return previewSurat.nik ? (
                                 <tr key={token}>
                                   <td className={tdLabelClass}>NIK</td>
-                                  <td className="py-1 font-mono break-all">: {previewSurat.nik}</td>
+                                  <td className="py-1 break-all">
+                                    : <span className="font-mono">{previewSurat.nik}</span>
+                                  </td>
                                 </tr>
                               ) : null;
                             case '{NO_KK}':
                               return previewSurat.no_kk ? (
                                 <tr key={token}>
                                   <td className={tdLabelClass}>Nomor KK</td>
-                                  <td className="py-1 font-mono break-all">: {previewSurat.no_kk}</td>
+                                  <td className="py-1 break-all">
+                                    : <span className="font-mono">{previewSurat.no_kk}</span>
+                                  </td>
                                 </tr>
                               ) : null;
                             case '{TTL}':

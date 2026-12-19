@@ -96,6 +96,7 @@ export interface InvitedWarga {
 export interface UserMapping {
   perumahan_id: string;
   role: UserRole;
+  invite_id?: string;
   updated_at: Timestamp | null;
 }
 
