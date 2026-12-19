@@ -148,6 +148,26 @@ export function TabSurat({
     () => perumahan.pengaturan_surat?.variabel_custom || [],
     [perumahan.pengaturan_surat?.variabel_custom]
   );
+  const disabledStandardSet = useMemo(
+    () =>
+      new Set(
+        (perumahan.pengaturan_surat?.variabel_standar_nonaktif || []).map((t) =>
+          String(t || '').trim().toUpperCase()
+        )
+      ),
+    [perumahan.pengaturan_surat?.variabel_standar_nonaktif]
+  );
+  const isStandardVarActive = (token: string) =>
+    !disabledStandardSet.has(token.toUpperCase());
+  const hasAnyActiveBiodataField =
+    isStandardVarActive('{NIK}') ||
+    isStandardVarActive('{NO_KK}') ||
+    isStandardVarActive('{TTL}') ||
+    isStandardVarActive('{JENIS_KELAMIN}') ||
+    isStandardVarActive('{STATUS_PERKAWINAN}') ||
+    isStandardVarActive('{KEWARGANEGARAAN}') ||
+    isStandardVarActive('{AGAMA}') ||
+    isStandardVarActive('{PEKERJAAN}');
 
   const lastOwnSurat = useMemo(
     () => suratList.find((s) => s.pemohon_uid === userUid) || null,
@@ -335,28 +355,28 @@ export function TabSurat({
       if (selectedTemplate) {
         payload.template_id = selectedTemplate.id;
       }
-      if (nikInput.trim()) {
+      if (isStandardVarActive('{NIK}') && nikInput.trim()) {
         payload.nik = nikInput.trim().slice(0, 32);
       }
-      if (noKkInput.trim()) {
+      if (isStandardVarActive('{NO_KK}') && noKkInput.trim()) {
         payload.no_kk = noKkInput.trim().slice(0, 32);
       }
-      if (ttlInput.trim()) {
+      if (isStandardVarActive('{TTL}') && ttlInput.trim()) {
         payload.ttl = ttlInput.trim().slice(0, 120);
       }
-      if (jenisKelaminInput.trim()) {
+      if (isStandardVarActive('{JENIS_KELAMIN}') && jenisKelaminInput.trim()) {
         payload.jenis_kelamin = jenisKelaminInput.trim().slice(0, 32);
       }
-      if (statusPerkawinanInput.trim()) {
+      if (isStandardVarActive('{STATUS_PERKAWINAN}') && statusPerkawinanInput.trim()) {
         payload.status_perkawinan = statusPerkawinanInput.trim().slice(0, 40);
       }
-      if (kewarganegaraanInput.trim()) {
+      if (isStandardVarActive('{KEWARGANEGARAAN}') && kewarganegaraanInput.trim()) {
         payload.kewarganegaraan = kewarganegaraanInput.trim().slice(0, 64);
       }
-      if (agamaInput.trim()) {
+      if (isStandardVarActive('{AGAMA}') && agamaInput.trim()) {
         payload.agama = agamaInput.trim().slice(0, 64);
       }
-      if (pekerjaanInput.trim()) {
+      if (isStandardVarActive('{PEKERJAAN}') && pekerjaanInput.trim()) {
         payload.pekerjaan = pekerjaanInput.trim().slice(0, 120);
       }
 
@@ -640,20 +660,22 @@ export function TabSurat({
         </div>
 
         {/* Biodata Warga Fields for Automatic Variable Merging */}
+        {(hasAnyActiveBiodataField || customSuratVars.length > 0) && (
         <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-1">
             <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
               Biodata Pemohon untuk Pengisian Variabel Template Surat Otomatis
             </p>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Otomatis mengisi variabel standar (termasuk {'{JENIS_KELAMIN}'},{' '}
-              {'{STATUS_PERKAWINAN}'}, {'{KEWARGANEGARAAN}'})
+              Menampilkan variabel aktif sesuai pengaturan lingkungan
               {customSuratVars.length > 0
-                ? ` + ${customSuratVars.length} variabel custom`
+                ? ` (+ ${customSuratVars.length} variabel custom)`
                 : ''}
             </span>
           </div>
+          {hasAnyActiveBiodataField && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+            {isStandardVarActive('{NIK}') && (
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 NIK ({'{NIK}'})
@@ -670,6 +692,8 @@ export function TabSurat({
                 className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
+            )}
+            {isStandardVarActive('{NO_KK}') && (
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 No. KK ({'{NO_KK}'})
@@ -686,6 +710,8 @@ export function TabSurat({
                 className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs font-mono border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
+            )}
+            {isStandardVarActive('{TTL}') && (
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Tempat, Tgl Lahir ({'{TTL}'})
@@ -702,6 +728,8 @@ export function TabSurat({
                 className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
+            )}
+            {isStandardVarActive('{JENIS_KELAMIN}') && (
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Jenis Kelamin ({'{JENIS_KELAMIN}'})
@@ -719,6 +747,8 @@ export function TabSurat({
                 <option value="Perempuan">Perempuan</option>
               </select>
             </div>
+            )}
+            {isStandardVarActive('{STATUS_PERKAWINAN}') && (
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Status Perkawinan ({'{STATUS_PERKAWINAN}'})
@@ -737,6 +767,8 @@ export function TabSurat({
                 <option value="Cerai">Cerai</option>
               </select>
             </div>
+            )}
+            {isStandardVarActive('{KEWARGANEGARAAN}') && (
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Kewarganegaraan ({'{KEWARGANEGARAAN}'})
@@ -753,6 +785,8 @@ export function TabSurat({
                 className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
+            )}
+            {isStandardVarActive('{AGAMA}') && (
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Agama ({'{AGAMA}'})
@@ -769,6 +803,8 @@ export function TabSurat({
                 className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
+            )}
+            {isStandardVarActive('{PEKERJAAN}') && (
             <div>
               <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-0.5">
                 Pekerjaan ({'{PEKERJAAN}'})
@@ -785,10 +821,12 @@ export function TabSurat({
                 className="w-full min-h-[44px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
+            )}
           </div>
+          )}
 
           {customSuratVars.length > 0 && (
-            <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-700 space-y-2">
+            <div className={hasAnyActiveBiodataField ? 'pt-2.5 border-t border-slate-200/80 dark:border-slate-700 space-y-2' : 'space-y-2'}>
               <p className="text-[11px] font-semibold text-sky-900 dark:text-sky-300">
                 Variabel Custom Lingkungan ({perumahan.nama_perumahan})
               </p>
@@ -823,6 +861,7 @@ export function TabSurat({
             </div>
           )}
         </div>
+        )}
 
         {/* Supporting Document Upload via Cloudinary (guyubyuk/surat) */}
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
@@ -1346,55 +1385,57 @@ export function TabSurat({
                   <div className="overflow-x-auto print:overflow-visible">
                     <table className="w-full text-xs sm:text-sm print:text-sm">
                       <tbody>
-                        <tr>
-                          <td className="py-1 w-28 sm:w-44 print:w-44 align-top pr-2">Nama Lengkap</td>
-                          <td className="py-1 break-words">
-                            : <strong>{previewSurat.pemohon_nama}</strong>
-                          </td>
-                        </tr>
-                        {previewSurat.nik && (
+                        {isStandardVarActive('{NAMA_WARGA}') && (
+                          <tr>
+                            <td className="py-1 w-28 sm:w-44 print:w-44 align-top pr-2">Nama Lengkap</td>
+                            <td className="py-1 break-words">
+                              : <strong>{previewSurat.pemohon_nama}</strong>
+                            </td>
+                          </tr>
+                        )}
+                        {isStandardVarActive('{NIK}') && previewSurat.nik && (
                           <tr>
                             <td className="py-1 align-top pr-2">NIK</td>
                             <td className="py-1 font-mono break-all">: {previewSurat.nik}</td>
                           </tr>
                         )}
-                        {previewSurat.no_kk && (
+                        {isStandardVarActive('{NO_KK}') && previewSurat.no_kk && (
                           <tr>
                             <td className="py-1 align-top pr-2">Nomor KK</td>
                             <td className="py-1 font-mono break-all">: {previewSurat.no_kk}</td>
                           </tr>
                         )}
-                        {previewSurat.ttl && (
+                        {isStandardVarActive('{TTL}') && previewSurat.ttl && (
                           <tr>
                             <td className="py-1 align-top pr-2">Tempat, Tgl Lahir</td>
                             <td className="py-1 break-words">: {previewSurat.ttl}</td>
                           </tr>
                         )}
-                        {previewSurat.jenis_kelamin && (
+                        {isStandardVarActive('{JENIS_KELAMIN}') && previewSurat.jenis_kelamin && (
                           <tr>
                             <td className="py-1 align-top pr-2">Jenis Kelamin</td>
                             <td className="py-1 break-words">: {previewSurat.jenis_kelamin}</td>
                           </tr>
                         )}
-                        {previewSurat.status_perkawinan && (
+                        {isStandardVarActive('{STATUS_PERKAWINAN}') && previewSurat.status_perkawinan && (
                           <tr>
                             <td className="py-1 align-top pr-2">Status Perkawinan</td>
                             <td className="py-1 break-words">: {previewSurat.status_perkawinan}</td>
                           </tr>
                         )}
-                        {previewSurat.kewarganegaraan && (
+                        {isStandardVarActive('{KEWARGANEGARAAN}') && previewSurat.kewarganegaraan && (
                           <tr>
                             <td className="py-1 align-top pr-2">Kewarganegaraan</td>
                             <td className="py-1 break-words">: {previewSurat.kewarganegaraan}</td>
                           </tr>
                         )}
-                        {previewSurat.agama && (
+                        {isStandardVarActive('{AGAMA}') && previewSurat.agama && (
                           <tr>
                             <td className="py-1 align-top pr-2">Agama</td>
                             <td className="py-1 break-words">: {previewSurat.agama}</td>
                           </tr>
                         )}
-                        {previewSurat.pekerjaan && (
+                        {isStandardVarActive('{PEKERJAAN}') && previewSurat.pekerjaan && (
                           <tr>
                             <td className="py-1 align-top pr-2">Pekerjaan</td>
                             <td className="py-1 break-words">: {previewSurat.pekerjaan}</td>
@@ -1411,17 +1452,21 @@ export function TabSurat({
                             </tr>
                           );
                         })}
-                        <tr>
-                          <td className="py-1 align-top pr-2">Alamat / No. Rumah</td>
-                          <td className="py-1 break-words">
-                            : Blok / No. {previewSurat.no_rumah || '-'}, {perumahan.nama_perumahan},{' '}
-                            {perumahan.rt_rw}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="py-1 align-top pr-2">Keperluan</td>
-                          <td className="py-1 break-words">: {previewSurat.keperluan}</td>
-                        </tr>
+                        {isStandardVarActive('{BLOK_RUMAH}') && (
+                          <tr>
+                            <td className="py-1 align-top pr-2">Alamat / No. Rumah</td>
+                            <td className="py-1 break-words">
+                              : Blok / No. {previewSurat.no_rumah || '-'}, {perumahan.nama_perumahan},{' '}
+                              {perumahan.rt_rw}
+                            </td>
+                          </tr>
+                        )}
+                        {isStandardVarActive('{KEPERLUAN}') && (
+                          <tr>
+                            <td className="py-1 align-top pr-2">Keperluan</td>
+                            <td className="py-1 break-words">: {previewSurat.keperluan}</td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
                   </div>

@@ -38,10 +38,18 @@ export function toCustomSuratToken(label: string): string {
 }
 
 export function buildAllSuratVariables(
-  customVars?: CustomSuratVariable[] | null
+  customVars?: CustomSuratVariable[] | null,
+  disabledStandardTokens?: string[] | null
 ): SuratVariableInfo[] {
-  const result: SuratVariableInfo[] = [...SURAT_TEMPLATE_VARIABLES];
-  const seen = new Set(result.map((v) => v.token.toUpperCase()));
+  const disabledSet = new Set(
+    Array.isArray(disabledStandardTokens)
+      ? disabledStandardTokens.map((t) => String(t || '').trim().toUpperCase())
+      : []
+  );
+  const result: SuratVariableInfo[] = SURAT_TEMPLATE_VARIABLES.filter(
+    (v) => !disabledSet.has(v.token.toUpperCase())
+  );
+  const seen = new Set(SURAT_TEMPLATE_VARIABLES.map((v) => v.token.toUpperCase()));
 
   if (Array.isArray(customVars)) {
     for (const cv of customVars) {
@@ -79,6 +87,45 @@ Nama tersebut di atas adalah benar warga yang berdomisili di lingkungan kami. Su
 "{KEPERLUAN}"
 
 Demikian surat ini dibuat pada tanggal {TANGGAL_SURAT} dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.`;
+
+export function buildDefaultRedaksiSurat(disabledStandardTokens?: string[] | null): string {
+  const disabledSet = new Set(
+    Array.isArray(disabledStandardTokens)
+      ? disabledStandardTokens.map((t) => String(t || '').trim().toUpperCase())
+      : []
+  );
+  if (disabledSet.size === 0) return DEFAULT_REDAKSI_SURAT;
+
+  const isOn = (token: string) => !disabledSet.has(token);
+  const bioLines: string[] = [];
+  if (isOn('{NAMA_WARGA}')) bioLines.push('Nama Lengkap       : {NAMA_WARGA}');
+  if (isOn('{NIK}')) bioLines.push('NIK                : {NIK}');
+  if (isOn('{NO_KK}')) bioLines.push('Nomor KK           : {NO_KK}');
+  if (isOn('{TTL}')) bioLines.push('Tempat, Tgl Lahir  : {TTL}');
+  if (isOn('{JENIS_KELAMIN}')) bioLines.push('Jenis Kelamin      : {JENIS_KELAMIN}');
+  if (isOn('{STATUS_PERKAWINAN}')) bioLines.push('Status Perkawinan  : {STATUS_PERKAWINAN}');
+  if (isOn('{KEWARGANEGARAAN}')) bioLines.push('Kewarganegaraan    : {KEWARGANEGARAAN}');
+  if (isOn('{AGAMA}')) bioLines.push('Agama              : {AGAMA}');
+  if (isOn('{PEKERJAAN}')) bioLines.push('Pekerjaan          : {PEKERJAAN}');
+  if (isOn('{BLOK_RUMAH}')) bioLines.push('Alamat / Blok      : Blok / No. {BLOK_RUMAH}');
+
+  const keperluanBlock = isOn('{KEPERLUAN}')
+    ? 'Nama tersebut di atas adalah benar warga yang berdomisili di lingkungan kami. Surat pengantar / keterangan ini diberikan untuk keperluan:\n"{KEPERLUAN}"'
+    : 'Nama tersebut di atas adalah benar warga yang berdomisili di lingkungan kami.';
+
+  const penutupLine = isOn('{TANGGAL_SURAT}')
+    ? 'Demikian surat ini dibuat pada tanggal {TANGGAL_SURAT} dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.'
+    : 'Demikian surat ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.';
+
+  const sections = [
+    'Yang bertanda tangan di bawah ini Pengurus Lingkungan menerangkan dengan sebenarnya bahwa:',
+    bioLines.length > 0 ? bioLines.join('\n') : null,
+    keperluanBlock,
+    penutupLine,
+  ].filter(Boolean);
+
+  return sections.join('\n\n');
+}
 
 /**
  * Decode PDF literal string escapes like \n, \r, \t, \(, \), and octal \ddd

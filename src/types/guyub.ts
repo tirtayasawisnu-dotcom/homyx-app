@@ -140,6 +140,7 @@ export interface PengaturanSurat {
   stempel_ttd_url?: string;
   jenis_surat_tersedia: string[];
   variabel_custom?: CustomSuratVariable[];
+  variabel_standar_nonaktif?: string[];
 }
 
 export interface NomorPentingItem {
