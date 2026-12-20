@@ -282,7 +282,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
-          <PWAInstallButton variant="header" />
+          {!isPlayStoreCompanion && <PWAInstallButton variant="header" />}
           <ThemeToggleButton variant="compact" />
           <button
             type="button"
@@ -1149,6 +1149,8 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 </button>
               </form>
             )}
+
+            {!isPlayStoreCompanion && <PWAInstallButton variant="login" />}
 
             {waAdminUrl && (
               <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
