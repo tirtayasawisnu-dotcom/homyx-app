@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  AlertOctagon,
   Bell,
   Bug,
+  CheckCircle2,
   ChevronDown,
+  ChevronRight,
+  FileText,
   KeyRound,
   LogOut,
   Menu,
+  MessageSquareWarning,
   Moon,
+  Receipt,
   Sun,
   User,
   X,
@@ -31,6 +37,27 @@ export interface DashboardNavGroup {
   items: DashboardNavItem[];
 }
 
+export type DashboardNotificationCategory = 'darurat' | 'iuran' | 'surat' | 'laporan';
+
+export interface DashboardNotificationItem {
+  id: string;
+  category: DashboardNotificationCategory;
+  title: string;
+  description: string;
+  meta?: string;
+  timeLabel?: string;
+  timestampMs: number;
+  urgent?: boolean;
+  actionLabel?: string;
+  onClick: () => void;
+}
+
+export interface DashboardNotificationCenterConfig {
+  items: DashboardNotificationItem[];
+  allowedCategories: DashboardNotificationCategory[];
+  emptyMessage?: string;
+}
+
 interface DashboardShellProps {
   workspaceName: string;
   workspaceMeta?: string;
@@ -49,6 +76,7 @@ interface DashboardShellProps {
     label: string;
     onClick: () => void;
   };
+  notificationCenter?: DashboardNotificationCenterConfig;
   topNotices?: ReactNode;
   pageSubtitle?: string;
   children: ReactNode;
@@ -77,6 +105,7 @@ export function DashboardShell({
   onOpenBugReport,
   onOpenChangePin,
   alertAction,
+  notificationCenter,
   topNotices,
   pageSubtitle,
   children,
@@ -84,22 +113,37 @@ export function DashboardShell({
   const { isDark, toggleTheme } = useTheme();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<'semua' | DashboardNotificationCategory>('semua');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
 
   const allItems = navGroups.flatMap((g) => g.items);
   const activeItem = allItems.find((item) => item.id === activeTabId) || allItems[0];
 
   useEffect(() => {
-    if (!accountMenuOpen) return;
+    if (!accountMenuOpen && !notifMenuOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+      if (
+        accountMenuOpen &&
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target as Node)
+      ) {
         setAccountMenuOpen(false);
+      }
+      if (
+        notifMenuOpen &&
+        notifMenuRef.current &&
+        !notifMenuRef.current.contains(event.target as Node)
+      ) {
+        setNotifMenuOpen(false);
       }
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setAccountMenuOpen(false);
+        setNotifMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handlePointerDown);
@@ -108,7 +152,7 @@ export function DashboardShell({
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [accountMenuOpen]);
+  }, [accountMenuOpen, notifMenuOpen]);
 
   useEffect(() => {
     if (!mobileDrawerOpen) return;
@@ -279,7 +323,261 @@ export function DashboardShell({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {alertAction && alertAction.count > 0 && (
+          {notificationCenter &&
+            (() => {
+              const allNotifs = notificationCenter.items;
+              const totalCount = allNotifs.length;
+              const urgentCount = allNotifs.filter((n) => n.urgent || n.category === 'darurat').length;
+              const filteredNotifs =
+                notifFilter === 'semua'
+                  ? allNotifs
+                  : allNotifs.filter((n) => n.category === notifFilter);
+
+              const categoryMeta: Record<
+                DashboardNotificationCategory,
+                {
+                  label: string;
+                  icon: LucideIcon;
+                  badgeClass: string;
+                  iconWrapClass: string;
+                }
+              > = {
+                darurat: {
+                  label: 'Darurat SOS',
+                  icon: AlertOctagon,
+                  badgeClass:
+                    'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+                  iconWrapClass:
+                    'bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-400',
+                },
+                iuran: {
+                  label: 'Iuran',
+                  icon: Receipt,
+                  badgeClass:
+                    'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+                  iconWrapClass:
+                    'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400',
+                },
+                surat: {
+                  label: 'Surat',
+                  icon: FileText,
+                  badgeClass:
+                    'bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+                  iconWrapClass:
+                    'bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-400',
+                },
+                laporan: {
+                  label: 'Laporan',
+                  icon: MessageSquareWarning,
+                  badgeClass:
+                    'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+                  iconWrapClass:
+                    'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400',
+                },
+              };
+
+              return (
+                <div className="relative" ref={notifMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      setNotifMenuOpen((prev) => !prev);
+                    }}
+                    aria-haspopup="dialog"
+                    aria-expanded={notifMenuOpen}
+                    aria-label={
+                      totalCount > 0
+                        ? `Pusat Notifikasi (${totalCount} menunggu)`
+                        : 'Pusat Notifikasi'
+                    }
+                    title="Pusat Notifikasi"
+                    className={`relative min-w-[40px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl transition-colors cursor-pointer shrink-0 ${
+                      urgentCount > 0
+                        ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                        : 'bg-white/12 hover:bg-white/20 text-white'
+                    }`}
+                  >
+                    <Bell className="w-4 h-4 shrink-0" />
+                    {totalCount > 0 && (
+                      <span
+                        className={`text-[11px] font-mono tabular-nums font-bold px-1.5 py-0.5 rounded-md ${
+                          urgentCount > 0
+                            ? 'bg-white text-rose-700'
+                            : 'bg-amber-400 text-slate-950'
+                        }`}
+                      >
+                        {totalCount > 99 ? '99+' : totalCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifMenuOpen && (
+                    <div
+                      role="dialog"
+                      aria-label="Pusat Notifikasi Dashboard"
+                      className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[400px] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl text-slate-900 dark:text-slate-100 z-50 overflow-hidden"
+                    >
+                      {/* Popover Header */}
+                      <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-slate-900">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                              Pusat Notifikasi
+                            </h3>
+                            {totalCount > 0 && (
+                              <span
+                                className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded ${
+                                  urgentCount > 0
+                                    ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'
+                                    : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                                }`}
+                              >
+                                {totalCount} Menunggu
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            Khusus lingkungan {workspaceName}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setNotifMenuOpen(false)}
+                          aria-label="Tutup notifikasi"
+                          className="p-1.5 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Category Filter Strip */}
+                      {notificationCenter.allowedCategories.length > 1 && (
+                        <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto bg-white dark:bg-slate-900">
+                          <button
+                            type="button"
+                            onClick={() => setNotifFilter('semua')}
+                            className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+                              notifFilter === 'semua'
+                                ? 'bg-slate-900 dark:bg-emerald-700 text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                            }`}
+                          >
+                            Semua ({totalCount})
+                          </button>
+                          {notificationCenter.allowedCategories.map((cat) => {
+                            const catCount = allNotifs.filter((n) => n.category === cat).length;
+                            const isActive = notifFilter === cat;
+                            const labelMap: Record<DashboardNotificationCategory, string> = {
+                              darurat: 'Darurat',
+                              iuran: 'Iuran',
+                              surat: 'Surat',
+                              laporan: 'Laporan',
+                            };
+                            return (
+                              <button
+                                key={cat}
+                                type="button"
+                                onClick={() => setNotifFilter(cat)}
+                                className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+                                  isActive
+                                    ? cat === 'darurat'
+                                      ? 'bg-rose-600 text-white'
+                                      : 'bg-slate-900 dark:bg-emerald-700 text-white'
+                                    : cat === 'darurat' && catCount > 0
+                                    ? 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                }`}
+                              >
+                                {labelMap[cat]}
+                                {catCount > 0 ? ` (${catCount})` : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Notification Items List */}
+                      <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                        {filteredNotifs.length === 0 ? (
+                          <div className="px-5 py-8 text-center space-y-2">
+                            <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
+                            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                              Semua Beres
+                            </p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {notificationCenter.emptyMessage ||
+                                'Tidak ada notifikasi yang perlu ditindaklanjuti saat ini.'}
+                            </p>
+                          </div>
+                        ) : (
+                          filteredNotifs.map((item) => {
+                            const meta = categoryMeta[item.category];
+                            const CatIcon = meta.icon;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  setNotifMenuOpen(false);
+                                  item.onClick();
+                                }}
+                                className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${
+                                  item.urgent
+                                    ? 'bg-rose-50/70 dark:bg-rose-950/35 hover:bg-rose-100/70 dark:hover:bg-rose-950/60'
+                                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                                }`}
+                              >
+                                <span
+                                  className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 mt-0.5 ${meta.iconWrapClass}`}
+                                >
+                                  <CatIcon className="w-4 h-4" />
+                                </span>
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span
+                                      className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded border ${meta.badgeClass}`}
+                                    >
+                                      {meta.label}
+                                    </span>
+                                    {item.timeLabel && (
+                                      <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
+                                        {item.timeLabel}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug break-words">
+                                    {item.title}
+                                  </p>
+                                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2 break-words">
+                                    {item.description}
+                                  </p>
+                                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                                    {item.meta ? (
+                                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                                        {item.meta}
+                                      </span>
+                                    ) : (
+                                      <span />
+                                    )}
+                                    <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                                      <span>{item.actionLabel || 'Lihat'}</span>
+                                      <ChevronRight className="w-3 h-3" />
+                                    </span>
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+          {!notificationCenter && alertAction && alertAction.count > 0 && (
             <button
               type="button"
               onClick={alertAction.onClick}
@@ -318,7 +616,10 @@ export function DashboardShell({
           <div className="relative" ref={accountMenuRef}>
             <button
               type="button"
-              onClick={() => setAccountMenuOpen((prev) => !prev)}
+              onClick={() => {
+                setNotifMenuOpen(false);
+                setAccountMenuOpen((prev) => !prev);
+              }}
               aria-haspopup="menu"
               aria-expanded={accountMenuOpen}
               aria-label="Menu akun pengguna"

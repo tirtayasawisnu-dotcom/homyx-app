@@ -23,13 +23,21 @@ import {
 } from 'lucide-react';
 import { Banners } from './components/Banners';
 import { ChangePinModal } from './components/ChangePinModal';
-import { DashboardShell, type DashboardNavGroup, type DashboardNavItem } from './components/DashboardShell';
+import {
+  DashboardShell,
+  type DashboardNavGroup,
+  type DashboardNavItem,
+  type DashboardNotificationCategory,
+  type DashboardNotificationCenterConfig,
+  type DashboardNotificationItem,
+} from './components/DashboardShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPage } from './components/LandingPage';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SosFloatingButton } from './components/SosFloatingButton';
 import { TabBeranda } from './components/TabBeranda';
 import { lazyWithRetry } from './utils/chunkRecovery';
+import { formatDateTimeId, formatRupiah, NAMA_BULAN_ID } from './utils/imageCompressor';
 
 const FormLaporanBug = lazyWithRetry(() =>
   import('./components/FormLaporanBug').then((m) => ({ default: m.FormLaporanBug }))
@@ -683,6 +691,188 @@ function TenantPortal() {
     };
   }, [user, perumahanId, role, userDirNoKk, currentWarga]);
 
+  // Live real-time notification counts & items strictly isolated to this perumahanId and role
+  const dashboardNotifications = useMemo<{
+    center?: DashboardNotificationCenterConfig;
+    activeSosCount: number;
+    pendingIuranCount: number;
+    pendingSuratCount: number;
+    newLaporanCount: number;
+  }>(() => {
+    if (!role || !perumahanId || role === 'super_admin' || perumahanId === 'global_admin') {
+      return {
+        center: undefined,
+        activeSosCount: 0,
+        pendingIuranCount: 0,
+        pendingSuratCount: 0,
+        newLaporanCount: 0,
+      };
+    }
+
+    const isSecurity = role === 'security' || role === 'satpam';
+    const isPengurus =
+      role === 'ketua_rt' ||
+      role === 'sekretaris' ||
+      role === 'bendahara' ||
+      role === 'pengurus';
+
+    if (!isPengurus && !isSecurity) {
+      return {
+        center: undefined,
+        activeSosCount: 0,
+        pendingIuranCount: 0,
+        pendingSuratCount: 0,
+        newLaporanCount: 0,
+      };
+    }
+
+    const items: DashboardNotificationItem[] = [];
+
+    // 1. Tombol Darurat SOS Aktif (Pengurus & Security)
+    const activeSos = sosAlerts.filter((s) => s.status === 'aktif');
+    for (const s of activeSos) {
+      const ts = s.created_at?.toMillis?.() ?? 0;
+      items.push({
+        id: `sos_${s.id}`,
+        category: 'darurat',
+        urgent: true,
+        title: `Sinyal Darurat: ${s.jenis_darurat}`,
+        description: `${s.pengirim_nama} (Rumah ${s.no_rumah})${s.catatan ? ` — ${s.catatan}` : ''}`,
+        meta: `Rumah ${s.no_rumah}`,
+        timeLabel: s.created_at ? formatDateTimeId(s.created_at) : 'Baru saja',
+        timestampMs: ts,
+        actionLabel: 'Tangani Sekarang',
+        onClick: () => {
+          setActiveTab('beranda');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+      });
+    }
+
+    // 2. Bukti Bayar Iuran Menunggu Verifikasi (Pengurus ONLY — grouped per batch_id)
+    let pendingIuranCount = 0;
+    if (isPengurus) {
+      const pendingPayments = iuranList.filter(
+        (p) =>
+          p.status === 'menunggu_verifikasi' &&
+          (!p.perumahan_id || p.perumahan_id === perumahanId)
+      );
+      const grouped = new Map<string, PembayaranIuran[]>();
+      for (const p of pendingPayments) {
+        const key =
+          p.batch_id ||
+          (p.bukti_url ? `proof_${p.uid_warga || p.no_rumah}_${p.bukti_url.slice(-32)}` : p.id);
+        const arr = grouped.get(key) || [];
+        arr.push(p);
+        grouped.set(key, arr);
+      }
+
+      pendingIuranCount = grouped.size;
+      grouped.forEach((group, key) => {
+        const sorted = [...group].sort((a, b) =>
+          a.periode_tahun !== b.periode_tahun
+            ? a.periode_tahun - b.periode_tahun
+            : a.periode_bulan - b.periode_bulan
+        );
+        const first = sorted[0];
+        const totalNominal = sorted.reduce(
+          (sum, item) => sum + Number(item.total_nominal ?? item.nominal ?? 0),
+          0
+        );
+        const periodLabel =
+          sorted.length === 1
+            ? `${NAMA_BULAN_ID[(first.periode_bulan || 1) - 1] || ''} ${first.periode_tahun}`
+            : `${sorted.length} bulan (${sorted
+                .map((x) => `${(NAMA_BULAN_ID[(x.periode_bulan || 1) - 1] || '').slice(0, 3)} ${x.periode_tahun}`)
+                .join(', ')})`;
+        const ts = first.created_at?.toMillis?.() ?? first.updated_at?.toMillis?.() ?? 0;
+
+        items.push({
+          id: `iuran_${key}`,
+          category: 'iuran',
+          title: `Bukti Bayar Iuran — ${first.nama_warga}`,
+          description: `Menunggu verifikasi pembayaran ${
+            first.tipe === 'sekali_bayar' ? 'tagihan sekali bayar' : `iuran rutin ${periodLabel}`
+          }.`,
+          meta: `Rumah ${first.no_rumah} · ${formatRupiah(totalNominal)}`,
+          timeLabel: first.created_at ? formatDateTimeId(first.created_at) : undefined,
+          timestampMs: ts,
+          actionLabel: 'Verifikasi',
+          onClick: () => setActiveTab('iuran'),
+        });
+      });
+    }
+
+    // 3. Pengajuan Surat Warga Menunggu Persetujuan (Pengurus ONLY)
+    let pendingSuratCount = 0;
+    if (isPengurus) {
+      const pendingSurat = suratList.filter((s) => s.status === 'menunggu');
+      pendingSuratCount = pendingSurat.length;
+      for (const s of pendingSurat) {
+        const ts = s.created_at?.toMillis?.() ?? 0;
+        items.push({
+          id: `surat_${s.id}`,
+          category: 'surat',
+          title: `Pengajuan ${s.jenis_surat}`,
+          description: `${s.pemohon_nama}${s.no_rumah ? ` (Rumah ${s.no_rumah})` : ''} — Keperluan: ${s.keperluan}`,
+          meta: s.no_rumah ? `Rumah ${s.no_rumah}` : s.pemohon_nama,
+          timeLabel: s.created_at ? formatDateTimeId(s.created_at) : undefined,
+          timestampMs: ts,
+          actionLabel: 'Proses Surat',
+          onClick: () => setActiveTab('surat'),
+        });
+      }
+    }
+
+    // 4. Laporan & Pengaduan Warga Baru (Pengurus & Security)
+    const newLaporan = laporanList.filter((l) => l.status === 'baru');
+    for (const l of newLaporan) {
+      const ts = l.created_at?.toMillis?.() ?? 0;
+      items.push({
+        id: `laporan_${l.id}`,
+        category: 'laporan',
+        title: `[${l.kategori}] ${l.judul}`,
+        description: `${l.pelapor_nama}${l.no_rumah ? ` (Rumah ${l.no_rumah})` : ''} — ${l.deskripsi}`,
+        meta: l.no_rumah ? `Rumah ${l.no_rumah}` : l.pelapor_nama,
+        timeLabel: l.created_at ? formatDateTimeId(l.created_at) : undefined,
+        timestampMs: ts,
+        actionLabel: 'Tanggapi',
+        onClick: () => {
+          setActiveTab('beranda');
+          window.setTimeout(() => {
+            document
+              .getElementById('daftar-laporan-warga')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 120);
+        },
+      });
+    }
+
+    // Sort: Urgent SOS first, then newest timestamp first
+    items.sort((a, b) => {
+      if (Boolean(a.urgent) !== Boolean(b.urgent)) return a.urgent ? -1 : 1;
+      return b.timestampMs - a.timestampMs;
+    });
+
+    const allowedCategories: DashboardNotificationCategory[] = isPengurus
+      ? ['darurat', 'iuran', 'surat', 'laporan']
+      : ['darurat', 'laporan'];
+
+    return {
+      center: {
+        items,
+        allowedCategories,
+        emptyMessage: isPengurus
+          ? 'Tidak ada sinyal darurat, bukti iuran, pengajuan surat, atau laporan baru.'
+          : 'Tidak ada sinyal darurat SOS atau laporan keamanan baru.',
+      },
+      activeSosCount: activeSos.length,
+      pendingIuranCount,
+      pendingSuratCount,
+      newLaporanCount: newLaporan.length,
+    };
+  }, [role, perumahanId, sosAlerts, iuranList, suratList, laporanList]);
+
   const navGroups = useMemo<DashboardNavGroup[]>(() => {
     if (!role) return [];
     const isSecurity = role === 'security' || role === 'satpam';
@@ -692,8 +882,21 @@ function TenantPortal() {
       role === 'bendahara' ||
       role === 'pengurus';
 
+    const berandaBadgeCount =
+      isPengurus || isSecurity
+        ? dashboardNotifications.activeSosCount + dashboardNotifications.newLaporanCount
+        : 0;
+    const berandaBadgeTone: 'amber' | 'rose' =
+      dashboardNotifications.activeSosCount > 0 ? 'rose' : 'amber';
+
     const primaryItems: DashboardNavItem[] = [
-      { id: 'beranda', label: 'Beranda & Lapor', icon: Home },
+      {
+        id: 'beranda',
+        label: 'Beranda & Lapor',
+        icon: Home,
+        badgeCount: berandaBadgeCount > 0 ? berandaBadgeCount : undefined,
+        badgeTone: berandaBadgeCount > 0 ? berandaBadgeTone : undefined,
+      },
     ];
     if (isPengurus || isSecurity) {
       primaryItems.push({
@@ -704,7 +907,17 @@ function TenantPortal() {
     }
     if (!isSecurity) {
       primaryItems.push(
-        { id: 'iuran', label: 'Iuran', icon: Receipt },
+        {
+          id: 'iuran',
+          label: 'Iuran',
+          icon: Receipt,
+          badgeCount:
+            isPengurus && dashboardNotifications.pendingIuranCount > 0
+              ? dashboardNotifications.pendingIuranCount
+              : undefined,
+          badgeTone:
+            isPengurus && dashboardNotifications.pendingIuranCount > 0 ? 'amber' : undefined,
+        },
         { id: 'kas', label: 'Keuangan Kas', icon: Wallet }
       );
     }
@@ -714,7 +927,17 @@ function TenantPortal() {
       serviceItems.push({ id: 'cms', label: 'Info & Pengumuman', icon: Newspaper });
     }
     if (!isSecurity) {
-      serviceItems.push({ id: 'surat', label: 'Surat-Menyurat', icon: FileText });
+      serviceItems.push({
+        id: 'surat',
+        label: 'Surat-Menyurat',
+        icon: FileText,
+        badgeCount:
+          isPengurus && dashboardNotifications.pendingSuratCount > 0
+            ? dashboardNotifications.pendingSuratCount
+            : undefined,
+        badgeTone:
+          isPengurus && dashboardNotifications.pendingSuratCount > 0 ? 'amber' : undefined,
+      });
     }
     serviceItems.push({ id: 'cctv', label: 'CCTV', icon: Camera });
 
@@ -743,7 +966,7 @@ function TenantPortal() {
     }
     groups.push({ id: 'bantuan', title: 'Bantuan & Akun', items: supportItems });
     return groups;
-  }, [role, isPlayStoreCompanion]);
+  }, [role, isPlayStoreCompanion, dashboardNotifications]);
 
   // Enforce activeTab strictly matches the user's current role navigation permissions
   useEffect(() => {
@@ -983,6 +1206,7 @@ function TenantPortal() {
         onSignOut={() => void signOutUser()}
         onOpenBugReport={() => setShowBugModal(true)}
         onOpenChangePin={canChangePin ? () => setShowChangePinModal(true) : undefined}
+        notificationCenter={dashboardNotifications.center}
         topNotices={topNotices}
         pageSubtitle={`${perumahan.nama_perumahan} · ${workspaceMeta}`}
       >
