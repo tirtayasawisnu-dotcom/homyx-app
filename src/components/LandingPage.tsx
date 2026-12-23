@@ -13,10 +13,11 @@ import {
   Phone,
   ShieldAlert,
   ShieldCheck,
+  Users,
   Wallet,
   X,
 } from 'lucide-react';
-import { PUBLIC_LANDING_FAQS, buildWhatsAppUrl } from '../data/faqSeedData';
+import { BUILTIN_FAQS, PUBLIC_LANDING_FAQS, buildWhatsAppUrl } from '../data/faqSeedData';
 import { db } from '../firebase';
 import { useFirebase } from '../contexts/FirebaseContext';
 import {
@@ -64,10 +65,14 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
   const [simKk, setSimKk] = useState(120);
   const [clusterImgFailed, setClusterImgFailed] = useState(false);
-  const [publicFaqs, setPublicFaqs] = useState<FaqPanduan[]>(PUBLIC_LANDING_FAQS);
-  const [openFaqId, setOpenFaqId] = useState<string | null>(
-    PUBLIC_LANDING_FAQS[0]?.id || 'faq_warga_01'
-  );
+  const [publicFaqs, setPublicFaqs] = useState<FaqPanduan[]>(() => [
+    ...PUBLIC_LANDING_FAQS,
+    ...BUILTIN_FAQS.filter(
+      (f) => f.target_role === 'satpam' && !PUBLIC_LANDING_FAQS.some((p) => p.id === f.id)
+    ),
+  ]);
+  const [openFaqGroup, setOpenFaqGroup] = useState<'pengurus' | 'warga' | 'satpam' | null>(null);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
 
   const [modal, setModal] = useState<'login' | 'register' | null>(initialMode);
   const [loginTab, setLoginTab] = useState<'phone' | 'google'>('phone');
@@ -120,7 +125,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             .map((d) => ({ id: d.id, ...(d.data() as Omit<FaqPanduan, 'id'>) }))
             .filter((item) => item.target_role !== 'admin_guyub');
           if (items.length > 0) {
-            setPublicFaqs(items.slice(0, 12));
+            setPublicFaqs(items);
           }
         }
       },
@@ -887,7 +892,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
         </section>
       )}
 
-      {/* Public FAQ */}
+      {/* Public FAQ — 2-Level Role Accordion (Collapsed by Default) */}
       <section id="faq" className="max-w-4xl mx-auto w-full px-4 sm:px-8 py-14 sm:py-20 space-y-6">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-emerald-700">
@@ -897,48 +902,153 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             Pertanyaan yang Sering Diajukan
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Panduan singkat penggunaan Homyx bagi pengurus RT/RW, satpam, dan warga.
+            Pilih kategori peran di bawah untuk membuka panduan singkat penggunaan Homyx.
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200 overflow-hidden">
-          {publicFaqs.map((faq) => {
-            const isOpen = openFaqId === faq.id;
-            const roleLabel =
-              faq.target_role === 'satpam'
-                ? 'Satpam'
-                : faq.target_role === 'pengurus'
-                ? 'Pengurus'
-                : 'Warga';
-            return (
-              <div key={faq.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                  className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 sm:gap-4 text-left cursor-pointer hover:bg-slate-50 transition-colors"
+        <div className="space-y-3">
+          {(
+            [
+              {
+                role: 'pengurus' as const,
+                title: 'Panduan Pengurus RT/RW',
+                subtitle: 'Pendaftaran lingkungan, impor warga, iuran per KK, buku kas & surat',
+                icon: Building2,
+                items: publicFaqs.filter((f) => f.target_role === 'pengurus'),
+              },
+              {
+                role: 'warga' as const,
+                title: 'Panduan Warga',
+                subtitle: 'Login portal, bayar iuran, surat pengantar, pengumuman & darurat SOS',
+                icon: Users,
+                items: publicFaqs.filter((f) => f.target_role === 'warga'),
+              },
+              {
+                role: 'satpam' as const,
+                title: 'Panduan Satpam / Keamanan',
+                subtitle: 'Direktori rumah, penanganan sinyal SOS, CCTV & tindak lanjut laporan',
+                icon: ShieldCheck,
+                items: publicFaqs.filter((f) => f.target_role === 'satpam'),
+              },
+            ] as const
+          )
+            .filter((group) => group.items.length > 0)
+            .map((group) => {
+              const isGroupOpen = openFaqGroup === group.role;
+              const GroupIcon = group.icon;
+
+              return (
+                <div
+                  key={group.role}
+                  className={`rounded-2xl border overflow-hidden transition-colors ${
+                    isGroupOpen
+                      ? 'bg-white border-emerald-300 shadow-sm'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
+                  }`}
                 >
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-emerald-700">
-                      {roleLabel} · {faq.kategori}
-                    </p>
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 mt-0.5 break-words">
-                      {faq.pertanyaan}
-                    </p>
-                  </div>
-                  <ChevronDown
-                    className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-emerald-700' : ''
+                  <button
+                    type="button"
+                    aria-expanded={isGroupOpen}
+                    onClick={() => {
+                      if (isGroupOpen) {
+                        setOpenFaqGroup(null);
+                        setOpenFaqId(null);
+                      } else {
+                        setOpenFaqGroup(group.role);
+                        setOpenFaqId(null);
+                      }
+                    }}
+                    className={`w-full px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3 sm:gap-4 text-left cursor-pointer transition-colors ${
+                      isGroupOpen
+                        ? 'bg-gradient-to-r from-[#071A15] to-[#0C2B22] text-white'
+                        : 'hover:bg-slate-50 text-slate-900'
                     }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-4 sm:px-6 pb-5 text-sm text-slate-600 leading-relaxed break-words">
-                    {faq.jawaban}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                  >
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+                          isGroupOpen
+                            ? 'bg-[#E5C98B]/15 border-[#E5C98B]/40 text-[#E5C98B]'
+                            : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        }`}
+                      >
+                        <GroupIcon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3
+                          className={`text-sm sm:text-base font-bold leading-snug ${
+                            isGroupOpen ? 'text-white' : 'text-slate-900'
+                          }`}
+                        >
+                          {group.title}
+                        </h3>
+                        <p
+                          className={`text-xs mt-0.5 line-clamp-1 ${
+                            isGroupOpen ? 'text-emerald-100/80' : 'text-slate-500'
+                          }`}
+                        >
+                          {group.subtitle}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-mono font-semibold whitespace-nowrap border ${
+                          isGroupOpen
+                            ? 'bg-[#E5C98B]/15 text-[#E5C98B] border-[#E5C98B]/35'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        }`}
+                      >
+                        {group.items.length} pertanyaan
+                      </span>
+                      <ChevronDown
+                        className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+                          isGroupOpen ? 'rotate-180 text-[#E5C98B]' : 'text-slate-400'
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  {isGroupOpen && (
+                    <div className="divide-y divide-slate-200 border-t border-emerald-900/10 bg-white">
+                      {group.items.map((faq) => {
+                        const isOpen = openFaqId === faq.id;
+                        return (
+                          <div key={faq.id}>
+                            <button
+                              type="button"
+                              aria-expanded={isOpen}
+                              onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                              className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 sm:gap-4 text-left cursor-pointer hover:bg-slate-50 transition-colors"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-medium text-emerald-700">
+                                  {faq.kategori}
+                                </p>
+                                <p className="text-sm sm:text-[15px] font-semibold text-slate-900 mt-0.5 break-words">
+                                  {faq.pertanyaan}
+                                </p>
+                              </div>
+                              <ChevronDown
+                                className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                                  isOpen ? 'rotate-180 text-emerald-700' : ''
+                                }`}
+                              />
+                            </button>
+                            {isOpen && (
+                              <div className="px-4 sm:px-6 pb-5 text-sm text-slate-600 leading-relaxed break-words">
+                                {faq.jawaban}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
         </div>
 
         {/* Masih Butuh Bantuan? Executive Card */}
