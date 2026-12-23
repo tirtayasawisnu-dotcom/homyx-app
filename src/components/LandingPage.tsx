@@ -33,6 +33,7 @@ import clusterHeroImg from '../assets/images/hero_modern_cluster_1796055543957.j
 import { isAndroidPlayStoreCompanionMode } from '../utils/playStoreMode';
 import { HomyxLogo } from './HomyxLogo';
 import { PWAInstallButton } from './PWAInstallButton';
+import { TanyaHomyxWidget } from './TanyaHomyxWidget';
 
 interface LandingPageProps {
   initialMode?: 'login' | 'register' | null;
@@ -1751,6 +1752,8 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
           </div>
         </div>
       )}
+      {/* Interactive Client-Side Tanya Homyx Widget (Landing Page Only) */}
+      <TanyaHomyxWidget isPlayStoreCompanion={isPlayStoreCompanion} />
     </div>
   );
 }
