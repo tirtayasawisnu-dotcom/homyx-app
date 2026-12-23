@@ -1,15 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
-import {
-  Building2,
-  ChevronDown,
-  ChevronUp,
-  CreditCard,
-  ExternalLink,
-  Loader2,
-  ShieldCheck,
-  Trash2,
-} from 'lucide-react';
+import { Building2, CreditCard, Loader2, ShieldCheck } from 'lucide-react';
 import { auth, db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import {
@@ -17,7 +8,6 @@ import {
   createDokuWargaCheckout,
   DOKU_VA_ADMIN_FEE,
   ENABLE_DOKU_WARGA_CHECKOUT,
-  submitPembayaranLangganan,
 } from '../services/billingService';
 import { countUniqueActiveKkForPerumahan } from '../services/perumahanService';
 import type {
@@ -28,7 +18,6 @@ import type {
   WargaDirectoryUser,
   WargaPrivatePii,
 } from '../types/guyub';
-import { uploadToCloudinary } from '../utils/cloudinaryUploader';
 import {
   formatDateId,
   formatDateTimeId,
@@ -60,22 +49,7 @@ export function TabLangganan({
   const [paket, setPaket] = useState<'bulanan' | 'tahunan'>('bulanan');
   const [isCreatingDoku, setIsCreatingDoku] = useState(false);
   const [dokuError, setDokuError] = useState<string | null>(null);
-  const [showManualFallback, setShowManualFallback] = useState(false);
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
-  const [isSending, setIsSending] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
   const [history, setHistory] = useState<PembayaranLangganan[]>([]);
-
-  useEffect(() => {
-    if (!proofFile) {
-      setProofPreviewUrl(null);
-      return;
-    }
-    const objUrl = URL.createObjectURL(proofFile);
-    setProofPreviewUrl(objUrl);
-    return () => URL.revokeObjectURL(objUrl);
-  }, [proofFile]);
 
   useEffect(() => {
     if (isPlayStoreCompanion) return;
@@ -130,7 +104,6 @@ export function TabLangganan({
   const handleDokuCheckout = async () => {
     setIsCreatingDoku(true);
     setDokuError(null);
-    setFeedback(null);
     try {
       const payerName =
         currentWarga?.nama?.trim() || auth.currentUser?.displayName?.trim() || 'Pengurus';
@@ -162,37 +135,6 @@ export function TabLangganan({
           : 'Gagal memulai pembayaran Virtual Account DOKU. Silakan coba lagi.'
       );
       setIsCreatingDoku(false);
-    }
-  };
-
-  const handleSubmitManual = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!proofFile) {
-      setFeedback('Unggah foto bukti transfer / QRIS terlebih dahulu.');
-      return;
-    }
-    setIsSending(true);
-    setFeedback(null);
-    try {
-      const secureUrl = await uploadToCloudinary(proofFile, 'guyubyuk/bukti_transfer');
-      await submitPembayaranLangganan({
-        perumahan_id: perumahan.id,
-        nama_perumahan: perumahan.nama_perumahan,
-        paket_dipilih: paket,
-        jumlah_kk_aktif: calc.jumlahKk,
-        tarif_per_kk: calc.tarifPerKk,
-        total_tagihan: calc.totalTagihan,
-        bukti_url: secureUrl,
-        dibayar_oleh_nama: currentWarga?.nama || 'Pengurus',
-      });
-      setProofFile(null);
-      setFeedback(
-        'Bukti pembayaran langganan berhasil diunggah & dikirim. Masa aktif perumahan akan diperpanjang otomatis begitu diverifikasi Admin Homyx.'
-      );
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Gagal mengirim pembayaran.');
-    } finally {
-      setIsSending(false);
     }
   };
 
@@ -253,11 +195,11 @@ export function TabLangganan({
             <div className="flex items-start justify-between gap-3">
               <div className="text-slate-600 dark:text-slate-300 min-w-0">
                 <div>
-                  Subtotal ({' '}
+                  Subtotal (
                   <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                     {calc.jumlahKk}
                   </span>{' '}
-                  KK Aktif × <span className="font-mono tabular-nums">{formatRupiah(calc.tarifPerKk)}</span> )
+                  KK Aktif × <span className="font-mono tabular-nums">{formatRupiah(calc.tarifPerKk)}</span>)
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                   1 No. KK dihitung 1 rumah tangga meskipun memiliki beberapa akun anggota keluarga aktif.
@@ -268,202 +210,74 @@ export function TabLangganan({
               </span>
             </div>
 
-            {ENABLE_DOKU_WARGA_CHECKOUT && (
-              <>
-                <div className="flex items-center justify-between gap-3 text-slate-600 dark:text-slate-300">
-                  <span>Biaya Admin Virtual Account</span>
-                  <span className="font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200 shrink-0">
-                    {formatRupiah(DOKU_VA_ADMIN_FEE)}
-                  </span>
-                </div>
-                <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Total Bayar Virtual Account
-                    </p>
-                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                      Paket {paket === 'tahunan' ? 'Tahunan (365 Hari)' : 'Bulanan (30 Hari)'}
-                    </p>
-                  </div>
-                  <p className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
-                    {formatRupiah(totalWithDokuAdmin)}
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
+            <div className="flex items-center justify-between gap-3 text-slate-600 dark:text-slate-300">
+              <span>Biaya Admin Virtual Account</span>
+              <span className="font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200 shrink-0">
+                {formatRupiah(DOKU_VA_ADMIN_FEE)}
+              </span>
+            </div>
 
-          {/* Primary Payment Method: Virtual Account DOKU (Auto-Verified) */}
-          {ENABLE_DOKU_WARGA_CHECKOUT && (
-            <div className="p-4 sm:p-5 bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-3.5">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
-                  <Building2 className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    Virtual Account DOKU (Otomatis Terverifikasi)
-                  </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Bayar lewat Virtual Account BCA, Mandiri, BRI, BNI, BSI, Permata, atau bank lainnya. Masa aktif perumahan langsung diperpanjang otomatis tanpa perlu unggah bukti transfer.
-                  </p>
-                </div>
+            <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Total Bayar Virtual Account
+                </p>
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                  Paket {paket === 'tahunan' ? 'Tahunan (365 Hari)' : 'Bulanan (30 Hari)'}
+                </p>
               </div>
-
-              {dokuError && (
-                <div className="p-2.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-700 dark:text-red-300 font-medium break-words">
-                  {dokuError}
-                </div>
-              )}
-
-              <button
-                type="button"
-                disabled={isCreatingDoku}
-                onClick={() => void handleDokuCheckout()}
-                className="w-full min-h-[48px] py-3 px-4 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-lg cursor-pointer inline-flex items-center justify-center gap-2 transition-colors shadow-xs"
-              >
-                {isCreatingDoku ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                    <span>Menyiapkan Virtual Account DOKU...</span>
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-4 h-4 shrink-0" />
-                    <span>
-                      Bayar via Virtual Account DOKU — {formatRupiah(totalWithDokuAdmin)}
-                    </span>
-                  </>
-                )}
-              </button>
-
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center">
-                Dikelola oleh PT Homyx Digital Indonesia melalui gerbang pembayaran resmi DOKU.
+              <p className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
+                {formatRupiah(totalWithDokuAdmin)}
               </p>
             </div>
-          )}
+          </div>
 
-          {/* Secondary Fallback: Manual Transfer / QRIS Upload */}
-          <div className="border-t border-slate-200 dark:border-slate-800 pt-4">
+          {/* Official Payment Method: Virtual Account DOKU (Auto-Verified) */}
+          <div className="p-4 sm:p-5 bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-3.5">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <Building2 className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Virtual Account DOKU (Otomatis Terverifikasi)
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Bayar melalui Virtual Account BCA, Mandiri, BRI, BNI, BSI, Permata, atau bank lainnya. Masa aktif perumahan langsung diperpanjang otomatis tanpa perlu unggah bukti transfer.
+                </p>
+              </div>
+            </div>
+
+            {dokuError && (
+              <div className="p-2.5 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-lg text-xs text-red-700 dark:text-red-300 font-medium break-words">
+                {dokuError}
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => setShowManualFallback((prev) => !prev)}
-              className="w-full flex items-center justify-between gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 py-1 cursor-pointer"
+              disabled={isCreatingDoku || !ENABLE_DOKU_WARGA_CHECKOUT}
+              onClick={() => void handleDokuCheckout()}
+              className="w-full min-h-[48px] py-3 px-4 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-lg cursor-pointer inline-flex items-center justify-center gap-2 transition-colors shadow-xs"
             >
-              <span>Metode Alternatif: Transfer Bank Manual / QRIS (Verifikasi Admin)</span>
-              {showManualFallback ? (
-                <ChevronUp className="w-4 h-4 shrink-0" />
+              {isCreatingDoku ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <span>Menyiapkan Virtual Account DOKU...</span>
+                </>
               ) : (
-                <ChevronDown className="w-4 h-4 shrink-0" />
+                <>
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>
+                    Bayar via Virtual Account DOKU — {formatRupiah(totalWithDokuAdmin)}
+                  </span>
+                </>
               )}
             </button>
 
-            {showManualFallback && (
-              <form onSubmit={handleSubmitManual} className="mt-4 space-y-4">
-                <div className="space-y-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-sm">
-                  <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200 dark:border-slate-700">
-                    <span className="text-slate-600 dark:text-slate-300">Nominal Transfer Manual (Tanpa Biaya VA)</span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
-                      {formatRupiah(calc.totalTagihan)}
-                    </span>
-                  </div>
-
-                  {billingConfig.qris_image_url && (
-                    <div className="text-center space-y-1.5">
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        QRIS Resmi: {billingConfig.qris_nama_merchant || 'Homyx Perumahan'}
-                      </p>
-                      <img
-                        src={billingConfig.qris_image_url}
-                        alt="QRIS Admin Homyx"
-                        referrerPolicy="no-referrer"
-                        className="mx-auto max-h-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-white p-1"
-                      />
-                    </div>
-                  )}
-
-                  {billingConfig.bank_norek && (
-                    <div className="min-w-0 break-words">
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Transfer Bank Admin Homyx</p>
-                      <p className="font-semibold text-slate-900 dark:text-slate-100">
-                        {billingConfig.bank_nama} · <span className="font-mono break-all">{billingConfig.bank_norek}</span>
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300">a.n. {billingConfig.bank_atas_nama}</p>
-                    </div>
-                  )}
-
-                  {(() => {
-                    const safeSubPayLink = sanitizeSafeHttpUrl(
-                      paket === 'bulanan'
-                        ? billingConfig.payment_link_bulanan_url
-                        : billingConfig.payment_link_tahunan_url
-                    );
-                    if (!safeSubPayLink) return null;
-                    return (
-                      <a
-                        href={safeSubPayLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg"
-                      >
-                        <span>Bayar via Payment Link</span>
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                      </a>
-                    );
-                  })()}
-                </div>
-
-                <div className="space-y-2">
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                    Unggah Bukti Transfer / QRIS
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/jpeg, image/png, image/webp"
-                    required={!proofFile}
-                    onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                    className="w-full max-w-full min-h-[44px] block text-xs sm:text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100 hover:file:bg-slate-200 dark:hover:file:bg-slate-700"
-                  />
-                  {proofPreviewUrl && (
-                    <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate min-w-0">
-                          Pratinjau Bukti Transfer ({proofFile?.name})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setProofFile(null)}
-                          className="min-h-[36px] px-2 inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 shrink-0 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Hapus Foto</span>
-                        </button>
-                      </div>
-                      <img
-                        src={proofPreviewUrl}
-                        alt="Pratinjau Bukti Langganan"
-                        className="max-h-44 max-w-full mx-auto rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white p-1"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {feedback && (
-                  <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium break-words">
-                    {feedback}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={isSending || !proofFile}
-                  className="w-full min-h-[44px] py-2.5 px-4 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-lg disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-2"
-                >
-                  {isSending && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{isSending ? 'Mengunggah bukti...' : 'Kirim Konfirmasi Pembayaran Manual'}</span>
-                </button>
-              </form>
-            )}
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center">
+              Pembayaran diproses aman melalui gerbang pembayaran resmi DOKU dan langsung terverifikasi otomatis.
+            </p>
           </div>
         </div>
 

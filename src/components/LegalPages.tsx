@@ -252,7 +252,7 @@ export function LegalPages({
                 Kebijakan ini menjelaskan bagaimana Homyx mengumpulkan, menyimpan, mengisolasi, dan melindungi data pribadi warga maupun pengurus lingkungan sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
-                Terakhir diperbarui: Desember 2026 · Pengembang: Homyx · Terdaftar PSE Lingkup Privat Komdigi No.{' '}
+                Terakhir diperbarui: 23 Desember 2026 · Pengembang: Homyx · Terdaftar PSE Lingkup Privat Komdigi No.{' '}
                 <span className="font-mono text-slate-700 dark:text-slate-300">120800032157600010001</span> · Kontak Resmi Privasi:{' '}
                 <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span> · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx
               </p>
@@ -348,7 +348,10 @@ export function LegalPages({
                   Setiap dokumen dan koleksi data diisolasi secara ketat berdasarkan kode lingkungan unik (<span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">perumahan_id</span>) dan dilengkapi aturan akses berbasis peran (<span className="font-semibold">Firestore Security Rules</span>). Akun Satpam hanya dapat melihat direktori nama dan nomor rumah tanpa akses ke data kependudukan sensitif (NIK/No. KK) maupun laporan keuangan, sedangkan warga hanya dapat mengakses profil, surat, dan tagihan No. KK miliknya sendiri.
                 </p>
                 <p>
-                  Seluruh pertukaran data antara perangkat pengguna dan server dienkripsi selama transmisi menggunakan protokol <strong>HTTPS/TLS</strong>. Antarmuka aplikasi disajikan melalui jaringan pengiriman konten (CDN) terenkripsi (<strong>Cloudflare</strong>), sementara data terstruktur dan autentikasi diproses pada infrastruktur <strong>Google Firebase</strong> serta berkas lampiran gambar disimpan melalui layanan <strong>Cloudinary</strong>. Karena lokasi pusat data penyedia layanan cloud global tersebut dapat berada di luar wilayah Republik Indonesia, Homyx memastikan seluruh transfer dan penyimpanan data lintas negara memenuhi standar keamanan informasi internasional yang setara dengan ketentuan UU PDP.
+                  Seluruh pertukaran data antara perangkat pengguna dan server dienkripsi selama transmisi menggunakan protokol <strong>HTTPS/TLS</strong>. Antarmuka aplikasi disajikan melalui jaringan pengiriman konten (CDN) terenkripsi (<strong>Cloudflare</strong>), data terstruktur dan autentikasi diproses pada infrastruktur <strong>Google Firebase</strong>, serta seluruh berkas media dan lampiran disimpan pada layanan penyimpanan objek <strong>Cloudflare R2</strong>. Setiap unggahan berkas divalidasi secara ketat menggunakan autentikasi akun pengguna, dan khusus dokumen lampiran surat pengantar disimpan secara privat serta hanya dapat diakses oleh pihak berwenang melalui tautan sementara yang berlaku selama <strong>15 menit</strong>.
+                </p>
+                <p>
+                  Khusus untuk pemrosesan pembayaran langganan pengurus lingkungan melalui portal web, Homyx bekerja sama dengan mitra gerbang pembayaran resmi <strong>DOKU</strong>. Pemrosesan transaksi dilakukan langsung pada sistem DOKU, dan Homyx <strong>tidak menyimpan data sensitif perbankan</strong> (seperti nomor kartu, PIN, atau kredensial rekening) pada server Homyx. Karena lokasi pusat data penyedia layanan cloud global tersebut dapat berada di luar wilayah Republik Indonesia, Homyx memastikan seluruh transfer dan penyimpanan data lintas negara memenuhi standar keamanan informasi internasional yang setara dengan ketentuan UU PDP.
                 </p>
               </div>
             </section>
@@ -479,8 +482,10 @@ export function LegalPages({
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                 Dengan mendaftarkan lingkungan baru atau mengakses portal Homyx sebagai pengurus, satpam, maupun warga, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan berikut.
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Terakhir diperbarui: Desember 2026 · Berlaku bagi seluruh pengguna platform Homyx
+              <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
+                Terakhir diperbarui: 23 Desember 2026 · Portal Resmi:{' '}
+                <span className="font-mono text-slate-700 dark:text-slate-300">https://warga.homyx.id</span> · Kontak Resmi:{' '}
+                <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span> · Berlaku bagi seluruh pengguna platform Homyx
               </p>
             </header>
 
@@ -509,6 +514,9 @@ export function LegalPages({
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
                   Setiap lingkungan baru berhak memperoleh masa uji coba gratis sesuai durasi yang aktif pada sistem sebelum beralih ke paket berlangganan berbayar. Setelah masa uji coba gratis berakhir, biaya langganan (Paket Bulanan 30 hari atau Paket Tahunan 365 hari) dihitung berdasarkan <strong>jumlah Nomor Kartu Keluarga (No. KK) unik aktif</strong> yang terdaftar di perumahan tersebut—bukan berdasarkan jumlah akun individu anggota keluarga.
+                </p>
+                <p>
+                  <strong>Pembayaran Langganan Portal Web:</strong> Pembayaran langganan pengurus melalui portal web resmi Homyx (<span className="font-mono text-xs text-slate-800 dark:text-slate-100">https://warga.homyx.id</span>) dapat diproses secara otomatis menggunakan <strong>Virtual Account DOKU</strong>. Untuk transaksi Virtual Account DOKU berlaku rincian <strong>biaya admin transaksi sebesar Rp 4.500</strong> yang ditampilkan secara transparan bersama subtotal tagihan sebelum pengurus melanjutkan pembayaran.
                 </p>
                 <p>
                   <strong>Kebijakan Tanpa Pengembalian Dana (No-Refund):</strong> Seluruh pembayaran langganan (baik paket bulanan maupun tahunan) yang telah dikonfirmasi bersifat final dan tidak dapat dikembalikan (<em>non-refundable</em>) secara penuh maupun sebagian apabila Pengurus Lingkungan membatalkan, menghentikan penggunaan, atau menonaktifkan lingkungan sebelum masa aktif berakhir.
@@ -578,7 +586,8 @@ export function LegalPages({
 
               <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <p className="text-xs text-slate-600 dark:text-slate-300 min-w-0 break-words">
-                  Ada pertanyaan mengenai Syarat &amp; Ketentuan atau kerja sama lingkungan? Hubungi kami di{' '}
+                  Ada pertanyaan mengenai Syarat &amp; Ketentuan atau kerja sama lingkungan di{' '}
+                  <span className="font-mono text-slate-800 dark:text-slate-100">https://warga.homyx.id</span>? Hubungi kami di{' '}
                   <span className="font-mono text-slate-800 dark:text-slate-100 break-all">{adminEmail}</span>.
                 </p>
                 {waSupportUrl && (
