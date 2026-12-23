@@ -22,11 +22,6 @@ function detectPlayStoreOrAppShell(): boolean {
     if (typeof document !== 'undefined' && document.referrer.startsWith('android-app://')) {
       return true;
     }
-    const ua = window.navigator.userAgent || '';
-    const isAndroidWebView =
-      /; wv\)/i.test(ua) ||
-      (/\bandroid\b/i.test(ua) && /\bversion\/\d/i.test(ua) && /\bchrome\/\d/i.test(ua));
-    if (isAndroidWebView) return true;
     return false;
   } catch {
     return false;
@@ -39,8 +34,6 @@ function detectStandaloneInstalled(): boolean {
     return (
       cachedAppInstalled ||
       window.matchMedia('(display-mode: standalone)').matches ||
-      window.matchMedia('(display-mode: fullscreen)').matches ||
-      window.matchMedia('(display-mode: minimal-ui)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
       (typeof document !== 'undefined' && document.referrer.startsWith('android-app://'))
     );

@@ -172,8 +172,8 @@ export function PWAInstallButton({
         <button
           type="button"
           onClick={handleInstallClick}
-          aria-label={isIOS ? 'Pasang Homyx di iPhone' : 'Install Aplikasi Homyx'}
-          title={isIOS ? 'Pasang di iPhone / Safari' : 'Install Aplikasi ke Perangkat (PWA)'}
+          aria-label="Pasang Aplikasi Homyx"
+          title={isIOS ? 'Pasang Aplikasi di iPhone / Safari' : 'Pasang Aplikasi ke Perangkat (PWA)'}
           className={`w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-xl transition-colors cursor-pointer ${className}`}
         >
           {isIOS ? (
@@ -181,21 +181,21 @@ export function PWAInstallButton({
           ) : (
             <Download className="w-4 h-4 shrink-0" />
           )}
-          <span>{isIOS ? 'Pasang di iPhone' : 'Install Aplikasi (PWA)'}</span>
+          <span>Pasang Aplikasi</span>
         </button>
         {guideModal}
       </>
     );
   }
 
-  // Default: variant === 'header' (always visible for browser visitors until installed)
+  // Default: variant === 'header' (always visible for browser visitors until standalone PWA)
   return (
     <>
       <button
         type="button"
         onClick={handleInstallClick}
-        aria-label={isIOS ? 'Pasang Homyx di iPhone' : 'Install Aplikasi Homyx'}
-        title={isIOS ? 'Pasang Aplikasi di iPhone / Safari' : 'Install Aplikasi ke Layar Utama (PWA)'}
+        aria-label="Pasang Aplikasi Homyx"
+        title={isIOS ? 'Pasang Aplikasi di iPhone / Safari' : 'Pasang Aplikasi ke Layar Utama (PWA)'}
         className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#E5C98B] bg-[#E5C98B]/12 hover:bg-[#E5C98B]/22 border border-[#E5C98B]/45 rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${className}`}
       >
         {isIOS ? (
@@ -203,10 +203,8 @@ export function PWAInstallButton({
         ) : (
           <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
         )}
-        <span className="hidden sm:inline">
-          {isIOS ? 'Pasang di iPhone' : 'Install Aplikasi'}
-        </span>
-        <span className="sm:hidden">Install</span>
+        <span className="hidden sm:inline">Pasang Aplikasi</span>
+        <span className="sm:hidden">Pasang</span>
       </button>
       {guideModal}
     </>
