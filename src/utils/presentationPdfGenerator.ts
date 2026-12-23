@@ -286,20 +286,30 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.text(coverDesc, 18, 97);
 
   // Bottom trust strip on cover
-  drawRoundedBox(doc, 18, 126, 168, 24, 3.5, [6, 95, 70], [16, 185, 129], 0.35);
+  drawRoundedBox(doc, 18, 122, 170, 29, 3.5, [6, 95, 70], [16, 185, 129], 0.35);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
+  doc.setFontSize(8.6);
   setText(doc, COLORS.white);
-  doc.text('Akses Web & Android', 24, 134.5);
-  doc.text('Terdaftar Resmi PSE Komdigi', 81, 134.5);
-  doc.text('Bebas Iklan & Aman', 143, 134.5);
+  doc.text('Akses Web & PWA', 23, 129.5);
+  doc.text('Terdaftar Resmi PSE Komdigi', 88, 129.5);
+  doc.text('Bebas Iklan & Aman', 142, 129.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.2);
+  doc.setFontSize(7.4);
   setText(doc, COLORS.emeraldBorder);
-  doc.text('Buka di https://warga.homyx.id', 24, 141.2);
-  doc.text('No. 120800032157600010001', 81, 141.2);
-  doc.text('Patuh UU PDP No. 27/2022', 143, 141.2);
+  doc.text('Install langsung dari Chrome/Safari', 23, 135.2);
+  doc.text('di HP Android & iPhone', 23, 139.6);
+  doc.setFont('helvetica', 'bold');
+  doc.text('https://warga.homyx.id', 23, 145);
+
+  doc.setFont('helvetica', 'normal');
+  doc.text('No. 120800032157600010001', 88, 135.2);
+  doc.text('Dokumen Privat Cloudflare R2', 88, 140.4);
+  doc.text('Kontak: halo@homyx.id', 88, 145);
+
+  doc.text('Patuh UU PDP No. 27/2022', 142, 135.2);
+  doc.text('Isolasi Data Per Lingkungan', 142, 140.4);
+  doc.text('Aktivasi Otomatis VA DOKU', 142, 145);
 
   // Right preview card summarizing contents
   drawRoundedBox(doc, 208, 28, 73, 114, 4.5, COLORS.white);
@@ -616,8 +626,8 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   const wargaSteps = [
     {
       step: 'LANGKAH 1',
-      title: 'Buka Aplikasi Homyx',
-      body: 'Buka aplikasi Homyx di HP Android atau akses melalui browser (Chrome/Safari) di alamat https://warga.homyx.id lalu klik tombol Masuk.',
+      title: 'Buka Web & Install PWA',
+      body: 'Buka https://warga.homyx.id di Chrome/Safari (HP Android & iPhone). Klik Install PWA di halaman login agar tampil layaknya aplikasi, lalu klik Masuk.',
     },
     {
       step: 'LANGKAH 2',
@@ -826,8 +836,8 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
         text: 'Data warga satu perumahan/RT dipisahkan secara ketat dan tidak dapat dilihat oleh lingkungan lain maupun pihak luar.',
       },
       {
-        title: 'Akses Data Kependudukan Terbatas',
-        text: 'Warga hanya bisa melihat NIK, No. KK, dan riwayat iuran keluarganya sendiri. Akun Satpam tidak dapat melihat NIK, No. KK, atau buku kas.',
+        title: 'Akses Terbatas & Cloudflare R2 Privat',
+        text: 'Warga hanya melihat NIK, No. KK, & iuran keluarganya sendiri. Lampiran dokumen disimpan privat di Cloudflare R2 dan diakses lewat tautan sementara terautentikasi.',
       },
       {
         title: 'Bebas Iklan & Pelacak',
@@ -879,7 +889,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     {
       step: 'TAHAP 4',
       title: 'Sosialisasi ke Warga',
-      body: 'Bagikan tautan warga.homyx.id ke grup WA warga. Warga langsung bisa login memakai No. HP/Email yang didaftarkan dengan PIN awal 123456.',
+      body: 'Bagikan tautan https://warga.homyx.id ke grup WA warga. Warga bisa langsung akses Web atau Install PWA (Chrome/Safari) lalu login No. HP/Email + PIN awal 123456.',
     },
   ];
 
@@ -1095,26 +1105,26 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
       accent: COLORS.emerald,
       soft: COLORS.emeraldSoft,
       border: COLORS.emeraldBorder,
-      body: 'Homyx TIDAK pernah menampung, memotong, atau menahan uang iuran warga. Seluruh transfer warga langsung masuk ke rekening bank atau QRIS milik Pengurus Lingkungan setempat tanpa potongan biaya admin per transaksi.',
-      footer: 'Rekening resmi 100% dikelola pengurus lingkungan.',
+      body: 'Homyx TIDAK pernah menampung, memotong, atau menahan uang iuran warga. Seluruh transfer warga 100% langsung masuk ke rekening bank atau QRIS milik Pengurus Lingkungan setempat tanpa potongan biaya admin per transaksi.',
+      footer: 'Rekening/QRIS resmi 100% dikelola pengurus RT/RW.',
     },
     {
       badge: 'LEGALITAS & PRIVASI',
-      title: 'Resmi PSE Komdigi & Patuh UU PDP',
+      title: 'Resmi PSE Komdigi & Cloudflare R2 Privat',
       accent: COLORS.blueDark,
       soft: COLORS.blueSoft,
       border: COLORS.blueBorder,
-      body: 'Homyx telah terdaftar sebagai Penyelenggara Sistem Elektronik (PSE) Lingkup Privat di Kementerian Komdigi (No. 120800032157600010001). Data dilindungi enkripsi HTTPS/TLS, terisolasi per lingkungan, dan bebas iklan pihak ketiga.',
-      footer: 'Kebijakan Privasi & Hapus Akun transparan.',
+      body: 'Terdaftar sebagai PSE Lingkup Privat di Kementerian Komdigi (No. 120800032157600010001). Data terenkripsi HTTPS/TLS, terisolasi per lingkungan, bebas iklan, dan seluruh dokumen tersimpan privat di Cloudflare R2 dengan akses terautentikasi.',
+      footer: 'Patuh UU PDP · Penyimpanan privat Cloudflare R2.',
     },
     {
       badge: 'BIAYA SANGAT RINGAN',
-      title: 'Dihitung Per No. KK Aktif dari Kas RT',
+      title: 'Per No. KK Aktif & Otomatis VA DOKU',
       accent: COLORS.amberDark,
       soft: COLORS.amberSoft,
       border: COLORS.amberBorder,
-      body: 'Tersedia masa uji coba gratis bagi lingkungan baru. Setelahnya, biaya langganan dihitung per Nomor Kartu Keluarga (No. KK) unik aktif — bukan per jumlah orang — dengan tarif sangat terjangkau sehingga mudah ditanggung kas RT.',
-      footer: 'Termasuk seluruh fitur Iuran, Kas, Surat, CCTV & SOS.',
+      body: 'Tersedia uji coba gratis bagi lingkungan baru. Setelahnya, biaya langganan dihitung per No. KK unik aktif (bukan per orang) dari kas RT. Perpanjangan langganan pengurus didukung Virtual Account DOKU dengan verifikasi otomatis.',
+      footer: 'Aktivasi otomatis VA DOKU · Semua fitur termasuk.',
     },
   ];
 
@@ -1175,7 +1185,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     {
       num: '2',
       title: 'Aktivasi Akun & Ganti PIN',
-      desc: 'Buka https://warga.homyx.id atau aplikasi Android Homyx, login memakai No. HP + PIN awal 123456, lalu ubah ke PIN pribadi.',
+      desc: 'Buka https://warga.homyx.id (Akses Web & PWA — install langsung dari Chrome/Safari di HP Android & iPhone), login No. HP + PIN awal 123456, lalu ubah ke PIN pribadi.',
     },
     {
       num: '3',

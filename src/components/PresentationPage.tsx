@@ -34,9 +34,9 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     summary:
       'Halaman pembuka resmi untuk sosialisasi ke warga dan pengurus RT/RW, dilengkapi agenda pemaparan dan legalitas PSE Komdigi.',
     highlights: [
-      'Akses Web & Android (https://warga.homyx.id)',
+      'Akses Web & PWA (Install langsung dari Chrome/Safari di HP Android & iPhone) — https://warga.homyx.id',
       'Terdaftar PSE Lingkup Privat Komdigi No. 120800032157600010001',
-      'Patuh UU PDP No. 27/2022 & bebas iklan pihak ketiga',
+      'Penyimpanan dokumen privat Cloudflare R2 & bebas iklan pihak ketiga',
     ],
     audience: 'Umum',
   },
@@ -84,8 +84,9 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     kicker: 'Panduan Warga (Bagian 1)',
     title: 'Cara Masuk & Pengaturan Awal bagi Warga',
     summary:
-      'Alur 4 langkah dari membuka warga.homyx.id / aplikasi Android, login No. HP + PIN awal 123456, hingga mengganti PIN pribadi.',
+      'Alur 4 langkah dari membuka https://warga.homyx.id (Akses Web & PWA — install langsung dari Chrome/Safari di HP Android & iPhone), login No. HP + PIN awal 123456, hingga mengganti PIN pribadi.',
     highlights: [
+      'Akses Web & PWA langsung dari Chrome/Safari di HP Android & iPhone',
       'Login dengan Nomor HP / Email terdaftar + PIN awal 123456',
       'Segera ubah PIN lewat ikon Profil (pojok kanan atas) -> Ganti PIN',
       'Panduan jika lupa PIN (Lupa PIN Email / Reset PIN via Pengurus)',
@@ -113,7 +114,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
       'Tata cara penggunaan tombol Darurat SOS secara bertanggung jawab serta jaminan perlindungan data pribadi warga.',
     highlights: [
       'SOS menampilkan nama & blok rumah pelapor ke Pengurus dan Satpam',
-      'Larangan penggunaan SOS untuk candaan (prank) & penyebaran CCTV',
+      'Lampiran dokumen disimpan privat di Cloudflare R2 dengan akses terautentikasi',
       'Data terisolasi per lingkungan & hak Hapus Akun mandiri',
     ],
     audience: 'Warga',
@@ -127,7 +128,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     highlights: [
       'Daftar lingkungan baru & lengkapi kop surat, rekening/QRIS, dan nominal iuran',
       'Impor massal data warga dari Excel (Nama, No. KK, Blok Rumah, No. HP)',
-      'Bagikan tautan warga.homyx.id agar warga langsung aktif',
+      'Bagikan tautan https://warga.homyx.id (Web & PWA) agar warga langsung aktif',
     ],
     audience: 'Pengurus',
   },
@@ -162,11 +163,11 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     kicker: 'Kepercayaan & Transparansi',
     title: 'Keamanan Dana, Legalitas Resmi & Skema Berlangganan',
     summary:
-      'Poin penenang untuk menjawab pertanyaan utama warga saat rapat: uang iuran 100% langsung ke rekening RT/RW.',
+      'Poin penenang untuk rapat warga: iuran 100% langsung masuk ke rekening/QRIS RT/RW tanpa potongan, dokumen tersimpan privat di Cloudflare R2, dan perpanjangan langganan pengurus didukung Virtual Account DOKU otomatis.',
     highlights: [
-      'Homyx tidak menampung atau memotong dana iuran warga',
-      'Terdaftar PSE Komdigi & terenkripsi HTTPS/TLS tanpa iklan',
-      'Dihitung per No. KK unik aktif (bukan per orang) dengan biaya ringan',
+      'Iuran warga 100% langsung masuk ke rekening/QRIS RT/RW tanpa potongan',
+      'Terdaftar PSE Komdigi & penyimpanan dokumen privat Cloudflare R2',
+      'Langganan per No. KK unik aktif dengan pembayaran otomatis Virtual Account DOKU',
     ],
     audience: 'Umum',
   },
@@ -178,8 +179,8 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
       'Tiga langkah praktis seusai rapat warga beserta informasi kontak resmi portal Homyx.',
     highlights: [
       '1) Pendataan awal KK & No. HP ke Pengurus RT/RW',
-      '2) Aktivasi akun di warga.homyx.id & segera ganti PIN pribadi',
-      '3) Mulai gunakan layanan iuran, kas transparan, surat & SOS',
+      '2) Buka https://warga.homyx.id (Akses Web & PWA Chrome/Safari) & segera ganti PIN pribadi',
+      '3) Mulai gunakan layanan iuran, kas transparan, surat & SOS · Kontak: halo@homyx.id',
     ],
     audience: 'Umum',
   },
@@ -436,7 +437,7 @@ export function PresentationPage({ onNavigate }: PresentationPageProps) {
             <HomyxLogo variant={isDark ? 'dark' : 'light'} size={18} wordmarkClassName="font-semibold text-slate-800 dark:text-slate-100" />
             <span>· Materi Presentasi Resmi Homyx</span>
           </div>
-          <span>warga.homyx.id · PSE Komdigi No. 120800032157600010001</span>
+          <span>https://warga.homyx.id · halo@homyx.id · PSE Komdigi No. 120800032157600010001</span>
         </div>
       </footer>
     </div>
