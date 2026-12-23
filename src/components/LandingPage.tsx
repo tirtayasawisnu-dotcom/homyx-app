@@ -19,7 +19,6 @@ import {
 import { PUBLIC_LANDING_FAQS, buildWhatsAppUrl } from '../data/faqSeedData';
 import { db } from '../firebase';
 import { useFirebase } from '../contexts/FirebaseContext';
-import { ThemeToggleButton } from '../contexts/ThemeContext';
 import {
   registerNewPerumahan,
   registerOrSignInWithEmailPassword,
@@ -41,10 +40,10 @@ interface LandingPageProps {
 }
 
 const INPUT_CLASS =
-  'w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:focus:ring-[#E5C98B]/25 focus:border-emerald-700 dark:focus:border-[#E5C98B] transition-colors';
+  'w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition-colors';
 
 const ICON_INPUT_CLASS =
-  'w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:focus:ring-[#E5C98B]/25 focus:border-emerald-700 dark:focus:border-[#E5C98B] transition-colors';
+  'w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-sm bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition-colors';
 
 export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps) {
   const isPlayStoreCompanion = isAndroidPlayStoreCompanionMode();
@@ -265,7 +264,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 flex flex-col [color-scheme:light]">
       {/* Executive Deep Emerald Sticky Translucent Navbar */}
       <header className="sticky top-0 z-30 bg-[#071A15]/92 backdrop-blur-md border-b border-[#E5C98B]/15 px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
         <a
@@ -306,13 +305,9 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
           {!isPlayStoreCompanion && (
             <PWAInstallButton
               variant="header"
-              className="!bg-white/10 hover:!bg-white/15 !text-[#E5C98B] !border-[#E5C98B]/30"
+              className="bg-[#E5C98B]/12 hover:bg-[#E5C98B]/22 text-[#E5C98B] border-[#E5C98B]/45 shadow-xs"
             />
           )}
-          <ThemeToggleButton
-            variant="compact"
-            className="!bg-white/10 hover:!bg-white/15 !text-emerald-100 !border-white/15"
-          />
           <button
             type="button"
             onClick={() => {
@@ -330,11 +325,11 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
       {/* Account block / session revocation notice */}
       {accountRestrictionNotice && (
-        <div className="bg-rose-50 dark:bg-rose-950/70 border-b border-rose-200 dark:border-rose-800 px-4 sm:px-8 py-3">
+        <div className="bg-rose-50 border-b border-rose-200 px-4 sm:px-8 py-3">
           <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
-              <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-              <p className="text-xs sm:text-sm text-rose-900 dark:text-rose-200 min-w-0 break-words">
+              <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <p className="text-xs sm:text-sm text-rose-900 min-w-0 break-words">
                 {accountRestrictionNotice}
               </p>
             </div>
@@ -353,7 +348,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               <button
                 type="button"
                 onClick={clearAccountRestrictionNotice}
-                className="min-h-[44px] sm:min-h-[36px] px-3 py-2 text-xs font-medium text-rose-800 dark:text-rose-200 bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/50 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[36px] px-3 py-2 text-xs font-medium text-rose-800 bg-white border border-rose-300 rounded-lg hover:bg-rose-100 cursor-pointer"
               >
                 Tutup
               </button>
@@ -364,9 +359,9 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
       {/* Unregistered signed-in prompt */}
       {user && unregisteredUser && (
-        <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-4 sm:px-8 py-3">
+        <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-8 py-3">
           <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-xs sm:text-sm text-amber-900 dark:text-amber-200 min-w-0 break-words">
+            <p className="text-xs sm:text-sm text-amber-900 min-w-0 break-words">
               Akun <span className="font-semibold break-all">{user.email}</span> belum terdaftar di perumahan mana pun. Jika Anda Ketua RT/Pengurus baru, daftarkan lingkungan Anda atau hubungi pengurus setempat.
             </p>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -380,7 +375,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               <button
                 type="button"
                 onClick={() => void signOutUser()}
-                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium text-amber-900 bg-white border border-amber-300 rounded-lg hover:bg-amber-100 cursor-pointer"
               >
                 Keluar Akun
               </button>
@@ -577,7 +572,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
       {/* Architectural Showcase & Cara Kerja */}
       <section className="max-w-6xl mx-auto w-full px-4 sm:px-8 pt-12 sm:pt-16 pb-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-[#071A15] min-h-[260px] sm:min-h-[320px]">
+          <div className="lg:col-span-7 relative rounded-2xl overflow-hidden border border-slate-200 bg-[#071A15] min-h-[260px] sm:min-h-[320px]">
             {!clusterImgFailed ? (
               <img
                 src={clusterHeroImg}
@@ -602,28 +597,28 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 flex flex-col justify-between divide-y divide-slate-100 dark:divide-slate-800 min-w-0">
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between divide-y divide-slate-100 min-w-0">
             <div className="pb-5">
-              <p className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+              <p className="text-xs font-semibold text-emerald-700">
                 01. Ruang Data Terpisah per Lingkungan
               </p>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                 Setiap perumahan dan RT/RW memiliki ruang data tersendiri yang terkunci rapat, sehingga data warga tidak pernah tercampur antar lingkungan.
               </p>
             </div>
             <div className="py-5">
-              <p className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+              <p className="text-xs font-semibold text-emerald-700">
                 02. Tagihan per No. KK Tanpa Ganda
               </p>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                 Suami, istri, dan anggota keluarga dapat masuk dengan akun masing-masing, sementara iuran bulanan tetap diterbitkan 1 kali per rumah.
               </p>
             </div>
             <div className="pt-5">
-              <p className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+              <p className="text-xs font-semibold text-emerald-700">
                 03. Siap Pakai dalam Hitungan Menit
               </p>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                 Cukup impor data warga dari Excel/CSV atau input manual, lalu warga langsung bisa masuk memakai Nomor HP, Email, atau Akun Google.
               </p>
             </div>
@@ -634,38 +629,38 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
       {/* Core Features (Asymmetric Bento Grid) */}
       <section id="fitur" className="max-w-6xl mx-auto w-full px-4 sm:px-8 py-12 sm:py-16 space-y-8">
         <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+          <p className="text-xs font-semibold text-emerald-700">
             Fitur Utama
           </p>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
             Semua kebutuhan operasional pengurus, satpam, dan warga dalam satu tempat
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             Setiap peran mendapatkan tampilan dan kewenangan yang pas sesuai tugas harian di lingkungan.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-          <div className="md:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
+          <div className="md:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+                <span className="text-xs font-semibold text-emerald-700">
                   01. Keuangan &amp; Kas
                 </span>
-                <Wallet className="w-5 h-5 text-emerald-700 dark:text-[#E5C98B] shrink-0" />
+                <Wallet className="w-5 h-5 text-emerald-700 shrink-0" />
               </div>
-              <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <h3 className="text-xl font-bold tracking-tight text-slate-900">
                 Transparansi Iuran &amp; Buku Kas Real-Time
               </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+              <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
                 Warga membayar iuran langsung ke rekening atau QRIS kas RT/RW setempat dan cukup mengunggah bukti transfer. Pengurus dilengkapi matriks iuran 12 bulan per pos, pencatatan bayar tunai, pembatalan ber-alasan (void), serta penguncian transaksi 24 jam.
               </p>
             </div>
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="pt-4 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-slate-500">
               <span>Matriks Tahunan &amp; Ekspor Excel</span>
-              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <span>QRIS &amp; Rekening Kas RT/RW</span>
-              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <span>Laporan Kas Masuk/Keluar Terbuka</span>
             </div>
           </div>
@@ -690,43 +685,43 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             </div>
           </div>
 
-          <div className="md:col-span-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 flex flex-col justify-between space-y-4 min-w-0">
+          <div className="md:col-span-1 bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between space-y-4 min-w-0">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+                <span className="text-xs font-semibold text-emerald-700">
                   03. Administrasi RT/RW
                 </span>
-                <FileCheck2 className="w-5 h-5 text-emerald-700 dark:text-[#E5C98B] shrink-0" />
+                <FileCheck2 className="w-5 h-5 text-emerald-700 shrink-0" />
               </div>
-              <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <h3 className="text-lg font-bold tracking-tight text-slate-900">
                 Surat Pengantar PDF Berstempel &amp; Lampiran Privat
               </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-slate-600 leading-relaxed">
                 Warga mengajukan surat dari rumah dengan lampiran KTP/KK yang tersimpan privat di Cloudflare R2. Ketua RT/Sekretaris menyetujui dengan penomoran otomatis dan langsung siap cetak PDF A4.
               </p>
             </div>
           </div>
 
-          <div className="md:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
+          <div className="md:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 flex flex-col justify-between space-y-5 min-w-0">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+                <span className="text-xs font-semibold text-emerald-700">
                   04. Tata Kelola Warga
                 </span>
-                <Building2 className="w-5 h-5 text-emerald-700 dark:text-[#E5C98B] shrink-0" />
+                <Building2 className="w-5 h-5 text-emerald-700 shrink-0" />
               </div>
-              <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <h3 className="text-xl font-bold tracking-tight text-slate-900">
                 Pengumuman, Direktori Warga, Mutasi &amp; Serah Terima Jabatan
               </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+              <p className="text-sm text-slate-600 leading-relaxed max-w-xl">
                 Dilengkapi impor warga via Excel &amp; CSV anti-dobel, filter per blok rumah, pengaturan urutan variabel surat, pemisahan penghuni lama vs baru, arsip pemulihan anti-hilang, serta log aktivitas pengurus.
               </p>
             </div>
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="pt-4 border-t border-slate-100 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-slate-500">
               <span>Impor &amp; Ekspor Excel/CSV</span>
-              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <span>Arsip Alumni &amp; Pemulihan 1-Klik</span>
-              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <span>Notifikasi Pengurus Real-Time</span>
             </div>
           </div>
@@ -737,40 +732,40 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
       {!isPlayStoreCompanion && (
         <section
           id="harga"
-          className="bg-white dark:bg-slate-900/70 border-y border-slate-200 dark:border-slate-800 py-14 sm:py-20"
+          className="bg-white border-y border-slate-200 py-14 sm:py-20"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-8">
             <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+              <p className="text-xs font-semibold text-emerald-700">
                 Harga &amp; Simulasi
               </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
                 Biaya adil dan transparan sesuai jumlah KK aktif
               </h2>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                 RT kecil maupun klaster besar membayar proporsional sesuai jumlah rumah aktif. Perpanjangan otomatis via Virtual Account DOKU.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-              <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between bg-slate-50 dark:bg-slate-900 min-w-0">
+              <div className="border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between bg-slate-50 min-w-0">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <p className="text-sm font-semibold text-slate-900">
                     Paket Uji Coba (Trial)
                   </p>
-                  <p className="mt-2 text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-50">
+                  <p className="mt-2 text-3xl font-bold font-mono tabular-nums text-slate-900">
                     Gratis
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-slate-500">
                     Berlaku penuh {billingConfig.durasi_trial_hari} hari pertama
                   </p>
-                  <ul className="mt-5 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+                  <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
                     <li className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                       <span>Seluruh fitur operasional aktif penuh</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                       <span>Tanpa kewajiban kartu kredit di awal</span>
                     </li>
                   </ul>
@@ -778,37 +773,37 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 <button
                   type="button"
                   onClick={() => setModal('register')}
-                  className="mt-6 w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                  className="mt-6 w-full min-h-[44px] py-2.5 px-4 text-sm font-semibold text-slate-900 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Mulai Uji Coba Gratis
                 </button>
               </div>
 
-              <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between bg-white dark:bg-slate-900 min-w-0">
+              <div className="border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between bg-white min-w-0">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <p className="text-sm font-semibold text-slate-900">
                     Paket Bulanan
                   </p>
-                  <p className="mt-2 text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-50 break-words">
+                  <p className="mt-2 text-3xl font-bold font-mono tabular-nums text-slate-900 break-words">
                     {formatRupiah(billingConfig.harga_per_kk_bulanan)}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-slate-500">
                     per KK aktif / bulan
                   </p>
-                  <ul className="mt-5 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+                  <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
                     <li className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                       <span>Tagihan fleksibel mengikuti KK aktif</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                       <span>Perpanjangan 30 hari otomatis via VA DOKU</span>
                     </li>
                   </ul>
                 </div>
-                <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
+                <div className="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-600 flex items-center justify-between gap-2">
                   <span>Estimasi {simKk} KK:</span>
-                  <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="font-mono tabular-nums font-semibold text-slate-900">
                     {formatRupiah(simMonthly.totalTagihan)}/bln
                   </span>
                 </div>
@@ -849,17 +844,17 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               </div>
             </div>
 
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
               <div className="space-y-1 min-w-0">
-                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                <h3 className="text-base font-semibold text-slate-900">
                   Simulasi Biaya Lingkungan Anda
                 </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
+                <p className="text-sm text-slate-600">
                   Masukkan jumlah KK aktif di RT/RW Anda untuk melihat perkiraan biaya langganan (biaya admin VA Rp 4.500/transaksi ditampilkan terpisah saat checkout).
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4 shrink-0">
-                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                <label className="flex items-center gap-2 text-sm text-slate-700">
                   <span>Jumlah KK:</span>
                   <input
                     type="number"
@@ -867,20 +862,20 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                     max={5000}
                     value={simKk}
                     onChange={(e) => setSimKk(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-24 min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono tabular-nums bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                    className="w-24 min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 text-slate-900 rounded-xl"
                   />
                 </label>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   <div>
-                    <span className="text-slate-500 dark:text-slate-400">Bulanan: </span>
-                    <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                    <span className="text-slate-500">Bulanan: </span>
+                    <span className="font-mono tabular-nums font-semibold text-slate-900">
                       {formatRupiah(simMonthly.totalTagihan)}
                     </span>
                   </div>
-                  <span className="hidden sm:inline text-slate-300 dark:text-slate-600">|</span>
+                  <span className="hidden sm:inline text-slate-300">|</span>
                   <div>
-                    <span className="text-slate-500 dark:text-slate-400">Tahunan: </span>
-                    <span className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-[#E5C98B]">
+                    <span className="text-slate-500">Tahunan: </span>
+                    <span className="font-mono tabular-nums font-semibold text-emerald-700">
                       {formatRupiah(simYearly.totalTagihan)}
                     </span>
                   </div>
@@ -894,18 +889,18 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
       {/* Public FAQ */}
       <section id="faq" className="max-w-4xl mx-auto w-full px-4 sm:px-8 py-14 sm:py-20 space-y-6">
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B]">
+          <p className="text-xs font-semibold text-emerald-700">
             Bantuan &amp; FAQ
           </p>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
             Pertanyaan yang Sering Diajukan
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+          <p className="text-sm sm:text-base text-slate-600">
             Panduan singkat penggunaan Homyx bagi pengurus RT/RW, satpam, dan warga.
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200 overflow-hidden">
           {publicFaqs.map((faq) => {
             const isOpen = openFaqId === faq.id;
             const roleLabel =
@@ -919,24 +914,24 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 <button
                   type="button"
                   onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                  className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 sm:gap-4 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                  className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 sm:gap-4 text-left cursor-pointer hover:bg-slate-50 transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-emerald-700 dark:text-[#E5C98B]">
+                    <p className="text-xs font-medium text-emerald-700">
                       {roleLabel} · {faq.kategori}
                     </p>
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 mt-0.5 break-words">
+                    <p className="text-sm sm:text-base font-semibold text-slate-900 mt-0.5 break-words">
                       {faq.pertanyaan}
                     </p>
                   </div>
                   <ChevronDown
-                    className={`w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-emerald-700 dark:text-[#E5C98B]' : ''
+                    className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-emerald-700' : ''
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-4 sm:px-6 pb-5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+                  <div className="px-4 sm:px-6 pb-5 text-sm text-slate-600 leading-relaxed break-words">
                     {faq.jawaban}
                   </div>
                 )}
@@ -1079,7 +1074,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md my-auto max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-md my-auto max-h-[92dvh] overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
             {/* Executive Deep Emerald Modal Header */}
             <div className="bg-gradient-to-r from-[#071A15] to-[#0C2B22] px-5 sm:px-6 py-4 border-b border-[#E5C98B]/20 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -1109,7 +1104,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             </div>
 
             <div className="p-5 sm:p-6 space-y-4 sm:space-y-5">
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
                 <button
                   type="button"
                   onClick={() => {
@@ -1118,8 +1113,8 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   }}
                   className={`min-h-[44px] px-2.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
                     loginTab === 'phone'
-                      ? 'bg-white dark:bg-[#0C2B22] text-[#071A15] dark:text-[#E5C98B] shadow-xs border border-slate-200/80 dark:border-[#E5C98B]/25'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'bg-white text-[#071A15] shadow-xs border border-slate-200/80'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   No. HP / Email &amp; PIN
@@ -1135,8 +1130,8 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   }}
                   className={`min-h-[44px] px-2.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
                     loginTab === 'google'
-                      ? 'bg-white dark:bg-[#0C2B22] text-[#071A15] dark:text-[#E5C98B] shadow-xs border border-slate-200/80 dark:border-[#E5C98B]/25'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'bg-white text-[#071A15] shadow-xs border border-slate-200/80'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Akun Google
@@ -1144,28 +1139,28 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               </div>
 
               {(formError || authError) && (
-                <div className="p-3 text-sm text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-xl break-words">
+                <div className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl break-words">
                   {formError || authError}
                 </div>
               )}
 
               {loginTab === 'google' ? (
                 <div className="space-y-4">
-                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-sm text-slate-600 leading-relaxed">
                     Gunakan akun Google (<span className="font-mono">@gmail.com</span>) yang sudah didaftarkan pengurus RT/RW, atau masuk sebagai Admin Homyx / Pendaftar Lingkungan Baru.
                   </p>
                   <button
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => void handleGoogleLogin()}
-                    className="w-full min-h-[46px] py-3 px-4 text-sm font-semibold text-white bg-[#09221B] hover:bg-[#0C2B22] dark:bg-emerald-700 dark:hover:bg-emerald-600 rounded-xl disabled:opacity-50 transition-colors cursor-pointer"
+                    className="w-full min-h-[46px] py-3 px-4 text-sm font-semibold text-white bg-[#09221B] hover:bg-[#0C2B22] rounded-xl disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     {isSubmitting ? 'Memproses...' : 'Masuk dengan Google'}
                   </button>
                 </div>
               ) : showForgotPin ? (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
                     <p className="font-semibold">Lupa PIN untuk akun Nomor HP?</p>
                     <p className="leading-relaxed">
                       Minta Pengurus RT/RW Anda menekan tombol <span className="font-semibold">Reset PIN</span> di menu <span className="font-semibold">Data Warga</span> agar Anda langsung mendapat PIN baru (riwayat iuran &amp; data rumah tetap aman).
@@ -1173,25 +1168,25 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   </div>
 
                   <form onSubmit={handleForgotEmailReset} className="space-y-3 pt-1">
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-600 leading-relaxed">
                       Jika Anda login menggunakan <span className="font-semibold">Email asli</span> (Yahoo, Outlook, iCloud, email kantor, dll.), masukkan email Anda untuk menerima tautan reset PIN/Kata Sandi:
                     </p>
                     {forgotError && (
-                      <div className="p-2.5 text-xs text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-xl break-words">
+                      <div className="p-2.5 text-xs text-red-800 bg-red-50 border border-red-200 rounded-xl break-words">
                         {forgotError}
                       </div>
                     )}
                     {forgotSuccess && (
-                      <div className="p-2.5 text-xs text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl break-words">
+                      <div className="p-2.5 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl break-words">
                         {forgotSuccess}
                       </div>
                     )}
                     <div>
-                      <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
                         Alamat Email Terdaftar
                       </label>
                       <div className="relative">
-                        <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           id="forgot-email"
                           type="email"
@@ -1218,7 +1213,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                           setForgotError(null);
                           setForgotSuccess(null);
                         }}
-                        className="min-h-[44px] py-2.5 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
+                        className="min-h-[44px] py-2.5 px-4 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
                       >
                         Kembali
                       </button>
@@ -1227,15 +1222,15 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 </div>
               ) : (
                 <form onSubmit={handlePhoneLogin} className="space-y-4">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Khusus warga yang Nomor HP atau Email-nya (Yahoo, Outlook, iCloud, email kantor, dll.) sudah didaftarkan pengurus RT/RW. PIN awal standar dari pengurus (misal: <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">123456</span>).
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Khusus warga yang Nomor HP atau Email-nya (Yahoo, Outlook, iCloud, email kantor, dll.) sudah didaftarkan pengurus RT/RW. PIN awal standar dari pengurus (misal: <span className="font-mono font-semibold text-slate-700">123456</span>).
                   </p>
                   <div>
-                    <label htmlFor="login-hp" className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                    <label htmlFor="login-hp" className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
                       Nomor HP atau Email
                     </label>
                     <div className="relative">
-                      <Phone className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         id="login-hp"
                         type="text"
@@ -1249,7 +1244,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   </div>
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <label htmlFor="login-pin" className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+                      <label htmlFor="login-pin" className="block text-xs sm:text-sm font-semibold text-slate-700">
                         PIN (6 digit)
                       </label>
                       <button
@@ -1264,13 +1259,13 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                           }
                           setShowForgotPin(true);
                         }}
-                        className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
                       >
                         Lupa PIN?
                       </button>
                     </div>
                     <div className="relative">
-                      <KeyRound className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         id="login-pin"
                         type="password"
@@ -1296,13 +1291,13 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               {!isPlayStoreCompanion && <PWAInstallButton variant="login" />}
 
               {waAdminUrl && (
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">Butuh bantuan login atau pendaftaran?</span>
+                <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-500">Butuh bantuan login atau pendaftaran?</span>
                   <a
                     href={waAdminUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] font-semibold text-emerald-700 dark:text-[#E5C98B] hover:underline shrink-0"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] font-semibold text-emerald-700 hover:underline shrink-0"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>WhatsApp Admin Pusat</span>
@@ -1321,7 +1316,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg my-auto max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-lg my-auto max-h-[92dvh] overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
             {/* Executive Deep Emerald Modal Header */}
             <div className="bg-gradient-to-r from-[#071A15] to-[#0C2B22] px-5 sm:px-6 py-4 border-b border-[#E5C98B]/20 flex items-start sm:items-center justify-between gap-3">
               <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -1349,7 +1344,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
             <div className="p-5 sm:p-6 space-y-4 sm:space-y-5">
               {(formError || authError) && (
-                <div className="p-3 text-sm text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 rounded-xl break-words">
+                <div className="p-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl break-words">
                   {formError || authError}
                 </div>
               )}
@@ -1357,17 +1352,17 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               {!user ? (
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold text-emerald-700 dark:text-[#E5C98B] flex items-center gap-1.5">
+                    <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
                       <span>Langkah 1 dari 2 · Autentikasi Akun Pengurus</span>
                     </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-sm text-slate-600 leading-relaxed">
                       Pilih salah satu metode di bawah untuk menghubungkan akun Ketua RT / Pengurus sebelum mengisi data lingkungan.
                     </p>
                   </div>
 
                   {/* 3 Metode Pendaftaran Tab Selector */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
                     <button
                       type="button"
                       onClick={() => {
@@ -1377,8 +1372,8 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                       }}
                       className={`min-h-[44px] sm:min-h-[40px] py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                         regAuthTab === 'google'
-                          ? 'bg-white dark:bg-[#0C2B22] text-[#071A15] dark:text-[#E5C98B] shadow-xs border border-slate-200/80 dark:border-[#E5C98B]/25'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          ? 'bg-white text-[#071A15] shadow-xs border border-slate-200/80'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       1. Akun Google
@@ -1392,8 +1387,8 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                       }}
                       className={`min-h-[44px] sm:min-h-[40px] py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                         regAuthTab === 'email'
-                          ? 'bg-white dark:bg-[#0C2B22] text-[#071A15] dark:text-[#E5C98B] shadow-xs border border-slate-200/80 dark:border-[#E5C98B]/25'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          ? 'bg-white text-[#071A15] shadow-xs border border-slate-200/80'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       2. Email &amp; Password
@@ -1407,8 +1402,8 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                       }}
                       className={`min-h-[44px] sm:min-h-[40px] py-2 px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                         regAuthTab === 'phone'
-                          ? 'bg-white dark:bg-[#0C2B22] text-[#071A15] dark:text-[#E5C98B] shadow-xs border border-slate-200/80 dark:border-[#E5C98B]/25'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          ? 'bg-white text-[#071A15] shadow-xs border border-slate-200/80'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       3. No. HP &amp; PIN
@@ -1418,14 +1413,14 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   {/* Tab 1: Akun Google */}
                   {regAuthTab === 'google' && (
                     <div className="space-y-3 pt-1">
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      <p className="text-xs text-slate-500 leading-relaxed">
                         Hubungkan akun Google (<span className="font-mono">@gmail.com</span>) dalam 1 klik untuk langsung lanjut ke pengisian data perumahan.
                       </p>
                       <button
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => void handleGoogleLogin()}
-                        className="w-full min-h-[46px] py-3 px-4 text-sm font-semibold text-white bg-[#09221B] hover:bg-[#0C2B22] dark:bg-emerald-700 dark:hover:bg-emerald-600 rounded-xl disabled:opacity-50 cursor-pointer transition-colors"
+                        className="w-full min-h-[46px] py-3 px-4 text-sm font-semibold text-white bg-[#09221B] hover:bg-[#0C2B22] rounded-xl disabled:opacity-50 cursor-pointer transition-colors"
                       >
                         {isSubmitting ? 'Menghubungkan...' : 'Hubungkan Akun Google'}
                       </button>
@@ -1435,15 +1430,15 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   {/* Tab 2: Email & Password (Semua Provider Email) */}
                   {regAuthTab === 'email' && (
                     <form onSubmit={handleRegEmailAuth} className="space-y-3.5 pt-1">
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      <p className="text-xs text-slate-500 leading-relaxed">
                         Gunakan alamat email apa saja (Gmail, Yahoo, Outlook, iCloud, atau email kantor) dengan password minimal 6 karakter.
                       </p>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                           Alamat Email
                         </label>
                         <div className="relative">
-                          <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="email"
                             required
@@ -1455,11 +1450,11 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                           Password (minimal 6 karakter)
                         </label>
                         <div className="relative">
-                          <KeyRound className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="password"
                             required
@@ -1489,7 +1484,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                             setRegEmailMode((prev) => (prev === 'register' ? 'login' : 'register'));
                             setFormError(null);
                           }}
-                          className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-emerald-700 dark:text-[#E5C98B] hover:underline cursor-pointer"
+                          className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
                         >
                           {regEmailMode === 'register'
                             ? 'Sudah punya akun? Masuk'
@@ -1502,15 +1497,15 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                   {/* Tab 3: Nomor HP & PIN/Password (Gratis Tanpa Biaya SMS) */}
                   {regAuthTab === 'phone' && (
                     <form onSubmit={handleRegPhoneAuth} className="space-y-3.5 pt-1">
-                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                      <p className="text-xs text-slate-500 leading-relaxed">
                         Daftar menggunakan Nomor WhatsApp/HP aktif &amp; PIN/Password (gratis tanpa biaya SMS). Nomor HP Anda akan disimpan otomatis ke profil pengurus.
                       </p>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                           Nomor WhatsApp / HP
                         </label>
                         <div className="relative">
-                          <Phone className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="tel"
                             required
@@ -1522,11 +1517,11 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                         </div>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                           Password / PIN (minimal 6 karakter)
                         </label>
                         <div className="relative">
-                          <KeyRound className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="password"
                             required
@@ -1556,7 +1551,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                             setRegPhoneMode((prev) => (prev === 'register' ? 'login' : 'register'));
                             setFormError(null);
                           }}
-                          className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-emerald-700 dark:text-[#E5C98B] hover:underline cursor-pointer"
+                          className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
                         >
                           {regPhoneMode === 'register'
                             ? 'Nomor HP sudah terdaftar? Masuk'
@@ -1568,9 +1563,9 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 </div>
               ) : (
                 <form onSubmit={handleRegisterPerumahan} className="space-y-4">
-                  <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-emerald-950 dark:text-emerald-200">
+                  <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-emerald-950">
                     <div className="min-w-0 break-words">
-                      <span className="font-semibold text-emerald-800 dark:text-[#E5C98B]">Langkah 2 dari 2 · </span>
+                      <span className="font-semibold text-emerald-800">Langkah 2 dari 2 · </span>
                       <span>
                         Terautentikasi sebagai:{' '}
                         <span className="font-semibold break-all">
@@ -1583,7 +1578,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                     <button
                       type="button"
                       onClick={() => void signOutUser()}
-                      className="self-start sm:self-auto min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-emerald-800 dark:text-[#E5C98B] hover:underline shrink-0 cursor-pointer"
+                      className="self-start sm:self-auto min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold text-emerald-800 hover:underline shrink-0 cursor-pointer"
                     >
                       Ganti Akun
                     </button>
@@ -1591,7 +1586,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="min-w-0">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         Nama Perumahan / Cluster
                       </label>
                       <input
@@ -1604,7 +1599,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                       />
                     </div>
                     <div className="min-w-0">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         RT / RW
                       </label>
                       <input
@@ -1620,7 +1615,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="min-w-0">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         Kelurahan
                       </label>
                       <input
@@ -1633,7 +1628,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                       />
                     </div>
                     <div className="min-w-0">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         Kecamatan
                       </label>
                       <input
@@ -1646,7 +1641,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                       />
                     </div>
                     <div className="min-w-0">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         Kota / Kab.
                       </label>
                       <input
@@ -1662,7 +1657,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="min-w-0">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         Nama Ketua RT
                       </label>
                       <input
@@ -1675,7 +1670,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                       />
                     </div>
                     <div className="min-w-0">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         Blok / No. Rumah
                       </label>
                       <input
@@ -1688,7 +1683,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                       />
                     </div>
                     <div className="min-w-0">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         No. HP Pengurus
                       </label>
                       <input
@@ -1706,7 +1701,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                     <button
                       type="button"
                       onClick={() => setModal(null)}
-                      className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
+                      className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-xl cursor-pointer"
                     >
                       Batal
                     </button>
@@ -1725,7 +1720,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 </form>
               )}
 
-              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-500 leading-relaxed">
                 Dengan mendaftar, Anda menyetujui{' '}
                 <a
                   href="/terms-of-service"
@@ -1734,7 +1729,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                     setModal(null);
                     navigatePath('/terms-of-service');
                   }}
-                  className="font-semibold text-emerald-700 dark:text-[#E5C98B] hover:underline"
+                  className="font-semibold text-emerald-700 hover:underline"
                 >
                   Syarat &amp; Ketentuan
                 </a>{' '}
@@ -1746,7 +1741,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                     setModal(null);
                     navigatePath('/privacy-policy');
                   }}
-                  className="font-semibold text-emerald-700 dark:text-[#E5C98B] hover:underline"
+                  className="font-semibold text-emerald-700 hover:underline"
                 >
                   Kebijakan Privasi
                 </a>{' '}
