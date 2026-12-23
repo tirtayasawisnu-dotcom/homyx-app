@@ -428,8 +428,8 @@ export function TabSuperAdminPrivasiPdp({
           `${changesSummary}`,
           ``,
           `Dokumen lengkap dapat diakses kapan saja melalui tautan resmi:`,
-          `- Kebijakan Privasi: https://homyx.id/privacy-policy`,
-          `- Penghapusan Akun & Data: https://homyx.id/hapus-akun`,
+          `- Kebijakan Privasi: https://warga.homyx.id/privacy-policy`,
+          `- Penghapusan Akun & Data: https://warga.homyx.id/hapus-akun`,
           ``,
           `Jika terdapat pertanyaan atau permohonan koreksi/penghapusan data pribadi, silakan hubungi Admin Pusat Homyx melalui ${contactEmail}.`,
           ``,
@@ -450,7 +450,7 @@ export function TabSuperAdminPrivasiPdp({
           ``,
           `Ringkasan pembaruan: ${changesSummary}`,
           ``,
-          `Detail lengkap: https://homyx.id/privacy-policy`,
+          `Detail lengkap: https://warga.homyx.id/privacy-policy`,
           `Kontak Admin Pusat: ${contactEmail}`,
         ].join('\n')
       );

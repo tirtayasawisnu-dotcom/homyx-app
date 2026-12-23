@@ -3,6 +3,7 @@ User-agent: *
 Allow: /
 Allow: /privacy-policy
 Allow: /terms-of-service
+Allow: /hapus-akun
 Allow: /llms.txt
 Allow: /sitemap.xml
 
@@ -27,4 +28,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://homyx.id/sitemap.xml
+Sitemap: https://warga.homyx.id/sitemap.xml

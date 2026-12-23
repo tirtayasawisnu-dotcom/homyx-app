@@ -28,6 +28,7 @@
 - **Masa Tenggang (Grace Period):** 7 hari kalender mode baca (read-only) setelah masa aktif berakhir, dengan retensi data aman selama 30 hari.
 
 ## Halaman Publik Resmi
-- Beranda & Kalkulator Biaya: https://homyx.id/
-- Kebijakan Privasi (UU PDP No. 27 Tahun 2022): https://homyx.id/privacy-policy
-- Syarat & Ketentuan Layanan: https://homyx.id/terms-of-service
+- Beranda & Kalkulator Biaya: https://warga.homyx.id/
+- Kebijakan Privasi (UU PDP No. 27 Tahun 2022): https://warga.homyx.id/privacy-policy
+- Syarat & Ketentuan Layanan: https://warga.homyx.id/terms-of-service
+- Penghapusan Akun & Data: https://warga.homyx.id/hapus-akun

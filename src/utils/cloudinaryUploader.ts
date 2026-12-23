@@ -1,139 +1,41 @@
-export const CLOUDINARY_CLOUD_NAME = 'pkzlsjuw';
-export const CLOUDINARY_UPLOAD_PRESET = 'guyubyuk_cms';
+import {
+  compressImageForR2,
+  isPdfDocumentUrl as isPdfDocumentUrlR2,
+  R2_IMAGE_JPEG_QUALITY,
+  R2_IMAGE_MAX_WIDTH,
+  uploadImageToR2,
+  uploadToR2,
+} from './r2Uploader';
 
 /**
- * Compresses and resizes an image file in the browser via HTML5 Canvas
- * (max width 1080px, JPEG quality 0.75) before uploading to Cloudinary.
+ * Backward-compatible adapter delegating image compression to Cloudflare R2 uploader.
  */
 export async function compressImageForCloudinary(
   file: File,
-  maxWidth = 1080,
-  quality = 0.75
+  maxWidth = R2_IMAGE_MAX_WIDTH,
+  quality = R2_IMAGE_JPEG_QUALITY
 ): Promise<File> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Format gambar tidak didukung.'));
-      img.onload = () => {
-        const ratio = img.width > maxWidth ? maxWidth / img.width : 1;
-        const width = Math.max(1, Math.round(img.width * ratio));
-        const height = Math.max(1, Math.round(img.height * ratio));
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Browser tidak mendukung HTML5 Canvas.'));
-          return;
-        }
-
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-
-        canvas.toBlob(
-          (blob) => {
-            if (!blob) {
-              reject(new Error('Gagal memproses kompresi gambar di browser.'));
-              return;
-            }
-            const cleanName = file.name.replace(/\.[^.]+$/, '') || 'upload';
-            const compressedFile = new File([blob], `${cleanName}.jpg`, {
-              type: 'image/jpeg',
-            });
-            resolve(compressedFile);
-          },
-          'image/jpeg',
-          quality
-        );
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
+  return compressImageForR2(file, maxWidth, quality);
 }
 
 /**
- * Centralized Cloudinary Unsigned Upload Helper (`uploadToCloudinary`).
- * - CLOUD_NAME = "pkzlsjuw"
- * - UPLOAD_PRESET = "guyubyuk_cms"
- * - If `file` is an image (`image/*`), automatically compresses & resizes in the browser
- *   (HTML5 Canvas, max width 1080px, quality 0.75) before uploading.
- * - If `file` is a PDF (`application/pdf`), uploads directly without resize.
- * - Sends FormData with `file`, `upload_preset: "guyubyuk_cms"`, and `folder: folderName`.
- * - Returns the Cloudinary `secure_url` string.
+ * Backward-compatible adapter delegating all file uploads to authenticated Cloudflare R2 storage.
  */
 export async function uploadToCloudinary(
   file: File,
-  folderName = 'guyubyuk/umum'
+  folderName = 'umum'
 ): Promise<string> {
-  const isPdf =
-    file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-  const isImage = file.type.startsWith('image/');
-
-  if (!isPdf && !isImage) {
-    throw new Error(
-      'Format file tidak didukung. Harap unggah gambar (JPG, PNG, WEBP) atau dokumen PDF.'
-    );
-  }
-
-  let fileToUpload: File = file;
-  if (isImage && !isPdf) {
-    fileToUpload = await compressImageForCloudinary(file, 1080, 0.75);
-  }
-
-  const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
-  const formData = new FormData();
-  formData.append('file', fileToUpload);
-  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-  if (folderName && folderName.trim()) {
-    formData.append('folder', folderName.trim());
-  }
-
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    body: formData,
-  });
-
-  if (!response.ok) {
-    let errDetail = '';
-    try {
-      const errJson = (await response.json()) as { error?: { message?: string } };
-      errDetail = errJson?.error?.message || '';
-    } catch {
-      // ignore parse error
-    }
-    throw new Error(
-      errDetail
-        ? `Gagal mengunggah file: ${errDetail}`
-        : `Gagal mengunggah file (HTTP ${response.status}).`
-    );
-  }
-
-  const data = (await response.json()) as { secure_url?: string; url?: string };
-  const secureUrl = data.secure_url || data.url;
-  if (!secureUrl) {
-    throw new Error('Respons server unggahan tidak menyertakan tautan berkas.');
-  }
-
-  return secureUrl;
+  return uploadToR2(file, folderName);
 }
 
 /**
- * Helper for CMS image upload using the centralized `uploadToCloudinary` function.
+ * Backward-compatible adapter for CMS image upload delegating to Cloudflare R2.
  */
 export async function uploadImageToCloudinary(
   file: File,
-  folderName = 'guyubyuk/cms'
-): Promise<{ secure_url: string; provider: 'cloudinary' }> {
-  const secureUrl = await uploadToCloudinary(file, folderName);
-  return {
-    secure_url: secureUrl,
-    provider: 'cloudinary',
-  };
+  folderName = 'cms'
+): Promise<{ secure_url: string; provider: 'r2' }> {
+  return uploadImageToR2(file, folderName);
 }
 
 /**
@@ -143,21 +45,12 @@ export function isPdfDocumentUrl(
   url?: string | null,
   labelOrFileName?: string | null
 ): boolean {
-  if (url) {
-    const cleanUrl = url.toLowerCase().split('?')[0];
-    if (cleanUrl.endsWith('.pdf') || url.toLowerCase().includes('.pdf')) {
-      return true;
-    }
-  }
-  if (labelOrFileName && labelOrFileName.toLowerCase().endsWith('.pdf')) {
-    return true;
-  }
-  return false;
+  return isPdfDocumentUrlR2(url, labelOrFileName);
 }
 
 /**
- * Adds Cloudinary automatic format and quality optimization (`f_auto,q_auto`) to a Cloudinary image URL.
- * Preserves PDF URLs and non-Cloudinary URLs unchanged.
+ * Preserves legacy Cloudinary optimization for already-stored historical URLs,
+ * while passing Cloudflare R2 and PDF URLs through unchanged.
  */
 export function getOptimizedCloudinaryUrl(imageUrl: string | null | undefined): string {
   if (!imageUrl) return '';

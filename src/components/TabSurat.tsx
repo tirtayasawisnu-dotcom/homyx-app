@@ -40,12 +40,14 @@ import {
   isPdfDocumentUrl,
   uploadToCloudinary,
 } from '../utils/cloudinaryUploader';
+import { getSignedR2Url, isR2PrivateSuratUrl } from '../utils/r2Uploader';
 import { formatDateId } from '../utils/imageCompressor';
 import {
   getOrderedStandardSuratVariables,
   mergeTemplateRedaksi,
   toCustomSuratKey,
 } from '../utils/suratTemplateUtils';
+import { sanitizeSafeHttpUrl } from '../utils/urlSafety';
 
 interface TabSuratProps {
   perumahan: Perumahan;
@@ -65,6 +67,81 @@ const ALLOWED_SURAT_MIMES = [
   'image/webp',
   'application/pdf',
 ];
+
+function SignedSuratImage({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+}) {
+  const isPrivateR2 = isR2PrivateSuratUrl(src);
+  const [resolvedSrc, setResolvedSrc] = useState<string>(
+    isPrivateR2 ? '' : getOptimizedCloudinaryUrl(src)
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(isPrivateR2);
+  const [hasError, setHasError] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!isR2PrivateSuratUrl(src)) {
+      setResolvedSrc(getOptimizedCloudinaryUrl(src));
+      setIsLoading(false);
+      setHasError(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setHasError(false);
+    getSignedR2Url(src)
+      .then((signed) => {
+        if (!active) return;
+        setResolvedSrc(signed);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setHasError(true);
+        setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [src]);
+
+  if (isLoading) {
+    return (
+      <div
+        className={`${className} flex items-center justify-center bg-slate-100 dark:bg-slate-800`}
+        aria-label="Memuat pratinjau dokumen aman"
+      >
+        <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+      </div>
+    );
+  }
+
+  if (hasError || !resolvedSrc) {
+    return (
+      <div
+        className={`${className} flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-500 px-2 text-center`}
+      >
+        Pratinjau tidak tersedia
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={resolvedSrc}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      className={className}
+    />
+  );
+}
 
 export function TabSurat({
   perumahan,
@@ -215,9 +292,82 @@ export function TabSurat({
   const [previewSurat, setPreviewSurat] = useState<PengajuanSurat | null>(null);
   const [selectedLampiran, setSelectedLampiran] = useState<PengajuanSurat | null>(null);
   const [isUploadingModalDoc, setIsUploadingModalDoc] = useState(false);
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null);
+  const [modalSignedUrl, setModalSignedUrl] = useState<string | null>(null);
+  const [isSigningModalUrl, setIsSigningModalUrl] = useState(false);
+  const [modalSignError, setModalSignError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const touchedBiodataRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    let active = true;
+    const rawUrl = selectedLampiran?.lampiran_url;
+    if (!rawUrl) {
+      setModalSignedUrl(null);
+      setIsSigningModalUrl(false);
+      setModalSignError(null);
+      return;
+    }
+
+    if (!isR2PrivateSuratUrl(rawUrl)) {
+      setModalSignedUrl(sanitizeSafeHttpUrl(rawUrl));
+      setIsSigningModalUrl(false);
+      setModalSignError(null);
+      return;
+    }
+
+    setModalSignedUrl(null);
+    setIsSigningModalUrl(true);
+    setModalSignError(null);
+    getSignedR2Url(rawUrl)
+      .then((signed) => {
+        if (!active) return;
+        setModalSignedUrl(signed);
+        setIsSigningModalUrl(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setModalSignError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat tautan sementara dokumen.'
+        );
+        setIsSigningModalUrl(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedLampiran?.lampiran_url]);
+
+  const handleOpenSecureLampiran = async (rawUrl: string, docKey: string) => {
+    setOpeningDocId(docKey);
+    setFeedback(null);
+    try {
+      const targetUrl = isR2PrivateSuratUrl(rawUrl)
+        ? await getSignedR2Url(rawUrl)
+        : sanitizeSafeHttpUrl(rawUrl);
+      if (!targetUrl) {
+        throw new Error('Tautan lampiran tidak valid.');
+      }
+      const link = document.createElement('a');
+      link.href = targetUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      setFeedback(
+        err instanceof Error
+          ? err.message
+          : 'Gagal membuka dokumen lampiran.'
+      );
+    } finally {
+      setOpeningDocId(null);
+    }
+  };
 
   useEffect(() => {
     touchedBiodataRef.current.clear();
@@ -289,8 +439,13 @@ export function TabSurat({
       return;
     }
 
-    if (selected.size > 10 * 1024 * 1024) {
-      setFeedback('Ukuran file maksimal 10 MB.');
+    if (isPdf && selected.size > 5 * 1024 * 1024) {
+      setFeedback('Ukuran dokumen PDF maksimal 5 MB.');
+      return;
+    }
+
+    if (!isPdf && selected.size > 15 * 1024 * 1024) {
+      setFeedback('Ukuran file gambar maksimal 15 MB sebelum kompresi.');
       return;
     }
 
@@ -997,21 +1152,43 @@ export function TabSurat({
                       {fileLampiran?.name || keteranganLampiran || 'Dokumen Surat.pdf'}
                     </span>
                   </div>
-                  <a
-                    href={activePreviewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 rounded-lg shrink-0"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                    <span>Lihat / Unduh Surat PDF</span>
-                  </a>
+                  {localPreviewUrl ? (
+                    <a
+                      href={localPreviewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 rounded-lg shrink-0"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span>Lihat / Unduh Surat PDF</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={openingDocId === 'form_preview'}
+                      onClick={() => void handleOpenSecureLampiran(activePreviewUrl, 'form_preview')}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 rounded-lg shrink-0 cursor-pointer disabled:opacity-60"
+                    >
+                      {openingDocId === 'form_preview' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      ) : (
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>Lihat / Unduh Surat PDF</span>
+                    </button>
+                  )}
                 </div>
-              ) : (
+              ) : localPreviewUrl ? (
                 <img
-                  src={getOptimizedCloudinaryUrl(activePreviewUrl)}
+                  src={localPreviewUrl}
                   alt="Pratinjau Lampiran Surat"
                   referrerPolicy="no-referrer"
+                  className="max-h-48 max-w-full rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white p-1"
+                />
+              ) : (
+                <SignedSuratImage
+                  src={activePreviewUrl}
+                  alt="Pratinjau Lampiran Surat"
                   className="max-h-48 max-w-full rounded-lg border border-slate-200 dark:border-slate-700 object-contain bg-white p-1"
                 />
               )}
@@ -1090,15 +1267,19 @@ export function TabSurat({
                   {s.lampiran_url && (
                     <div className="pt-1 flex flex-wrap items-center gap-3">
                       {isPdfAttachment ? (
-                        <a
-                          href={s.lampiran_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 rounded-lg transition-colors"
+                        <button
+                          type="button"
+                          disabled={openingDocId === s.id}
+                          onClick={() => void handleOpenSecureLampiran(s.lampiran_url!, s.id)}
+                          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
                         >
-                          <FileText className="w-3.5 h-3.5" />
+                          {openingDocId === s.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <FileText className="w-3.5 h-3.5" />
+                          )}
                           <span>Lihat / Unduh Surat PDF</span>
-                        </a>
+                        </button>
                       ) : (
                         <button
                           type="button"
@@ -1106,10 +1287,9 @@ export function TabSurat({
                           className="group relative inline-block cursor-pointer"
                           title="Klik untuk memperbesar lampiran foto"
                         >
-                          <img
-                            src={getOptimizedCloudinaryUrl(s.lampiran_url)}
+                          <SignedSuratImage
+                            src={s.lampiran_url}
                             alt={s.keterangan_lampiran || 'Lampiran Surat'}
-                            referrerPolicy="no-referrer"
                             className="h-20 w-28 object-cover rounded-lg border border-slate-200 dark:border-slate-700 bg-white group-hover:opacity-90"
                           />
                         </button>
@@ -1248,8 +1428,41 @@ export function TabSurat({
 
               {/* Viewer: Image Preview or 'Lihat / Unduh Surat PDF' */}
               <div className="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-100 dark:bg-slate-950 flex flex-col items-center justify-center min-h-[220px]">
-                {selectedLampiran.lampiran_url &&
-                isPdfDocumentUrl(
+                {!selectedLampiran.lampiran_url ? (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada file lampiran pada surat ini.</p>
+                ) : isSigningModalUrl ? (
+                  <div className="flex flex-col items-center gap-2 text-xs text-slate-600 dark:text-slate-300 py-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-emerald-600 dark:text-emerald-400" />
+                    <span>Menyiapkan tautan akses aman dokumen (berlaku 15 menit)...</span>
+                  </div>
+                ) : modalSignError ? (
+                  <div className="text-center space-y-2 py-6 px-4">
+                    <p className="text-xs text-red-700 dark:text-red-400 font-medium">{modalSignError}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const raw = selectedLampiran.lampiran_url;
+                        if (!raw) return;
+                        setIsSigningModalUrl(true);
+                        setModalSignError(null);
+                        getSignedR2Url(raw)
+                          .then((signed) => {
+                            setModalSignedUrl(signed);
+                            setIsSigningModalUrl(false);
+                          })
+                          .catch((err) => {
+                            setModalSignError(
+                              err instanceof Error ? err.message : 'Gagal memuat dokumen.'
+                            );
+                            setIsSigningModalUrl(false);
+                          });
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 cursor-pointer"
+                    >
+                      Coba Muat Ulang
+                    </button>
+                  </div>
+                ) : isPdfDocumentUrl(
                   selectedLampiran.lampiran_url,
                   selectedLampiran.keterangan_lampiran
                 ) ? (
@@ -1261,27 +1474,29 @@ export function TabSurat({
                         Klik tombol di bawah untuk membuka atau mengunduh dokumen surat PDF.
                       </p>
                     </div>
-                    <a
-                      href={selectedLampiran.lampiran_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] sm:min-h-[40px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 transition-colors shadow-sm"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      <span>Lihat / Unduh Surat PDF</span>
-                    </a>
+                    {modalSignedUrl && (
+                      <a
+                        href={modalSignedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] sm:min-h-[40px] text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-lg hover:bg-slate-800 dark:hover:bg-emerald-700 transition-colors shadow-sm"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span>Lihat / Unduh Surat PDF</span>
+                      </a>
+                    )}
                   </div>
-                ) : selectedLampiran.lampiran_url ? (
+                ) : modalSignedUrl ? (
                   <div className="space-y-3 w-full text-center">
                     <img
-                      src={getOptimizedCloudinaryUrl(selectedLampiran.lampiran_url)}
+                      src={getOptimizedCloudinaryUrl(modalSignedUrl)}
                       alt="Dokumen Pendukung Surat"
                       referrerPolicy="no-referrer"
                       className="max-h-[50vh] max-w-full mx-auto rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 object-contain bg-white p-1"
                     />
                     <div>
                       <a
-                        href={selectedLampiran.lampiran_url}
+                        href={modalSignedUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
@@ -1292,7 +1507,7 @@ export function TabSurat({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada file lampiran pada surat ini.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Tautan dokumen tidak tersedia.</p>
                 )}
               </div>
             </div>

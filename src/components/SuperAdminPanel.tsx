@@ -470,9 +470,9 @@ export function SuperAdminPanel() {
       };
       setCfg(nextCfg);
       await updatePlatformBillingConfig(nextCfg);
-      setFeedback('Foto QRIS Langganan Perumahan berhasil diunggah ke Cloudinary & disimpan ke Firestore.');
+      setFeedback('Foto QRIS Langganan Perumahan berhasil diunggah ke Cloudflare R2 & disimpan ke Firestore.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Gagal unggah QRIS Perumahan ke Cloudinary.');
+      setFeedback(err instanceof Error ? err.message : 'Gagal unggah QRIS Perumahan ke Cloudflare R2.');
     } finally {
       setIsBusy(false);
     }
@@ -1271,7 +1271,7 @@ export function SuperAdminPanel() {
               </div>
               <div className="space-y-2 sm:col-span-3">
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Upload QRIS Perumahan (Cloudinary · guyubyuk/qris)
+                  Upload QRIS Perumahan (Cloudflare R2)
                 </label>
                 {cfg.qris_image_url && (
                   <img
@@ -1284,7 +1284,7 @@ export function SuperAdminPanel() {
                 {isBusy && (
                   <div className="flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-400">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Mengunggah QRIS ke Cloudinary...</span>
+                    <span>Mengunggah QRIS ke Cloudflare R2...</span>
                   </div>
                 )}
                 <input

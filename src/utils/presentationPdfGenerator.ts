@@ -167,7 +167,7 @@ function drawSlideChrome(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.2);
   setText(doc, COLORS.slate500);
-  doc.text('homyx.id', PAGE_W - 40, 18.4);
+  doc.text('warga.homyx.id', PAGE_W - 40, 18.4);
 
   // Kicker badge + Header title
   drawBadge(doc, 16, 8.5, kicker.toUpperCase(), COLORS.emeraldSoft, COLORS.emerald, COLORS.emeraldBorder);
@@ -223,7 +223,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.setProperties({
     title: 'Presentasi Perkenalan & Panduan Aplikasi Homyx',
     subject: 'Sosialisasi Aplikasi Manajemen Warga, Iuran, Kas, Surat, dan Keamanan RT/RW',
-    author: 'Homyx (homyx.id)',
+    author: 'PT Homyx Digital Indonesia (warga.homyx.id)',
     creator: 'Homyx',
   });
 
@@ -297,7 +297,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.2);
   setText(doc, COLORS.emeraldBorder);
-  doc.text('Buka di https://homyx.id', 24, 141.2);
+  doc.text('Buka di https://warga.homyx.id', 24, 141.2);
   doc.text('No. 120800032157600010001', 81, 141.2);
   doc.text('Patuh UU PDP No. 27/2022', 143, 141.2);
 
@@ -617,7 +617,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     {
       step: 'LANGKAH 1',
       title: 'Buka Aplikasi Homyx',
-      body: 'Buka aplikasi Homyx di HP Android atau akses melalui browser (Chrome/Safari) di alamat https://homyx.id lalu klik tombol Masuk.',
+      body: 'Buka aplikasi Homyx di HP Android atau akses melalui browser (Chrome/Safari) di alamat https://warga.homyx.id lalu klik tombol Masuk.',
     },
     {
       step: 'LANGKAH 2',
@@ -864,7 +864,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     {
       step: 'TAHAP 1',
       title: 'Daftarkan Lingkungan',
-      body: 'Buka https://homyx.id, klik Daftar Lingkungan Baru. Isi nama perumahan/RT/RW, alamat, serta akun Pengurus utama (Email/HP & PIN).',
+      body: 'Buka https://warga.homyx.id, klik Daftar Lingkungan Baru. Isi nama perumahan/RT/RW, alamat, serta akun Pengurus utama (Email/HP & PIN).',
     },
     {
       step: 'TAHAP 2',
@@ -879,7 +879,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     {
       step: 'TAHAP 4',
       title: 'Sosialisasi ke Warga',
-      body: 'Bagikan tautan homyx.id ke grup WA warga. Warga langsung bisa login memakai No. HP/Email yang didaftarkan dengan PIN awal 123456.',
+      body: 'Bagikan tautan warga.homyx.id ke grup WA warga. Warga langsung bisa login memakai No. HP/Email yang didaftarkan dengan PIN awal 123456.',
     },
   ];
 
@@ -1175,7 +1175,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     {
       num: '2',
       title: 'Aktivasi Akun & Ganti PIN',
-      desc: 'Buka https://homyx.id atau aplikasi Android Homyx, login memakai No. HP + PIN awal 123456, lalu ubah ke PIN pribadi.',
+      desc: 'Buka https://warga.homyx.id atau aplikasi Android Homyx, login memakai No. HP + PIN awal 123456, lalu ubah ke PIN pribadi.',
     },
     {
       num: '3',
@@ -1224,7 +1224,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.6);
   setText(doc, COLORS.emeraldBorder);
-  doc.text('Portal Resmi: https://homyx.id   |   Email: halo@homyx.id   |   PSE Komdigi: 120800032157600010001', 43, 147.2);
+  doc.text('Portal Resmi: https://warga.homyx.id   |   Email: halo@homyx.id   |   PSE Komdigi: 120800032157600010001', 43, 147.2);
 
   return doc;
 }

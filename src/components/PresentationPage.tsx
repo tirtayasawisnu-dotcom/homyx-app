@@ -34,7 +34,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     summary:
       'Halaman pembuka resmi untuk sosialisasi ke warga dan pengurus RT/RW, dilengkapi agenda pemaparan dan legalitas PSE Komdigi.',
     highlights: [
-      'Akses Web & Android (https://homyx.id)',
+      'Akses Web & Android (https://warga.homyx.id)',
       'Terdaftar PSE Lingkup Privat Komdigi No. 120800032157600010001',
       'Patuh UU PDP No. 27/2022 & bebas iklan pihak ketiga',
     ],
@@ -84,7 +84,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     kicker: 'Panduan Warga (Bagian 1)',
     title: 'Cara Masuk & Pengaturan Awal bagi Warga',
     summary:
-      'Alur 4 langkah dari membuka homyx.id / aplikasi Android, login No. HP + PIN awal 123456, hingga mengganti PIN pribadi.',
+      'Alur 4 langkah dari membuka warga.homyx.id / aplikasi Android, login No. HP + PIN awal 123456, hingga mengganti PIN pribadi.',
     highlights: [
       'Login dengan Nomor HP / Email terdaftar + PIN awal 123456',
       'Segera ubah PIN lewat ikon Profil (pojok kanan atas) -> Ganti PIN',
@@ -127,7 +127,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     highlights: [
       'Daftar lingkungan baru & lengkapi kop surat, rekening/QRIS, dan nominal iuran',
       'Impor massal data warga dari Excel (Nama, No. KK, Blok Rumah, No. HP)',
-      'Bagikan tautan homyx.id agar warga langsung aktif',
+      'Bagikan tautan warga.homyx.id agar warga langsung aktif',
     ],
     audience: 'Pengurus',
   },
@@ -178,7 +178,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
       'Tiga langkah praktis seusai rapat warga beserta informasi kontak resmi portal Homyx.',
     highlights: [
       '1) Pendataan awal KK & No. HP ke Pengurus RT/RW',
-      '2) Aktivasi akun di homyx.id & segera ganti PIN pribadi',
+      '2) Aktivasi akun di warga.homyx.id & segera ganti PIN pribadi',
       '3) Mulai gunakan layanan iuran, kas transparan, surat & SOS',
     ],
     audience: 'Umum',
@@ -436,7 +436,7 @@ export function PresentationPage({ onNavigate }: PresentationPageProps) {
             <HomyxLogo variant={isDark ? 'dark' : 'light'} size={18} wordmarkClassName="font-semibold text-slate-800 dark:text-slate-100" />
             <span>· Materi Presentasi Resmi Homyx</span>
           </div>
-          <span>homyx.id · PSE Komdigi No. 120800032157600010001</span>
+          <span>warga.homyx.id · PSE Komdigi No. 120800032157600010001</span>
         </div>
       </footer>
     </div>

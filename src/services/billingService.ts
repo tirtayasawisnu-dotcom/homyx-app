@@ -7,7 +7,7 @@ import {
   setDoc,
   Timestamp,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import type {
   PembayaranLangganan,
@@ -15,6 +15,11 @@ import type {
   PlatformBillingConfig,
   TargetedBanner,
 } from '../types/guyub';
+import { sanitizeSafeHttpUrl } from '../utils/urlSafety';
+
+export const ENABLE_DOKU_WARGA_CHECKOUT = true;
+export const DOKU_VA_ADMIN_FEE = 4500;
+const DEFAULT_DOKU_API_URL = 'https://homyx-doku-api.tirtayasawisnu.workers.dev';
 
 export const DEFAULT_BILLING_CONFIG: PlatformBillingConfig = {
   harga_per_kk_bulanan: 500,
@@ -28,10 +33,116 @@ export const DEFAULT_BILLING_CONFIG: PlatformBillingConfig = {
   payment_link_tahunan_url: '',
   bank_nama: 'BCA',
   bank_norek: '',
-  bank_atas_nama: 'PT Homyx Digital Nusantara',
+  bank_atas_nama: 'PT Homyx Digital Indonesia',
   whatsapp_admin_pusat: '',
   email_admin_pusat: 'halo@homyx.id',
 };
+
+export interface CreateDokuWargaCheckoutInput {
+  perumahanId: string;
+  namaPerumahan: string;
+  paketDipilih: 'bulanan' | 'tahunan';
+  jumlahKkAktif: number;
+  payerName: string;
+  payerEmail: string;
+  returnOrigin?: string;
+}
+
+export interface CreateDokuWargaCheckoutResult {
+  paymentUrl: string;
+  invoiceNumber?: string;
+  totalAmount?: number;
+}
+
+/**
+ * Initiates an authenticated DOKU Virtual Account checkout session for Pengurus subscription renewal.
+ */
+export async function createDokuWargaCheckout(
+  input: CreateDokuWargaCheckoutInput
+): Promise<CreateDokuWargaCheckoutResult> {
+  if (!ENABLE_DOKU_WARGA_CHECKOUT) {
+    throw new Error('Pembayaran Virtual Account DOKU sedang tidak aktif.');
+  }
+
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Sesi login belum aktif. Silakan masuk kembali untuk melanjutkan pembayaran.');
+  }
+
+  const rawBase = (import.meta.env.VITE_DOKU_API_URL || DEFAULT_DOKU_API_URL).trim();
+  const safeBase = sanitizeSafeHttpUrl(rawBase.replace(/\/+$/, ''));
+  if (!safeBase) {
+    throw new Error('Konfigurasi alamat server pembayaran DOKU tidak valid.');
+  }
+
+  const idToken = await currentUser.getIdToken();
+  const returnOrigin =
+    input.returnOrigin ||
+    (typeof window !== 'undefined' ? window.location.origin : 'https://warga.homyx.id');
+
+  const response = await fetch(`${safeBase.replace(/\/+$/, '')}/warga/create-checkout`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      perumahanId: input.perumahanId,
+      namaPerumahan: input.namaPerumahan,
+      paketDipilih: input.paketDipilih,
+      jumlahKkAktif: Math.max(1, Math.round(input.jumlahKkAktif)),
+      payerName: input.payerName.trim() || 'Pengurus',
+      payerEmail: input.payerEmail.trim() || currentUser.email || '',
+      returnOrigin,
+    }),
+  });
+
+  if (!response.ok) {
+    let errDetail = '';
+    try {
+      const errJson = (await response.json()) as {
+        error?: string | { message?: string };
+        message?: string;
+      };
+      if (typeof errJson.error === 'string') {
+        errDetail = errJson.error;
+      } else if (errJson.error?.message) {
+        errDetail = errJson.error.message;
+      } else if (errJson.message) {
+        errDetail = errJson.message;
+      }
+    } catch {
+      // ignore non-JSON body
+    }
+    throw new Error(
+      errDetail
+        ? `Gagal membuat tagihan Virtual Account DOKU: ${errDetail}`
+        : `Gagal membuat tagihan Virtual Account DOKU (HTTP ${response.status}).`
+    );
+  }
+
+  const data = (await response.json()) as {
+    paymentUrl?: string;
+    payment_url?: string;
+    url?: string;
+    invoiceNumber?: string;
+    invoice_number?: string;
+    totalAmount?: number;
+    amount?: number;
+  };
+
+  const rawPaymentUrl = data.paymentUrl || data.payment_url || data.url;
+  const safePaymentUrl = sanitizeSafeHttpUrl(rawPaymentUrl);
+  if (!safePaymentUrl || !safePaymentUrl.startsWith('https://')) {
+    throw new Error('Server DOKU tidak mengembalikan tautan pembayaran HTTPS yang valid.');
+  }
+
+  return {
+    paymentUrl: safePaymentUrl,
+    invoiceNumber: data.invoiceNumber || data.invoice_number,
+    totalAmount: data.totalAmount ?? data.amount,
+  };
+}
 
 export function calculateSubscriptionFee(
   kkAktif: number,

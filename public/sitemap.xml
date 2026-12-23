@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://homyx.id/</loc>
+    <loc>https://warga.homyx.id/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://homyx.id/privacy-policy</loc>
+    <loc>https://warga.homyx.id/privacy-policy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://homyx.id/terms-of-service</loc>
+    <loc>https://warga.homyx.id/terms-of-service</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://homyx.id/hapus-akun</loc>
+    <loc>https://warga.homyx.id/hapus-akun</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

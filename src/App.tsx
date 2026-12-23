@@ -1369,6 +1369,7 @@ function TenantPortal() {
               inviteList={inviteList}
               piiMap={piiMap}
               currentWarga={currentWarga}
+              userEmail={user.email || undefined}
             />
           )}
 
