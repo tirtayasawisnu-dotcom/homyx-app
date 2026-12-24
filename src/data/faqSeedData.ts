@@ -222,7 +222,7 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
     kategori: 'CMS Global, Tarif, WA Pusat & FAQ',
     pertanyaan: 'Bagaimana mengelola Konten Global (CMS), Nomor WA Admin Pusat, dan menyinkronkan FAQ?',
     jawaban:
-      'Gunakan tab Konten Global (CMS) untuk menerbitkan pengumuman lintas perumahan (ALL) atau perumahan tertentu. Di tab Tarif & QRIS Perumahan, atur harga per KK, durasi trial, QRIS Perumahan (Cloudinary), dan Nomor WhatsApp Admin Pusat (format 628xxx). Di tab Kelola FAQ, gunakan tombol "Sinkronkan / Muat Ulang FAQ Terbaru" agar seluruh panduan terbaru tersimpan ke Firestore.',
+      'Gunakan tab Konten Global (CMS) untuk menerbitkan pengumuman lintas perumahan (ALL) atau perumahan tertentu. Di tab Tarif & Kontak Pusat, atur harga per KK, durasi trial, serta Email dan Nomor WhatsApp Admin Pusat (format 628xxx). Di tab Kelola FAQ, gunakan tombol "Sinkronkan / Muat Ulang FAQ Terbaru" agar seluruh panduan terbaru tersimpan ke Firestore.',
     urutan: 21,
   },
 ];

@@ -78,7 +78,6 @@ import type {
   UsageTelemetrySnapshot,
   WargaDirectoryUser,
 } from '../types/guyub';
-import { uploadToCloudinary } from '../utils/cloudinaryUploader';
 import {
   formatDateId,
   formatDateTimeId,
@@ -399,7 +398,7 @@ export function SuperAdminPanel() {
         whatsapp_admin_pusat: normalizedWa,
         email_admin_pusat: normalizedEmail,
       }));
-      setFeedback('Tarif, QRIS Perumahan & Kontak Admin Pusat berhasil diperbarui.');
+      setFeedback('Tarif & Kontak Pusat berhasil diperbarui.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi tarif.');
     } finally {
@@ -433,28 +432,6 @@ export function SuperAdminPanel() {
       setFeedback(
         err instanceof Error ? err.message : 'Gagal menyimpan Kontak Admin Pusat.'
       );
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleUploadSaasQris = async (file: File) => {
-    setIsBusy(true);
-    setFeedback(null);
-    try {
-      const secureUrl = await uploadToCloudinary(file, 'guyubyuk/qris');
-      const nextCfg: PlatformBillingConfig = {
-        ...cfg,
-        harga_per_kk_bulanan: Number(cfg.harga_per_kk_bulanan),
-        harga_per_kk_tahunan: Number(cfg.harga_per_kk_tahunan),
-        durasi_trial_hari: Number(cfg.durasi_trial_hari),
-        qris_image_url: secureUrl,
-      };
-      setCfg(nextCfg);
-      await updatePlatformBillingConfig(nextCfg);
-      setFeedback('Foto QRIS Langganan Perumahan berhasil diunggah ke Cloudflare R2 & disimpan ke Firestore.');
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Gagal unggah QRIS Perumahan ke Cloudflare R2.');
     } finally {
       setIsBusy(false);
     }
@@ -628,7 +605,7 @@ export function SuperAdminPanel() {
       id: 'platform',
       title: 'Platform & Konten',
       items: [
-        { id: 'tarif', label: 'Tarif & QRIS Perumahan', icon: SlidersHorizontal },
+        { id: 'tarif', label: 'Tarif & Kontak Pusat', icon: SlidersHorizontal },
         { id: 'broadcast', label: 'Broadcast Pengumuman', icon: Megaphone },
         { id: 'faq', label: 'Kelola FAQ', icon: HelpCircle },
       ],
@@ -1238,26 +1215,8 @@ export function SuperAdminPanel() {
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Durasi Trial (Hari)</label>
                 <input type="number" required value={cfg.durasi_trial_hari} onChange={(e) => setCfg({ ...cfg, durasi_trial_hari: Number(e.target.value) })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Bank</label>
-                <input type="text" value={cfg.bank_nama || ''} onChange={(e) => setCfg({ ...cfg, bank_nama: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">No. Rekening</label>
-                <input type="text" value={cfg.bank_norek || ''} onChange={(e) => setCfg({ ...cfg, bank_norek: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Atas Nama</label>
-                <input type="text" value={cfg.bank_atas_nama || ''} onChange={(e) => setCfg({ ...cfg, bank_atas_nama: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Link Bulanan</label>
-                <input type="url" value={cfg.payment_link_bulanan_url || ''} onChange={(e) => setCfg({ ...cfg, payment_link_bulanan_url: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Link Tahunan</label>
-                <input type="url" value={cfg.payment_link_tahunan_url || ''} onChange={(e) => setCfg({ ...cfg, payment_link_tahunan_url: e.target.value })} className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg" />
-              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Nomor WhatsApp Admin Pusat (Customer Support)
@@ -1288,38 +1247,10 @@ export function SuperAdminPanel() {
                   Ditampilkan pada footer halaman depan serta halaman Kebijakan Privasi &amp; Syarat Ketentuan.
                 </p>
               </div>
-              <div className="space-y-2 sm:col-span-3">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Upload QRIS Perumahan (Cloudflare R2)
-                </label>
-                {cfg.qris_image_url && (
-                  <img
-                    src={cfg.qris_image_url}
-                    alt="Preview QRIS Perumahan"
-                    referrerPolicy="no-referrer"
-                    className="h-32 max-w-full rounded-lg border border-slate-200 p-1 bg-white object-contain"
-                  />
-                )}
-                {isBusy && (
-                  <div className="flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-400">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Mengunggah QRIS ke Cloudflare R2...</span>
-                  </div>
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void handleUploadSaasQris(f);
-                  }}
-                  className="w-full max-w-full min-h-[44px] text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100"
-                />
-              </div>
             </div>
             <div className="flex justify-end">
-              <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer">
-                Simpan Konfigurasi Tarif &amp; QRIS
+              <button type="submit" disabled={isBusy} className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer disabled:opacity-50">
+                Simpan Tarif &amp; Kontak Pusat
               </button>
             </div>
           </form>
