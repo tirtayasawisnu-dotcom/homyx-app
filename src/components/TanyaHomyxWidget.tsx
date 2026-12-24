@@ -82,7 +82,7 @@ const QUICK_TOPICS: QuickTopic[] = [
       '4.500',
     ],
     answer:
-      'Untuk perpanjangan langganan pengurus ke Homyx, pembayaran diproses otomatis melalui Virtual Account DOKU (+ biaya admin VA Rp 4.500 per transaksi yang ditampilkan transparan sebelum bayar).\n\nSementara itu, uang iuran warga 100% langsung masuk ke rekening bank atau QRIS resmi milik RT/RW masing-masing tanpa potongan apa pun dari Homyx.',
+      'Untuk perpanjangan langganan pengurus ke Homyx, pembayaran diproses otomatis melalui pembayaran Virtual Account Bank resmi (+ biaya admin VA Rp 4.500 per transaksi yang ditampilkan transparan sebelum bayar).\n\nSementara itu, uang iuran warga 100% langsung masuk ke rekening bank atau QRIS resmi milik RT/RW masing-masing tanpa potongan apa pun dari Homyx.',
   },
   {
     id: 'login',
@@ -135,7 +135,7 @@ const QUICK_TOPICS: QuickTopic[] = [
       'perumahan lain',
     ],
     answer:
-      'Setiap lingkungan memiliki ruang data yang terisolasi ketat berdasarkan identitas perumahan (perumahan_id), sehingga data warga tidak pernah tercampur atau terlihat oleh perumahan lain.\n\nAkun Satpam hanya melihat direktori nama dan nomor/blok rumah — tidak bisa melihat NIK, No. KK, maupun buku kas. Selain itu, lampiran dokumen seperti KTP/KK pada pengajuan surat disimpan secara privat di Cloudflare R2 dan hanya bisa dibuka pihak berwenang lewat tautan sementara berdurasi 15 menit.',
+      'Setiap lingkungan memiliki ruang data tersendiri khusus untuk perumahan tersebut, sehingga data warga tidak pernah tercampur atau terlihat oleh perumahan lain.\n\nAkun Satpam hanya melihat direktori nama dan nomor/blok rumah — tidak bisa melihat NIK, No. KK, maupun buku kas. Selain itu, lampiran dokumen seperti KTP/KK pada pengajuan surat disimpan di penyimpanan privat yang aman dan hanya bisa dibuka melalui tautan aman khusus akun berwenang (berlaku sementara 15 menit).',
   },
   {
     id: 'kontak',

@@ -157,7 +157,7 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
     kategori: 'Mutasi, Jabatan & Arsip Warga',
     pertanyaan: 'Bagaimana cara ganti penghuni rumah, serah terima Ketua RT, atau memulihkan warga terhapus?',
     jawaban:
-      'Di tab Data Warga: gunakan ikon "Ganti Penghuni Rumah" untuk mengarsipkan penghuni lama ke tab Alumni sambil mendaftarkan penghuni baru. Gunakan ikon "Serah Terima Jabatan" untuk memindahkan peran Ketua RT/Sekretaris/Bendahara ke pengurus baru (sistem memastikan minimal 1 Ketua RT selalu aktif). Penghapusan warga masuk ke "Arsip Terhapus" (soft-delete) dan dapat dipulihkan kapan saja.',
+      'Di tab Data Warga: gunakan ikon "Ganti Penghuni Rumah" untuk mengarsipkan penghuni lama ke tab Alumni sambil mendaftarkan penghuni baru. Gunakan ikon "Serah Terima Jabatan" untuk memindahkan peran Ketua RT/Sekretaris/Bendahara ke pengurus baru (sistem memastikan minimal 1 Ketua RT selalu aktif). Penghapusan warga masuk ke "Arsip Terhapus" dan dapat dipulihkan kapan saja.',
     urutan: 14,
   },
   {
@@ -166,7 +166,7 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
     kategori: 'Setting Iuran & Tagihan Per No. KK',
     pertanyaan: 'Bagaimana cara mengatur tarif iuran, menerbitkan tagihan massal, dan memverifikasi pembayaran?',
     jawaban:
-      'Atur pos iuran rutin, tanggal jatuh tempo, dan rekening/QRIS/Payment Link di tab Pengaturan. Lalu buka tab Iuran dan klik "Generate Tagihan Massal 1 Bulan". Setiap tagihan memakai ID deterministik ${perumahan_id}_${no_kk}_${periode_bulan} sehingga 1 No. KK hanya menerima 1 tagihan per bulan. Pengurus dapat menerima bayar tunai langsung di matriks 12 bulan, memverifikasi bukti transfer (otomatis masuk Kas), atau melakukan Void ber-alasan.',
+      'Atur pos iuran rutin, tanggal jatuh tempo, dan rekening/QRIS lingkungan di tab Pengaturan. Lalu buka tab Iuran dan klik "Generate Tagihan Massal 1 Bulan". Sistem otomatis mencegah tagihan ganda sehingga 1 No. KK hanya menerima 1 tagihan per bulan. Pengurus dapat menerima bayar tunai langsung di matriks 12 bulan, memverifikasi bukti transfer (otomatis masuk Kas), atau melakukan pembatalan ber-alasan.',
     urutan: 15,
   },
   {
@@ -193,7 +193,7 @@ export const BUILTIN_FAQS: FaqPanduan[] = [
     kategori: 'Langganan Perumahan Homyx',
     pertanyaan: 'Bagaimana perhitungan biaya dan cara perpanjangan paket Langganan Perumahan Homyx?',
     jawaban:
-      'Buka tab Langganan. Jumlah KK aktif dihitung otomatis dari jumlah No. KK unik yang memiliki minimal 1 warga aktif di perumahan Anda (bukan total akun individu). Pilih Paket Bulanan (30 hari) atau Tahunan (365 hari), lakukan pembayaran ke QRIS/Rekening/Payment Link resmi Admin Homyx, lalu unggah bukti transfer untuk diverifikasi Super Admin.',
+      'Buka tab Langganan. Jumlah KK aktif dihitung otomatis dari jumlah No. KK unik yang memiliki minimal 1 warga aktif di perumahan Anda (bukan total akun individu). Pilih Paket Bulanan (30 hari) atau Tahunan (365 hari), lalu selesaikan pembayaran Virtual Account Bank resmi agar masa aktif langsung diperpanjang secara otomatis.',
     urutan: 18,
   },
 

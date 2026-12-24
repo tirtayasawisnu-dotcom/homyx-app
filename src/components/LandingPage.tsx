@@ -446,14 +446,14 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-emerald-100/85">
               <span className="inline-flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-[#E5C98B] shrink-0" />
-                <span>Isolasi Data per Perumahan</span>
+                <span>Data Khusus per Perumahan</span>
               </span>
               <span aria-hidden="true" className="hidden sm:inline text-[#E5C98B]/40">
                 ·
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-[#E5C98B] shrink-0" />
-                <span>Penyimpanan Privat Cloudflare R2</span>
+                <span>Dokumen Warga Terjaga Aman</span>
               </span>
               <span aria-hidden="true" className="hidden sm:inline text-[#E5C98B]/40">
                 ·
@@ -463,7 +463,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 <span>
                   {isPlayStoreCompanion
                     ? 'Akses Aman Berbasis Peran'
-                    : 'Aktivasi Otomatis VA DOKU'}
+                    : 'Aktivasi Cepat & Otomatis'}
                 </span>
               </span>
             </div>
@@ -568,7 +568,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               </div>
 
               <p className="text-[11px] text-emerald-100/70 pt-2 border-t border-[#E5C98B]/15">
-                Dihitung per No. KK unik aktif (bukan per akun individu). Aktivasi otomatis via Virtual Account DOKU.
+                Dihitung per No. KK unik aktif (bukan per akun individu). Aktivasi otomatis melalui Virtual Account Bank.
               </p>
             </div>
           )}
@@ -595,7 +595,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             )}
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071A15]/92 via-[#071A15]/55 to-transparent p-5 sm:p-7 text-white">
               <p className="text-xs font-semibold text-[#E5C98B]">
-                Terisolasi untuk setiap RT, RW, dan Cluster Perumahan
+                Ruang data khusus untuk setiap RT, RW, dan Cluster Perumahan
               </p>
               <p className="text-base sm:text-lg font-semibold mt-1 text-balance leading-snug">
                 Satu portal terpadu bagi pengurus, petugas keamanan gerbang, dan seluruh keluarga penghuni.
@@ -703,7 +703,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 Surat Pengantar PDF Berstempel &amp; Lampiran Privat
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Warga mengajukan surat dari rumah dengan lampiran KTP/KK yang tersimpan privat di Cloudflare R2. Ketua RT/Sekretaris menyetujui dengan penomoran otomatis dan langsung siap cetak PDF A4.
+                Warga mengajukan surat dari rumah dengan lampiran KTP/KK di penyimpanan privat yang aman dan hanya dapat dibuka lewat tautan aman khusus akun berwenang. Ketua RT/Sekretaris menyetujui dengan penomoran otomatis dan langsung siap cetak PDF A4.
               </p>
             </div>
           </div>
@@ -749,7 +749,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 Biaya adil dan transparan sesuai jumlah KK aktif
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                RT kecil maupun klaster besar membayar proporsional sesuai jumlah rumah aktif. Perpanjangan otomatis via Virtual Account DOKU.
+                RT kecil maupun klaster besar membayar proporsional sesuai jumlah rumah aktif. Perpanjangan otomatis melalui pembayaran Virtual Account Bank resmi.
               </p>
             </div>
 
@@ -803,7 +803,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                      <span>Perpanjangan 30 hari otomatis via VA DOKU</span>
+                      <span>Perpanjangan 30 hari otomatis via Virtual Account Bank</span>
                     </li>
                   </ul>
                 </div>
@@ -833,7 +833,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="w-4 h-4 text-[#E5C98B] shrink-0 mt-0.5" />
-                      <span>Aktivasi instan otomatis via VA DOKU</span>
+                      <span>Aktivasi instan otomatis via Virtual Account Bank</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="w-4 h-4 text-[#E5C98B] shrink-0 mt-0.5" />

@@ -304,12 +304,12 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
 
   doc.setFont('helvetica', 'normal');
   doc.text('No. 120800032157600010001', 88, 135.2);
-  doc.text('Dokumen Privat Cloudflare R2', 88, 140.4);
+  doc.text('Dokumen Warga Terjaga Aman', 88, 140.4);
   doc.text('Kontak: halo@homyx.id', 88, 145);
 
   doc.text('Patuh UU PDP No. 27/2022', 142, 135.2);
-  doc.text('Isolasi Data Per Lingkungan', 142, 140.4);
-  doc.text('Aktivasi Otomatis VA DOKU', 142, 145);
+  doc.text('Data Khusus Per Lingkungan', 142, 140.4);
+  doc.text('Aktivasi Cepat & Otomatis', 142, 145);
 
   // Right preview card summarizing contents
   drawRoundedBox(doc, 208, 28, 73, 114, 4.5, COLORS.white);
@@ -832,12 +832,12 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     doc,
     [
       {
-        title: 'Data Terisolasi Per Lingkungan',
+        title: 'Data Khusus Per Lingkungan',
         text: 'Data warga satu perumahan/RT dipisahkan secara ketat dan tidak dapat dilihat oleh lingkungan lain maupun pihak luar.',
       },
       {
-        title: 'Akses Terbatas & Cloudflare R2 Privat',
-        text: 'Warga hanya melihat NIK, No. KK, & iuran keluarganya sendiri. Lampiran dokumen disimpan privat di Cloudflare R2 dan diakses lewat tautan sementara terautentikasi.',
+        title: 'Akses Terbatas & Dokumen Privat Aman',
+        text: 'Warga hanya melihat NIK, No. KK, & iuran keluarganya sendiri. Lampiran dokumen disimpan di penyimpanan privat yang aman dan dibuka lewat tautan aman khusus akun berwenang.',
       },
       {
         title: 'Bebas Iklan & Pelacak',
@@ -1110,21 +1110,21 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     },
     {
       badge: 'LEGALITAS & PRIVASI',
-      title: 'Resmi PSE Komdigi & Cloudflare R2 Privat',
+      title: 'Resmi PSE Komdigi & Dokumen Privat Aman',
       accent: COLORS.blueDark,
       soft: COLORS.blueSoft,
       border: COLORS.blueBorder,
-      body: 'Terdaftar sebagai PSE Lingkup Privat di Kementerian Komdigi (No. 120800032157600010001). Data terenkripsi HTTPS/TLS, terisolasi per lingkungan, bebas iklan, dan seluruh dokumen tersimpan privat di Cloudflare R2 dengan akses terautentikasi.',
-      footer: 'Patuh UU PDP · Penyimpanan privat Cloudflare R2.',
+      body: 'Terdaftar sebagai PSE Lingkup Privat di Kementerian Komdigi (No. 120800032157600010001). Data terenkripsi aman, khusus terpisah per lingkungan, bebas iklan, dan seluruh dokumen tersimpan di penyimpanan privat yang aman dengan tautan aman khusus akun berwenang.',
+      footer: 'Patuh UU PDP · Penyimpanan privat yang aman.',
     },
     {
       badge: 'BIAYA SANGAT RINGAN',
-      title: 'Per No. KK Aktif & Otomatis VA DOKU',
+      title: 'Per No. KK Aktif & Virtual Account Bank',
       accent: COLORS.amberDark,
       soft: COLORS.amberSoft,
       border: COLORS.amberBorder,
-      body: 'Tersedia uji coba gratis bagi lingkungan baru. Setelahnya, biaya langganan dihitung per No. KK unik aktif (bukan per orang) dari kas RT. Perpanjangan langganan pengurus didukung Virtual Account DOKU dengan verifikasi otomatis.',
-      footer: 'Aktivasi otomatis VA DOKU · Semua fitur termasuk.',
+      body: 'Tersedia uji coba gratis bagi lingkungan baru. Setelahnya, biaya langganan dihitung per No. KK unik aktif (bukan per orang) dari kas RT. Perpanjangan langganan pengurus didukung pembayaran Virtual Account Bank resmi dengan aktivasi otomatis.',
+      footer: 'Aktivasi cepat & otomatis · Semua fitur termasuk.',
     },
   ];
 

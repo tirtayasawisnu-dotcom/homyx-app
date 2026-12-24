@@ -36,7 +36,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     highlights: [
       'Akses Web & PWA (Install langsung dari Chrome/Safari di HP Android & iPhone) — https://warga.homyx.id',
       'Terdaftar PSE Lingkup Privat Komdigi No. 120800032157600010001',
-      'Penyimpanan dokumen privat Cloudflare R2 & bebas iklan pihak ketiga',
+      'Penyimpanan privat yang aman & bebas iklan pihak ketiga',
     ],
     audience: 'Umum',
   },
@@ -114,8 +114,8 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
       'Tata cara penggunaan tombol Darurat SOS secara bertanggung jawab serta jaminan perlindungan data pribadi warga.',
     highlights: [
       'SOS menampilkan nama & blok rumah pelapor ke Pengurus dan Satpam',
-      'Lampiran dokumen disimpan privat di Cloudflare R2 dengan akses terautentikasi',
-      'Data terisolasi per lingkungan & hak Hapus Akun mandiri',
+      'Lampiran dokumen disimpan di penyimpanan privat yang aman dengan tautan aman khusus akun berwenang',
+      'Data khusus per lingkungan & hak Hapus Akun mandiri',
     ],
     audience: 'Warga',
   },
@@ -163,11 +163,11 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     kicker: 'Kepercayaan & Transparansi',
     title: 'Keamanan Dana, Legalitas Resmi & Skema Berlangganan',
     summary:
-      'Poin penenang untuk rapat warga: iuran 100% langsung masuk ke rekening/QRIS RT/RW tanpa potongan, dokumen tersimpan privat di Cloudflare R2, dan perpanjangan langganan pengurus didukung Virtual Account DOKU otomatis.',
+      'Poin penenang untuk rapat warga: iuran 100% langsung masuk ke rekening/QRIS RT/RW tanpa potongan, dokumen tersimpan di penyimpanan privat yang aman, dan perpanjangan langganan pengurus didukung pembayaran Virtual Account Bank resmi secara otomatis.',
     highlights: [
       'Iuran warga 100% langsung masuk ke rekening/QRIS RT/RW tanpa potongan',
-      'Terdaftar PSE Komdigi & penyimpanan dokumen privat Cloudflare R2',
-      'Langganan per No. KK unik aktif dengan pembayaran otomatis Virtual Account DOKU',
+      'Terdaftar PSE Komdigi & penyimpanan privat yang aman',
+      'Langganan per No. KK unik aktif dengan pembayaran Virtual Account Bank resmi otomatis',
     ],
     audience: 'Umum',
   },
