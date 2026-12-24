@@ -20,7 +20,6 @@ import {
   Copy,
   CreditCard,
   Eye,
-  ExternalLink,
   HelpCircle,
   History,
   Loader2,
@@ -47,7 +46,6 @@ import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import {
   createPlatformAnnouncement,
   updatePlatformBillingConfig,
-  verifyPembayaranLangganan,
 } from '../services/billingService';
 import { registerPerumahanBySuperAdmin } from '../services/authService';
 import {
@@ -106,7 +104,7 @@ export function SuperAdminPanel() {
     | 'cms'
     | 'cms_iuran'
     | 'tenants'
-    | 'verifikasi'
+    | 'riwayat_langganan'
     | 'tarif'
     | 'broadcast'
     | 'security_alerts'
@@ -242,7 +240,8 @@ export function SuperAdminPanel() {
         setTrxList(
           snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PembayaranLangganan, 'id'>) }))
         );
-      }
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'pembayaran_langganan')
     );
     const u3 = onSnapshot(
       query(collection(db, 'platform_announcements'), orderBy('created_at', 'desc'), limit(30)),
@@ -379,23 +378,6 @@ export function SuperAdminPanel() {
       unsubs.forEach((unsub) => unsub());
     };
   }, [perumahanList]);
-
-  const handleVerifyTrx = async (trx: PembayaranLangganan, decision: 'lunas' | 'ditolak') => {
-    setIsBusy(true);
-    setFeedback(null);
-    try {
-      await verifyPembayaranLangganan(trx, decision, user?.email || 'Super Admin');
-      setFeedback(
-        decision === 'lunas'
-          ? `Pembayaran ${trx.nama_perumahan} disetujui & masa aktif diperpanjang otomatis via runTransaction.`
-          : `Pembayaran ${trx.nama_perumahan} ditolak.`
-      );
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Gagal memverifikasi pembayaran.');
-    } finally {
-      setIsBusy(false);
-    }
-  };
 
   const handleSaveTarif = async (e: FormEvent) => {
     e.preventDefault();
@@ -619,7 +601,6 @@ export function SuperAdminPanel() {
     (a) => a.severity === 'kritis' || a.severity === 'tinggi'
   ).length;
 
-  const pendingTrxCount = trxList.filter((t) => t.status === 'menunggu_verifikasi').length;
   const newBugCount = bugList.filter((b) => b.status === 'baru').length;
   const pendingDeletionCount = deletionRequests.filter((r) => r.status === 'menunggu').length;
 
@@ -637,11 +618,9 @@ export function SuperAdminPanel() {
         },
         { id: 'cms', label: 'Konten Global (CMS)', icon: Newspaper },
         {
-          id: 'verifikasi',
-          label: 'Verifikasi Langganan',
+          id: 'riwayat_langganan',
+          label: 'Riwayat Langganan',
           icon: CreditCard,
-          badgeCount: pendingTrxCount,
-          badgeTone: 'amber',
         },
       ],
     },
@@ -1127,80 +1106,120 @@ export function SuperAdminPanel() {
           );
         })()}
 
-        {activeTab === 'verifikasi' && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
-            {trxList.length === 0 ? (
-              <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">Belum ada pembayaran langganan.</p>
-            ) : (
-              trxList.map((t) => {
-                const dirUsers = dirUsersByPerumahan[t.perumahan_id] || [];
-                const unified = buildUnifiedUsersForPerumahan(t.perumahan_id, dirUsers, {}, invitedList);
-                const liveActiveKkCount = new Set(
-                  unified
-                    .filter((u) => u.isActive && u.role !== 'security' && u.role !== 'satpam')
-                    .map((u) => {
-                      const rawKk = (u.no_kk || '').trim();
-                      if (rawKk && rawKk !== '-') return rawKk;
-                      const rawRumah = (u.no_rumah || '').trim();
-                      if (rawRumah && rawRumah !== '-') return rawRumah;
-                      return u.uid || u.inviteId || u.key;
-                    })
-                ).size;
+        {activeTab === 'riwayat_langganan' && (
+          <div className="space-y-4">
+            <div className="p-4 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div className="text-xs sm:text-sm text-emerald-950 dark:text-emerald-100 space-y-0.5">
+                <p className="font-semibold">
+                  Riwayat Pembayaran Langganan Otomatis (Mode Baca / Read-Only)
+                </p>
+                <p className="text-emerald-800/90 dark:text-emerald-200/80">
+                  Seluruh transaksi Virtual Account DOKU diverifikasi dan diperpanjang otomatis oleh webhook server tanpa perlu persetujuan manual.
+                </p>
+              </div>
+            </div>
 
-                return (
-                  <div key={t.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1 min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
-                        {t.nama_perumahan} · Paket {t.paket_dipilih} ·{' '}
-                        <span className="font-mono">{formatRupiah(t.total_tagihan)}</span>
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
-                        Tagihan: <span className="font-semibold text-slate-800 dark:text-slate-200">{t.jumlah_kk_aktif} KK Aktif (No. KK Unik)</span> × {formatRupiah(t.tarif_per_kk)} · Real-time saat ini:{' '}
-                        <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">{liveActiveKkCount || 1} KK Aktif</span> · Oleh {t.dibayar_oleh_nama} ·{' '}
-                        {formatDateTimeId(t.created_at)}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {t.bukti_url && (
-                        <a
-                          href={t.bukti_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg"
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
+              {trxList.length === 0 ? (
+                <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                  Belum ada riwayat pembayaran langganan.
+                </p>
+              ) : (
+                trxList.map((t) => {
+                  const normalizedStatus = String(t.status || '').trim().toLowerCase();
+                  const isLunas =
+                    normalizedStatus === 'lunas' ||
+                    normalizedStatus === 'paid' ||
+                    normalizedStatus === 'success';
+                  const isExpired =
+                    normalizedStatus === 'kedaluwarsa' ||
+                    normalizedStatus === 'expired' ||
+                    normalizedStatus === 'ditolak' ||
+                    normalizedStatus === 'gagal' ||
+                    normalizedStatus === 'failed' ||
+                    normalizedStatus === 'dibatalkan';
+                  const statusLabel = isLunas
+                    ? 'LUNAS'
+                    : isExpired
+                    ? 'KEDALUWARSA'
+                    : 'MENUNGGU PEMBAYARAN';
+                  const statusBadgeClass = isLunas
+                    ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    : isExpired
+                    ? 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                    : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+                  const invoiceNo = (t.invoice_number || t.invoiceNumber || '').trim();
+                  const paketLabel =
+                    t.paket_dipilih === 'tahunan' ? 'Paket Tahunan' : 'Paket Bulanan';
+                  const nominal =
+                    typeof t.total_bayar === 'number' && t.total_bayar > 0
+                      ? t.total_bayar
+                      : t.total_tagihan || 0;
+
+                  return (
+                    <div
+                      key={t.id}
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
+                            {t.nama_perumahan || t.perumahan_id}
+                          </p>
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                            ·
+                          </span>
+                          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                            {paketLabel}
+                          </span>
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                            ·
+                          </span>
+                          <span className="text-sm font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                            {formatRupiah(nominal)}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                          <span>
+                            Jumlah KK:{' '}
+                            <strong className="font-semibold text-slate-800 dark:text-slate-200">
+                              {t.jumlah_kk_aktif} KK
+                            </strong>
+                          </span>
+                          {invoiceNo && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                                ·
+                              </span>
+                              <span>
+                                Invoice:{' '}
+                                <span className="font-mono text-slate-700 dark:text-slate-200 break-all">
+                                  {invoiceNo}
+                                </span>
+                              </span>
+                            </>
+                          )}
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                            ·
+                          </span>
+                          <span>{formatDateTimeId(t.paid_at || t.created_at)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center shrink-0">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold tracking-wide whitespace-nowrap ${statusBadgeClass}`}
                         >
-                          <span>Bukti</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
-                      {t.status === 'menunggu_verifikasi' ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleVerifyTrx(t, 'lunas')}
-                            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Setujui & Perpanjang</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleVerifyTrx(t, 'ditolak')}
-                            className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-white dark:bg-red-950/60 border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/60 rounded-lg cursor-pointer"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                            <span>Tolak</span>
-                          </button>
-                        </>
-                      ) : (
-                        <span className="text-xs font-semibold uppercase text-slate-600 dark:text-slate-400">{t.status}</span>
-                      )}
+                          {statusLabel}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
         )}
 

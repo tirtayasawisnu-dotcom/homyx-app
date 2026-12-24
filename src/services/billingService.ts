@@ -2,15 +2,12 @@ import {
   addDoc,
   collection,
   doc,
-  runTransaction,
   serverTimestamp,
   setDoc,
-  Timestamp,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import type {
-  PembayaranLangganan,
   PlatformAnnouncement,
   PlatformBillingConfig,
   TargetedBanner,
@@ -254,62 +251,5 @@ export async function submitPembayaranLangganan(payload: {
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
-  }
-}
-
-/**
- * Super Admin verifies SaaS subscription payment and atomically extends perumahan active period via runTransaction.
- */
-export async function verifyPembayaranLangganan(
-  trx: PembayaranLangganan,
-  decision: 'lunas' | 'ditolak',
-  adminName: string,
-  catatanAdmin = ''
-): Promise<void> {
-  const trxRef = doc(db, 'pembayaran_langganan', trx.id);
-  const perumahanRef = doc(db, 'perumahan', trx.perumahan_id);
-
-  try {
-    await runTransaction(db, async (tx) => {
-      const trxSnap = await tx.get(trxRef);
-      if (!trxSnap.exists()) {
-        throw new Error('Data pembayaran langganan tidak ditemukan.');
-      }
-      const currentTrx = trxSnap.data() as PembayaranLangganan;
-      if (currentTrx.status !== 'menunggu_verifikasi') {
-        throw new Error('Transaksi ini sudah diproses sebelumnya.');
-      }
-
-      if (decision === 'lunas') {
-        const perumahanSnap = await tx.get(perumahanRef);
-        if (!perumahanSnap.exists()) {
-          throw new Error('Data perumahan tidak ditemukan.');
-        }
-        const currentPerumahan = perumahanSnap.data();
-        const currentExpiry: Timestamp | undefined = currentPerumahan.masa_aktif_hingga;
-        const baseMs =
-          currentExpiry && currentExpiry.toMillis() > Date.now()
-            ? currentExpiry.toMillis()
-            : Date.now();
-        const addDays = trx.paket_dipilih === 'tahunan' ? 365 : 30;
-        const nextExpiry = Timestamp.fromMillis(baseMs + addDays * 24 * 60 * 60 * 1000);
-
-        tx.update(perumahanRef, {
-          paket_langganan: trx.paket_dipilih,
-          masa_aktif_hingga: nextExpiry,
-          status_aktif: true,
-          updated_at: serverTimestamp(),
-        });
-      }
-
-      tx.update(trxRef, {
-        status: decision,
-        verified_by: adminName,
-        verified_at: serverTimestamp(),
-        catatan_admin: catatanAdmin.trim(),
-      });
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `pembayaran_langganan/${trx.id}`);
   }
 }

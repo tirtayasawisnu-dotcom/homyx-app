@@ -62,11 +62,27 @@ export interface PembayaranLangganan {
   jumlah_kk_aktif: number;
   tarif_per_kk: number;
   total_tagihan: number;
+  biaya_admin?: number;
+  total_bayar?: number;
+  invoice_number?: string;
+  invoiceNumber?: string;
+  metode_pembayaran?: string;
   bukti_url?: string;
-  dibayar_oleh_nama: string;
-  status: 'menunggu_verifikasi' | 'lunas' | 'ditolak';
+  dibayar_oleh_nama?: string;
+  status:
+    | 'menunggu_verifikasi'
+    | 'menunggu_pembayaran'
+    | 'pending'
+    | 'lunas'
+    | 'paid'
+    | 'kedaluwarsa'
+    | 'expired'
+    | 'ditolak'
+    | 'gagal'
+    | string;
   verified_by?: string;
   verified_at?: Timestamp | null;
+  paid_at?: Timestamp | null;
   catatan_admin?: string;
   created_at: Timestamp | null;
 }
