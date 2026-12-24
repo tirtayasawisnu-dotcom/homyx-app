@@ -116,7 +116,7 @@ export function TabFaq({
     const houseSuffix = noRumah ? ` (Rumah ${noRumah})` : '';
     const msg = `Halo ${pengurusContact.label} di ${
       namaPerumahan || perumahanId || 'lingkungan'
-    }, saya ${pelaporNama || 'Warga'}${houseSuffix}. Saya ingin meminta bantuan terkait penggunaan aplikasi Homyx.`;
+    }, saya ${pelaporNama || 'Warga'}${houseSuffix}. Saya ingin meminta bantuan terkait penggunaan aplikasi Homyx Warga.`;
     return buildWhatsAppUrl(pengurusContact.phone, msg);
   }, [pengurusContact, namaPerumahan, perumahanId, pelaporNama, noRumah]);
 
@@ -135,9 +135,9 @@ export function TabFaq({
         ? 'Satpam'
         : 'Warga';
     const houseSuffix = noRumah ? `, Rumah ${noRumah}` : '';
-    const msg = `Halo Admin Pusat Homyx, saya ${pelaporNama || 'Pengguna'} (${roleLabel}${houseSuffix}) dari ${
-      namaPerumahan || perumahanId || 'lingkungan Homyx'
-    }. Saya membutuhkan bantuan terkait aplikasi Homyx.`;
+    const msg = `Halo Admin Pusat Homyx Warga, saya ${pelaporNama || 'Pengguna'} (${roleLabel}${houseSuffix}) dari ${
+      namaPerumahan || perumahanId || 'lingkungan Homyx Warga'
+    }. Saya membutuhkan bantuan terkait aplikasi Homyx Warga.`;
     return buildWhatsAppUrl(adminPusatWaPhone, msg);
   }, [adminPusatWaPhone, role, pelaporNama, noRumah, namaPerumahan, perumahanId]);
 
@@ -252,7 +252,7 @@ export function TabFaq({
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          Panduan Admin Homyx
+          Panduan Admin Homyx Warga
         </button>
       </div>
 
@@ -312,8 +312,8 @@ export function TabFaq({
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
               {isPengurus
-                ? 'Jika Anda mengalami kendala operasional lingkungan, import data warga, atau verifikasi langganan perumahan, hubungi langsung tim Customer Support Admin Pusat Homyx via WhatsApp.'
-                : 'Butuh bantuan terkait iuran, surat pengantar, atau akses akun? Hubungi Pengurus Lingkungan Anda atau Admin Pusat Aplikasi Homyx via WhatsApp.'}
+                ? 'Jika Anda mengalami kendala operasional lingkungan, import data warga, atau verifikasi langganan perumahan, hubungi langsung tim Customer Support Admin Pusat Homyx Warga via WhatsApp.'
+                : 'Butuh bantuan terkait iuran, surat pengantar, atau akses akun? Hubungi Pengurus Lingkungan Anda atau Admin Pusat Aplikasi Homyx Warga via WhatsApp.'}
             </p>
           </div>
         </div>
@@ -374,7 +374,7 @@ export function TabFaq({
 
       {/* Tautan Dokumen Legal Resmi */}
       <footer className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <span>Dokumen Legal Resmi Homyx · Berlaku untuk Warga, Pengurus &amp; Satpam</span>
+        <span>Dokumen Legal Resmi Homyx Warga · Berlaku untuk Warga, Pengurus &amp; Satpam</span>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <a
             href="/privacy-policy"

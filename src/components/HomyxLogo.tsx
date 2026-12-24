@@ -59,7 +59,7 @@ export function HomyxLogo({
         />
       </svg>
       {showWordmark && (
-        <span className={wordmarkClassName || defaultWordmark}>Homyx</span>
+        <span className={wordmarkClassName || defaultWordmark}>Homyx Warga</span>
       )}
     </span>
   );

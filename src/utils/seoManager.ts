@@ -7,9 +7,9 @@ export interface RouteSeoOptions {
   billingConfig: PlatformBillingConfig;
 }
 
-const DEFAULT_TITLE = 'Homyx — Sistem Manajemen Warga, Iuran & RT/RW';
+const DEFAULT_TITLE = 'Homyx Warga — Portal Manajemen Warga & RT/RW';
 const DEFAULT_DESCRIPTION =
-  'Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx. Coba gratis 30 hari.';
+  'Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx Warga. Coba gratis 30 hari.';
 
 function upsertMetaTag(attr: 'name' | 'property', key: string, content: string): void {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -68,9 +68,9 @@ export function applyRouteSeo({
   upsertMetaTag('property', 'og:url', canonicalUrl);
 
   if (normalizedPath === '/privacy-policy') {
-    const title = 'Kebijakan Privasi Homyx — Perlindungan Data UU PDP';
+    const title = 'Kebijakan Privasi Homyx Warga — Perlindungan Data UU PDP';
     const desc =
-      'Pelajari bagaimana Homyx melindungi dan mengisolasi data pribadi warga serta pengurus RT/RW sesuai UU PDP No. 27 Tahun 2022.';
+      'Pelajari bagaimana Homyx Warga melindungi dan menjaga data pribadi warga serta pengurus RT/RW sesuai UU PDP No. 27 Tahun 2022.';
     document.title = title;
     upsertMetaTag('name', 'description', desc);
     upsertMetaTag('name', 'robots', 'index, follow');
@@ -87,7 +87,7 @@ export function applyRouteSeo({
       inLanguage: 'id',
       publisher: {
         '@type': 'Organization',
-        name: 'Homyx',
+        name: 'PT Homyx Digital Indonesia',
         logo: `${origin}/homyx-logo.jpg`,
         email: adminEmail,
       },
@@ -96,9 +96,9 @@ export function applyRouteSeo({
   }
 
   if (normalizedPath === '/terms-of-service') {
-    const title = 'Syarat & Ketentuan Layanan Homyx — RT/RW & Perumahan';
+    const title = 'Syarat & Ketentuan Layanan Homyx Warga — RT/RW & Perumahan';
     const desc =
-      'Ketentuan pendaftaran lingkungan, biaya langganan per No. KK, masa tenggang 7 hari, batasan tanggung jawab iuran, dan etika fitur darurat SOS Homyx.';
+      'Ketentuan pendaftaran lingkungan, biaya langganan per No. KK, masa tenggang 7 hari, batasan tanggung jawab iuran, dan etika fitur darurat SOS Homyx Warga.';
     document.title = title;
     upsertMetaTag('name', 'description', desc);
     upsertMetaTag('name', 'robots', 'index, follow');
@@ -115,7 +115,7 @@ export function applyRouteSeo({
       inLanguage: 'id',
       publisher: {
         '@type': 'Organization',
-        name: 'Homyx',
+        name: 'PT Homyx Digital Indonesia',
         logo: `${origin}/homyx-logo.jpg`,
         email: adminEmail,
       },
@@ -124,9 +124,9 @@ export function applyRouteSeo({
   }
 
   if (normalizedPath === '/hapus-akun' || normalizedPath === '/delete-account') {
-    const title = 'Penghapusan Akun & Data Homyx — Kepatuhan Google Play & UU PDP';
+    const title = 'Penghapusan Akun & Data Homyx Warga — Kepatuhan Google Play & UU PDP';
     const desc =
-      'Panduan dan formulir resmi penghapusan akun serta data pribadi pengguna aplikasi Homyx (Warga, Pengurus RT/RW, dan Satpam).';
+      'Panduan dan formulir resmi penghapusan akun serta data pribadi pengguna aplikasi Homyx Warga (Warga, Pengurus RT/RW, dan Satpam).';
     document.title = title;
     upsertMetaTag('name', 'description', desc);
     upsertMetaTag('name', 'robots', 'index, follow');
@@ -143,7 +143,7 @@ export function applyRouteSeo({
       inLanguage: 'id',
       publisher: {
         '@type': 'Organization',
-        name: 'Homyx',
+        name: 'PT Homyx Digital Indonesia',
         logo: `${origin}/homyx-logo.jpg`,
         email: adminEmail,
       },
@@ -152,7 +152,7 @@ export function applyRouteSeo({
   }
 
   if (isAuthenticatedPortal) {
-    const title = 'Portal Lingkungan — Homyx';
+    const title = 'Portal Lingkungan — Homyx Warga';
     document.title = title;
     upsertMetaTag('name', 'robots', 'noindex, nofollow');
     upsertDynamicJsonLd(null);
@@ -162,7 +162,7 @@ export function applyRouteSeo({
   // Public Landing Page
   const trialDays = billingConfig.durasi_trial_hari || 30;
   const monthlyFee = billingConfig.harga_per_kk_bulanan ?? 500;
-  const landingDesc = `Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx. Coba gratis ${trialDays} hari.`;
+  const landingDesc = `Kelola iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW serta perumahan dengan Homyx Warga. Coba gratis ${trialDays} hari.`;
 
   document.title = DEFAULT_TITLE;
   upsertMetaTag('name', 'description', landingDesc || DEFAULT_DESCRIPTION);
@@ -177,7 +177,7 @@ export function applyRouteSeo({
     '@graph': [
       {
         '@type': 'Organization',
-        name: 'Homyx',
+        name: 'PT Homyx Digital Indonesia',
         url: origin,
         logo: `${origin}/homyx-logo.jpg`,
         email: adminEmail,
@@ -188,7 +188,7 @@ export function applyRouteSeo({
       },
       {
         '@type': 'SoftwareApplication',
-        name: 'Homyx',
+        name: 'Homyx Warga',
         url: origin,
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',

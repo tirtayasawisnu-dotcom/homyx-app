@@ -82,7 +82,7 @@ const QUICK_TOPICS: QuickTopic[] = [
       '4.500',
     ],
     answer:
-      'Untuk perpanjangan langganan pengurus ke Homyx, pembayaran diproses otomatis melalui pembayaran Virtual Account Bank resmi (+ biaya admin VA Rp 4.500 per transaksi yang ditampilkan transparan sebelum bayar).\n\nSementara itu, uang iuran warga 100% langsung masuk ke rekening bank atau QRIS resmi milik RT/RW masing-masing tanpa potongan apa pun dari Homyx.',
+      'Untuk perpanjangan langganan pengurus ke Homyx Warga, pembayaran diproses otomatis melalui pembayaran Virtual Account Bank resmi (+ biaya admin VA Rp 4.500 per transaksi yang ditampilkan transparan sebelum bayar).\n\nSementara itu, uang iuran warga 100% langsung masuk ke rekening bank atau QRIS resmi milik RT/RW masing-masing tanpa potongan apa pun dari Homyx Warga.',
   },
   {
     id: 'login',
@@ -109,7 +109,7 @@ const QUICK_TOPICS: QuickTopic[] = [
       'unduh',
     ],
     answer:
-      'Pengurus cukup mendaftarkan Nomor HP atau Email warga di menu Data Warga (PIN awal standar: 123456). Setelah terdaftar, warga tinggal membuka https://warga.homyx.id lewat Chrome Android atau Safari iPhone, lalu klik tombol "Pasang Aplikasi" (PWA) agar ikon Homyx terpasang langsung di layar utama HP.\n\nSetelah berhasil masuk, warga disarankan segera mengganti PIN pribadi lewat menu Profil.',
+      'Pengurus cukup mendaftarkan Nomor HP atau Email warga di menu Data Warga (PIN awal standar: 123456). Setelah terdaftar, warga tinggal membuka https://warga.homyx.id lewat Chrome Android atau Safari iPhone, lalu klik tombol "Pasang Aplikasi" (PWA) agar ikon Homyx Warga terpasang langsung di layar utama HP.\n\nSetelah berhasil masuk, warga disarankan segera mengganti PIN pribadi lewat menu Profil.',
     links: [{ label: 'Buka Portal warga.homyx.id', href: 'https://warga.homyx.id', external: true }],
   },
   {
@@ -139,7 +139,7 @@ const QUICK_TOPICS: QuickTopic[] = [
   },
   {
     id: 'kontak',
-    label: 'Hubungi Tim Homyx',
+    label: 'Hubungi Tim Homyx Warga',
     keywords: [
       'kontak',
       'hubungi',
@@ -159,7 +159,7 @@ const QUICK_TOPICS: QuickTopic[] = [
       'wa',
     ],
     answer:
-      'Tim Homyx siap membantu pendaftaran lingkungan baru, panduan impor data warga, maupun pertanyaan operasional RT/RW.\n\nSilakan kirim pesan ke email resmi kami di halo@homyx.id, atau kenal lebih dekat ekosistem PT Homyx Digital Indonesia melalui portal bisnis kami di https://business.homyx.id.',
+      'Tim Homyx Warga siap membantu pendaftaran lingkungan baru, panduan impor data warga, maupun pertanyaan operasional RT/RW.\n\nSilakan kirim pesan ke email resmi kami di halo@homyx.id, atau kenal lebih dekat ekosistem PT Homyx Digital Indonesia melalui portal bisnis kami di https://business.homyx.id.',
     links: [
       { label: 'Kirim Email ke halo@homyx.id', href: 'mailto:halo@homyx.id' },
       { label: 'Kunjungi business.homyx.id', href: 'https://business.homyx.id', external: true },

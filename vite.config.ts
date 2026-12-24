@@ -22,8 +22,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Homyx — Manajemen Warga & RT/RW',
-          short_name: 'Homyx',
+          name: 'Homyx Warga',
+          short_name: 'Homyx Warga',
           description:
             'Portal digital manajemen warga, iuran per KK, laporan kas transparan, surat pengantar PDF, CCTV, dan tombol darurat SOS RT/RW.',
           theme_color: '#047857',

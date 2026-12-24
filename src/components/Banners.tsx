@@ -22,7 +22,7 @@ interface BannersProps {
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
-  super_admin: 'Super Admin Homyx',
+  super_admin: 'Super Admin Homyx Warga',
   ketua_rt: 'Ketua RT',
   sekretaris: 'Sekretaris',
   bendahara: 'Bendahara',
@@ -137,7 +137,7 @@ export function Banners({
               >
                 <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                 <p className="leading-snug min-w-0 break-words">
-                  <span className="font-semibold">Peringatan Sistem Homyx — {pa.judul}:</span>{' '}
+                  <span className="font-semibold">Peringatan Sistem Homyx Warga — {pa.judul}:</span>{' '}
                   <span>{pa.isi}</span>
                 </p>
               </div>
@@ -177,7 +177,7 @@ export function Banners({
               <div key={pa.id} className="flex items-start gap-2.5 text-xs sm:text-sm text-sky-950 dark:text-sky-100 min-w-0">
                 <AlertCircle className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
                 <p className="leading-snug min-w-0 break-words">
-                  <span className="font-semibold">Info Homyx — {pa.judul}:</span>{' '}
+                  <span className="font-semibold">Info Homyx Warga — {pa.judul}:</span>{' '}
                   <span>{pa.isi}</span>
                 </p>
               </div>
@@ -221,7 +221,7 @@ export function Banners({
                 </span>
                 {billingPlatform.length > 0 && (
                   <p className="mt-0.5 text-xs opacity-90 break-words">
-                    Pembaruan Tarif Admin Homyx: <span className="font-semibold">{billingPlatform[0].judul}</span> — {billingPlatform[0].isi}
+                    Pembaruan Tarif Admin Homyx Warga: <span className="font-semibold">{billingPlatform[0].judul}</span> — {billingPlatform[0].isi}
                   </p>
                 )}
               </div>

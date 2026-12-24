@@ -30,7 +30,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
   {
     number: 1,
     kicker: 'Sampul Presentasi',
-    title: 'HOMYX — Kelola Lingkungan Lebih Transparan, Tertib & Aman',
+    title: 'HOMYX WARGA — Kelola Lingkungan Lebih Transparan, Tertib & Aman',
     summary:
       'Halaman pembuka resmi untuk sosialisasi ke warga dan pengurus RT/RW, dilengkapi agenda pemaparan dan legalitas PSE Komdigi.',
     highlights: [
@@ -43,9 +43,9 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
   {
     number: 2,
     kicker: 'Latar Belakang',
-    title: 'Mengapa Lingkungan Kita Membutuhkan Homyx?',
+    title: 'Mengapa Lingkungan Kita Membutuhkan Homyx Warga?',
     summary:
-      'Perbandingan langsung antara kendala cara manual (bukti bayar tenggelam di grup WA, kas lambat, surat manual) dengan solusi digital Homyx.',
+      'Perbandingan langsung antara kendala cara manual (bukti bayar tenggelam di grup WA, kas lambat, surat manual) dengan solusi digital Homyx Warga.',
     highlights: [
       'Tagihan & bukti bayar rapi per No. KK',
       'Buku kas RT/RW transparan real-time beserta nota',
@@ -69,9 +69,9 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
   {
     number: 4,
     kicker: 'Fungsi Fitur Aplikasi',
-    title: '8 Fitur Utama Homyx untuk Operasional Lingkungan',
+    title: '8 Fitur Utama Homyx Warga untuk Operasional Lingkungan',
     summary:
-      'Ringkasan menyeluruh seluruh modul inti Homyx dalam satu tampilan yang mudah dipahami peserta rapat.',
+      'Ringkasan menyeluruh seluruh modul inti Homyx Warga dalam satu tampilan yang mudah dipahami peserta rapat.',
     highlights: [
       'Beranda & Pengumuman · Iuran Per KK · Kas Transparan · Surat Digital',
       'Data Warga & Impor Excel · Tombol Darurat SOS · CCTV Lingkungan',
@@ -122,7 +122,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
   {
     number: 8,
     kicker: 'Panduan Pengurus RT/RW (Bagian 1)',
-    title: 'Langkah Persiapan Awal Lingkungan di Homyx',
+    title: 'Langkah Persiapan Awal Lingkungan di Homyx Warga',
     summary:
       'Panduan 4 tahap bagi Ketua RT/RW untuk mendaftarkan lingkungan, atur rekening iuran, impor Excel warga, dan sosialisasi.',
     highlights: [
@@ -176,7 +176,7 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     kicker: 'Penutup',
     title: 'Mari Mulai Bersama & Sesi Tanya Jawab',
     summary:
-      'Tiga langkah praktis seusai rapat warga beserta informasi kontak resmi portal Homyx.',
+      'Tiga langkah praktis seusai rapat warga beserta informasi kontak resmi portal Homyx Warga.',
     highlights: [
       '1) Pendataan awal KK & No. HP ke Pengurus RT/RW',
       '2) Buka https://warga.homyx.id (Akses Web & PWA Chrome/Safari) & segera ganti PIN pribadi',
@@ -249,7 +249,7 @@ export function PresentationPage({ onNavigate }: PresentationPageProps) {
               <span>Deck Presentasi Resmi · Format 16:9 Siap Proyektor &amp; WhatsApp</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-              Presentasi Perkenalan &amp; Panduan Aplikasi Homyx
+              Presentasi Perkenalan &amp; Panduan Aplikasi Homyx Warga
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               Berisi 12 halaman presentasi lengkap untuk pemaparan saat rapat warga atau pengurus RT/RW:
@@ -359,7 +359,7 @@ export function PresentationPage({ onNavigate }: PresentationPageProps) {
               </div>
               <iframe
                 src="/Presentasi-Homyx.pdf#view=FitH"
-                title="Pratinjau PDF Presentasi Homyx"
+                title="Pratinjau PDF Presentasi Homyx Warga"
                 className="w-full h-[420px] sm:h-[520px] bg-slate-100 dark:bg-slate-950"
               />
             </div>
@@ -435,7 +435,7 @@ export function PresentationPage({ onNavigate }: PresentationPageProps) {
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <HomyxLogo variant={isDark ? 'dark' : 'light'} size={18} wordmarkClassName="font-semibold text-slate-800 dark:text-slate-100" />
-            <span>· Materi Presentasi Resmi Homyx</span>
+            <span>· Materi Presentasi Resmi Homyx Warga · PT Homyx Digital Indonesia</span>
           </div>
           <span>https://warga.homyx.id · halo@homyx.id · PSE Komdigi No. 120800032157600010001</span>
         </div>

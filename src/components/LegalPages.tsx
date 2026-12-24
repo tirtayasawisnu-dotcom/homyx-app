@@ -69,12 +69,12 @@ export function LegalPages({
 
   const waPrivacyDeleteUrl = buildWhatsAppUrl(
     billingConfig.whatsapp_admin_pusat,
-    'Halo Admin Pusat Homyx, saya ingin mengajukan konsultasi privasi data atau permohonan penghapusan akun/data pribadi (UU PDP No. 27 Tahun 2022).'
+    'Halo Admin Pusat Homyx Warga, saya ingin mengajukan konsultasi privasi data atau permohonan penghapusan akun/data pribadi (UU PDP No. 27 Tahun 2022).'
   );
 
   const waSupportUrl = buildWhatsAppUrl(
     billingConfig.whatsapp_admin_pusat,
-    'Halo Admin Pusat Homyx, saya ingin bertanya mengenai Syarat & Ketentuan layanan Homyx.'
+    'Halo Admin Pusat Homyx Warga, saya ingin bertanya mengenai Syarat & Ketentuan layanan Homyx Warga.'
   );
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
@@ -88,7 +88,7 @@ export function LegalPages({
         ? 'Hapus Akun & Seluruh Data Pribadi Permanen'
         : 'Hapus / Koreksi Sebagian Data Pribadi';
     return [
-      'Permohonan Penghapusan Akun / Data Homyx',
+      'Permohonan Penghapusan Akun / Data Homyx Warga',
       `Nama Lengkap: ${reqNama.trim() || '-'}`,
       `Email / No. HP Terdaftar: ${reqKontak.trim() || '-'}`,
       `Perumahan / RT-RW: ${reqPerumahan.trim() || '-'}`,
@@ -117,7 +117,7 @@ export function LegalPages({
       setSubmitFeedback({
         type: 'success',
         message:
-          'Permohonan penghapusan akun/data Anda telah tercatat resmi di sistem Homyx dan diteruskan ke Pengurus Lingkungan serta Admin Pusat (diproses maksimal 3 x 24 jam sejak permohonan diterima).',
+          'Permohonan penghapusan akun/data Anda telah tercatat resmi di sistem Homyx Warga dan diteruskan ke Pengurus Lingkungan serta Admin Pusat (diproses maksimal 3 x 24 jam sejak permohonan diterima).',
       });
     } catch (err) {
       setSubmitFeedback({
@@ -246,15 +246,15 @@ export function LegalPages({
                 <span>Dokumen Resmi · Kepatuhan UU PDP No. 27 Tahun 2022 &amp; Google Play</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
-                Kebijakan Privasi Homyx
+                Kebijakan Privasi Homyx Warga
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                Kebijakan ini menjelaskan bagaimana Homyx mengumpulkan, menyimpan, mengisolasi, dan melindungi data pribadi warga maupun pengurus lingkungan sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
+                Kebijakan ini menjelaskan bagaimana Homyx Warga mengumpulkan, menyimpan, mengisolasi, dan melindungi data pribadi warga maupun pengurus lingkungan sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
-                Terakhir diperbarui: 23 Desember 2026 · Pengembang: Homyx · Terdaftar PSE Lingkup Privat Komdigi No.{' '}
+                Terakhir diperbarui: 23 Desember 2026 · Pengembang: PT Homyx Digital Indonesia · Terdaftar PSE Lingkup Privat Komdigi No.{' '}
                 <span className="font-mono text-slate-700 dark:text-slate-300">120800032157600010001</span> · Kontak Resmi Privasi:{' '}
-                <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span> · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx
+                <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span> · Berlaku untuk seluruh perumahan dan RT/RW di platform Homyx Warga
               </p>
             </header>
 
@@ -266,17 +266,17 @@ export function LegalPages({
               </h2>
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
-                  <strong>Homyx</strong> adalah platform sistem digital berbasis multi-tenant yang menyediakan layanan manajemen administrasi warga, pencatatan keuangan &amp; iuran lingkungan, penerbitan surat pengantar digital, serta sistem keamanan lingkungan (direktori rumah, CCTV, dan sinyal darurat SOS) bagi pengurus RT/RW dan pengelola perumahan di Indonesia.
+                  <strong>Homyx Warga</strong> adalah platform sistem digital berbasis multi-tenant dari <strong>PT Homyx Digital Indonesia</strong> yang menyediakan layanan manajemen administrasi warga, pencatatan keuangan &amp; iuran lingkungan, penerbitan surat pengantar digital, serta sistem keamanan lingkungan (direktori rumah, CCTV, dan sinyal darurat SOS) bagi pengurus RT/RW dan pengelola perumahan di Indonesia.
                 </p>
                 <p>
-                  Homyx diselenggarakan secara mandiri (swasta) dan telah terdaftar sebagai Penyelenggara Sistem Elektronik (PSE) Lingkup Privat pada Kementerian Komunikasi dan Digital Republik Indonesia (Komdigi) dengan Nomor Tanda Daftar{' '}
+                  Homyx Warga diselenggarakan secara mandiri (swasta) oleh PT Homyx Digital Indonesia dan telah terdaftar sebagai Penyelenggara Sistem Elektronik (PSE) Lingkup Privat pada Kementerian Komunikasi dan Digital Republik Indonesia (Komdigi) dengan Nomor Tanda Daftar{' '}
                   <span className="font-mono font-semibold text-slate-800 dark:text-slate-100">120800032157600010001</span>.
                 </p>
                 <p>
-                  Dalam kerangka UU PDP No. 27 Tahun 2022, Pengurus Lingkungan (Ketua RT/RW atau pengelola perumahan terdaftar) bertindak sebagai <strong>Pengendali Data Pribadi</strong> di tingkat lingkungan masing-masing, sedangkan Homyx bertindak sebagai <strong>Prosesor Data Pribadi</strong> yang menyediakan infrastruktur penyimpanan dan pemrosesan aplikasi secara terisolasi.
+                  Dalam kerangka UU PDP No. 27 Tahun 2022, Pengurus Lingkungan (Ketua RT/RW atau pengelola perumahan terdaftar) bertindak sebagai <strong>Pengendali Data Pribadi</strong> di tingkat lingkungan masing-masing, sedangkan Homyx Warga bertindak sebagai <strong>Prosesor Data Pribadi</strong> yang menyediakan infrastruktur penyimpanan dan pemrosesan aplikasi secara terisolasi.
                 </p>
                 <p>
-                  Aplikasi dan akun pengguna Homyx ditujukan khusus untuk pengguna dewasa berusia <strong>18 tahun ke atas</strong> (Pengurus Lingkungan, Kepala Keluarga/Wali yang sah, serta Petugas Keamanan) dan tidak ditujukan untuk dioperasikan oleh anak-anak di bawah umur.
+                  Aplikasi dan akun pengguna Homyx Warga ditujukan khusus untuk pengguna dewasa berusia <strong>18 tahun ke atas</strong> (Pengurus Lingkungan, Kepala Keluarga/Wali yang sah, serta Petugas Keamanan) dan tidak ditujukan untuk dioperasikan oleh anak-anak di bawah umur.
                 </p>
               </div>
             </section>
@@ -288,7 +288,7 @@ export function LegalPages({
                 <span>2. Data Pribadi yang Dikumpulkan &amp; Diproses</span>
               </h2>
               <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed max-w-3xl">
-                Sesuai prinsip pembatasan pengumpulan data, Homyx hanya memproses data yang relevan untuk kebutuhan administrasi warga dan operasional lingkungan:
+                Sesuai prinsip pembatasan pengumpulan data, Homyx Warga hanya memproses data yang relevan untuk kebutuhan administrasi warga dan operasional lingkungan:
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -330,7 +330,7 @@ export function LegalPages({
               </div>
 
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-                Homyx <strong>tidak menampilkan iklan pihak ketiga</strong>, <strong>tidak menggunakan pelacak periklanan (Advertising ID)</strong>, dan hanya mengakses kamera atau galeri foto perangkat apabila pengguna memilih secara aktif untuk mengunggah foto bukti transfer, laporan lingkungan, atau lampiran surat.
+                Homyx Warga <strong>tidak menampilkan iklan pihak ketiga</strong>, <strong>tidak menggunakan pelacak periklanan (Advertising ID)</strong>, dan hanya mengakses kamera atau galeri foto perangkat apabila pengguna memilih secara aktif untuk mengunggah foto bukti transfer, laporan lingkungan, atau lampiran surat.
               </p>
             </section>
 
@@ -342,7 +342,7 @@ export function LegalPages({
               </h2>
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
-                  Seluruh data pribadi hanya digunakan untuk mendukung operasional internal lingkungan setempat — meliputi verifikasi kependudukan warga, penagihan dan pelaporan kas iuran yang transparan, pembuatan surat pengantar RT/RW, serta koordinasi keamanan lingkungan. Homyx <strong>tidak pernah menjual, menyewakan, atau memperdagangkan</strong> data warga kepada pihak ketiga mana pun.
+                  Seluruh data pribadi hanya digunakan untuk mendukung operasional internal lingkungan setempat — meliputi verifikasi kependudukan warga, penagihan dan pelaporan kas iuran yang transparan, pembuatan surat pengantar RT/RW, serta koordinasi keamanan lingkungan. Homyx Warga <strong>tidak pernah menjual, menyewakan, atau memperdagangkan</strong> data warga kepada pihak ketiga mana pun.
                 </p>
                 <p>
                   Setiap dokumen dan koleksi data diisolasi secara ketat berdasarkan kode lingkungan unik (<span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">perumahan_id</span>) dan dilengkapi aturan akses berbasis peran (<span className="font-semibold">Firestore Security Rules</span>). Akun Satpam hanya dapat melihat direktori nama dan nomor rumah tanpa akses ke data kependudukan sensitif (NIK/No. KK) maupun laporan keuangan, sedangkan warga hanya dapat mengakses profil, surat, dan tagihan No. KK miliknya sendiri.
@@ -351,7 +351,7 @@ export function LegalPages({
                   Seluruh pertukaran data antara perangkat pengguna dan server dienkripsi selama transmisi menggunakan protokol <strong>HTTPS/TLS</strong>. Antarmuka aplikasi disajikan melalui jaringan pengiriman konten (CDN) terenkripsi (<strong>Cloudflare</strong>), data terstruktur dan autentikasi diproses pada infrastruktur <strong>Google Firebase</strong>, serta seluruh berkas media dan lampiran disimpan pada layanan penyimpanan objek <strong>Cloudflare R2</strong>. Setiap unggahan berkas divalidasi secara ketat menggunakan autentikasi akun pengguna, dan khusus dokumen lampiran surat pengantar disimpan secara privat serta hanya dapat diakses oleh pihak berwenang melalui tautan sementara yang berlaku selama <strong>15 menit</strong>.
                 </p>
                 <p>
-                  Khusus untuk pemrosesan pembayaran langganan pengurus lingkungan melalui portal web, Homyx bekerja sama dengan mitra gerbang pembayaran resmi <strong>DOKU</strong>. Pemrosesan transaksi dilakukan langsung pada sistem DOKU, dan Homyx <strong>tidak menyimpan data sensitif perbankan</strong> (seperti nomor kartu, PIN, atau kredensial rekening) pada server Homyx. Karena lokasi pusat data penyedia layanan cloud global tersebut dapat berada di luar wilayah Republik Indonesia, Homyx memastikan seluruh transfer dan penyimpanan data lintas negara memenuhi standar keamanan informasi internasional yang setara dengan ketentuan UU PDP.
+                  Khusus untuk pemrosesan pembayaran langganan pengurus lingkungan melalui portal web, Homyx Warga bekerja sama dengan mitra gerbang pembayaran resmi <strong>DOKU</strong>. Pemrosesan transaksi dilakukan langsung pada sistem DOKU, dan Homyx Warga <strong>tidak menyimpan data sensitif perbankan</strong> (seperti nomor kartu, PIN, atau kredensial rekening) pada server Homyx Warga. Karena lokasi pusat data penyedia layanan cloud global tersebut dapat berada di luar wilayah Republik Indonesia, PT Homyx Digital Indonesia memastikan seluruh transfer dan penyimpanan data lintas negara memenuhi standar keamanan informasi internasional yang setara dengan ketentuan UU PDP.
                 </p>
               </div>
             </section>
@@ -387,21 +387,21 @@ export function LegalPages({
                     <strong>Memeriksa &amp; Mengakses Data:</strong> Melihat data identitas, riwayat iuran, dan riwayat surat miliknya di portal warga.
                   </li>
                   <li>
-                    <strong>Memperbaiki Data:</strong> Meminta pembaruan atau koreksi apabila terdapat kesalahan penulisan NIK, No. KK, alamat blok, atau kontak melalui Pengurus Lingkungan setempat maupun Admin Pusat Homyx.
+                    <strong>Memperbaiki Data:</strong> Meminta pembaruan atau koreksi apabila terdapat kesalahan penulisan NIK, No. KK, alamat blok, atau kontak melalui Pengurus Lingkungan setempat maupun Admin Pusat Homyx Warga.
                   </li>
                   <li>
                     <strong>Mengajukan Penghapusan Akun &amp; Data:</strong> Meminta penonaktifan atau penghapusan permanen data pribadi apabila sudah pindah domisili atau menarik persetujuan pemrosesan data, sepanjang tidak bertentangan dengan kewajiban administrasi/audit keuangan RT/RW yang sedang berjalan.
                   </li>
                 </ul>
                 <p>
-                  Untuk mengajukan pemeriksaan, koreksi, atau penghapusan data, warga dapat menghubungi Pengurus Lingkungan (RT/RW) setempat, langsung menghubungi Admin Pusat Homyx melalui WhatsApp maupun email{' '}
+                  Untuk mengajukan pemeriksaan, koreksi, atau penghapusan data, warga dapat menghubungi Pengurus Lingkungan (RT/RW) setempat, langsung menghubungi Admin Pusat Homyx Warga melalui WhatsApp maupun email{' '}
                   <span className="font-mono text-xs text-slate-800 dark:text-slate-100">{adminEmail}</span>, atau melalui halaman resmi{' '}
                   <a
                     href="/hapus-akun"
                     onClick={(e) => handleLinkClick(e, '/hapus-akun')}
                     className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
                   >
-                    Penghapusan Akun &amp; Data Homyx
+                    Penghapusan Akun &amp; Data Homyx Warga
                   </a>
                   . Seluruh permohonan akan diverifikasi dan ditindaklanjuti dalam waktu maksimal <strong>3 x 24 jam</strong> sejak permintaan diterima.
                 </p>
@@ -414,7 +414,7 @@ export function LegalPages({
                     Ajukan Pemeriksaan, Koreksi, atau Penghapusan Data
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl break-words">
-                    Anda dapat menghubungi Pengurus Lingkungan (RT/RW) setempat, membuka halaman penghapusan akun resmi, atau menghubungi langsung Admin Pusat Homyx melalui WhatsApp maupun email{' '}
+                    Anda dapat menghubungi Pengurus Lingkungan (RT/RW) setempat, membuka halaman penghapusan akun resmi, atau menghubungi langsung Admin Pusat Homyx Warga melalui WhatsApp maupun email{' '}
                     <span className="font-mono text-xs text-slate-800 dark:text-slate-100 break-all">{adminEmail}</span>.
                   </p>
                 </div>
@@ -439,7 +439,7 @@ export function LegalPages({
                     </a>
                   ) : (
                     <a
-                      href={`mailto:${adminEmail}?subject=Permohonan%20Privasi%20atau%20Hapus%20Akun%20Homyx`}
+                      href={`mailto:${adminEmail}?subject=Permohonan%20Privasi%20atau%20Hapus%20Akun%20Homyx%20Warga`}
                       className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Mail className="w-4 h-4 shrink-0" />
@@ -459,10 +459,10 @@ export function LegalPages({
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <ul className="list-disc pl-5 space-y-2">
                   <li>
-                    <strong>Notifikasi Kegagalan Pelindungan Data:</strong> Apabila terjadi insiden keamanan yang mengakibatkan akses tidak sah atau kebocoran data pribadi, Homyx wajib memberitahukan secara tertulis kepada Pengurus Lingkungan (selaku Pengendali Data), warga terdampak, dan otoritas pengawas terkait paling lambat <strong>3 x 24 jam</strong> sejak insiden terdeteksi, disertai langkah mitigasi yang dilakukan.
+                    <strong>Notifikasi Kegagalan Pelindungan Data:</strong> Apabila terjadi insiden keamanan yang mengakibatkan akses tidak sah atau kebocoran data pribadi, Homyx Warga wajib memberitahukan secara tertulis kepada Pengurus Lingkungan (selaku Pengendali Data), warga terdampak, dan otoritas pengawas terkait paling lambat <strong>3 x 24 jam</strong> sejak insiden terdeteksi, disertai langkah mitigasi yang dilakukan.
                   </li>
                   <li>
-                    <strong>Perubahan Kebijakan Privasi:</strong> Homyx dapat memperbarui Kebijakan Privasi ini sewaktu-waktu menyesuaikan perkembangan fitur atau regulasi. Setiap perubahan substansial akan diinformasikan melalui notifikasi di dalam aplikasi atau email terdaftar sebelum kebijakan baru mulai berlaku.
+                    <strong>Perubahan Kebijakan Privasi:</strong> Homyx Warga dapat memperbarui Kebijakan Privasi ini sewaktu-waktu menyesuaikan perkembangan fitur atau regulasi. Setiap perubahan substansial akan diinformasikan melalui notifikasi di dalam aplikasi atau email terdaftar sebelum kebijakan baru mulai berlaku.
                   </li>
                 </ul>
               </div>
@@ -477,15 +477,15 @@ export function LegalPages({
                 <span>Dokumen Resmi · Ketentuan Penggunaan Layanan</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
-                Syarat &amp; Ketentuan Layanan Homyx
+                Syarat &amp; Ketentuan Layanan Homyx Warga
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                Dengan mendaftarkan lingkungan baru atau mengakses portal Homyx sebagai pengurus, satpam, maupun warga, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan berikut.
+                Dengan mendaftarkan lingkungan baru atau mengakses portal Homyx Warga sebagai pengurus, satpam, maupun warga, Anda menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan berikut.
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
                 Terakhir diperbarui: 23 Desember 2026 · Portal Resmi:{' '}
                 <span className="font-mono text-slate-700 dark:text-slate-300">https://warga.homyx.id</span> · Kontak Resmi:{' '}
-                <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span> · Berlaku bagi seluruh pengguna platform Homyx
+                <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span> · Berlaku bagi seluruh pengguna platform Homyx Warga
               </p>
             </header>
 
@@ -497,7 +497,7 @@ export function LegalPages({
               </h2>
               <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-2.5 max-w-3xl">
                 <p>
-                  Pendaftaran lingkungan baru pada Homyx hanya dapat dilakukan oleh Pengurus Lingkungan yang sah (Ketua RT/RW, Sekretaris, Bendahara, atau pengelola resmi perumahan/cluster).
+                  Pendaftaran lingkungan baru pada Homyx Warga hanya dapat dilakukan oleh Pengurus Lingkungan yang sah (Ketua RT/RW, Sekretaris, Bendahara, atau pengelola resmi perumahan/cluster).
                 </p>
                 <p>
                   Pengurus Lingkungan bertanggung jawab penuh atas keabsahan, akurasi, dan persetujuan pencatatan seluruh data kependudukan warga yang dimasukkan atau diimpor ke dalam sistem—termasuk Nama Lengkap, NIK, No. KK, alamat blok rumah, serta Nomor HP/Email warga. Pengurus wajib memastikan penggunaan data tersebut sejalan dengan tata tertib lingkungan dan peraturan perlindungan data yang berlaku.
@@ -516,7 +516,7 @@ export function LegalPages({
                   Setiap lingkungan baru berhak memperoleh masa uji coba gratis sesuai durasi yang aktif pada sistem sebelum beralih ke paket berlangganan berbayar. Setelah masa uji coba gratis berakhir, biaya langganan (Paket Bulanan 30 hari atau Paket Tahunan 365 hari) dihitung berdasarkan <strong>jumlah Nomor Kartu Keluarga (No. KK) unik aktif</strong> yang terdaftar di perumahan tersebut—bukan berdasarkan jumlah akun individu anggota keluarga.
                 </p>
                 <p>
-                  <strong>Pembayaran Langganan Portal Web:</strong> Pembayaran langganan pengurus melalui portal web resmi Homyx (<span className="font-mono text-xs text-slate-800 dark:text-slate-100">https://warga.homyx.id</span>) dapat diproses secara otomatis menggunakan <strong>Virtual Account DOKU</strong>. Untuk transaksi Virtual Account DOKU berlaku rincian <strong>biaya admin transaksi sebesar Rp 4.500</strong> yang ditampilkan secara transparan bersama subtotal tagihan sebelum pengurus melanjutkan pembayaran.
+                  <strong>Pembayaran Langganan Portal Web:</strong> Pembayaran langganan pengurus melalui portal web resmi Homyx Warga (<span className="font-mono text-xs text-slate-800 dark:text-slate-100">https://warga.homyx.id</span>) dapat diproses secara otomatis menggunakan <strong>Virtual Account DOKU</strong>. Untuk transaksi Virtual Account DOKU berlaku rincian <strong>biaya admin transaksi sebesar Rp 4.500</strong> yang ditampilkan secara transparan bersama subtotal tagihan sebelum pengurus melanjutkan pembayaran.
                 </p>
                 <p>
                   <strong>Kebijakan Tanpa Pengembalian Dana (No-Refund):</strong> Seluruh pembayaran langganan (baik paket bulanan maupun tahunan) yang telah dikonfirmasi bersifat final dan tidak dapat dikembalikan (<em>non-refundable</em>) secara penuh maupun sebagian apabila Pengurus Lingkungan membatalkan, menghentikan penggunaan, atau menonaktifkan lingkungan sebelum masa aktif berakhir.
@@ -556,7 +556,7 @@ export function LegalPages({
                   Seluruh pembayaran iuran rutin maupun sekali bayar dari warga ditransfer langsung oleh warga ke rekening bank, QRIS, atau Payment Link milik masing-masing Pengurus Lingkungan (<span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">perumahan_id</span>).
                 </p>
                 <p>
-                  Homyx tidak menampung, menghimpun, atau mengelola dana iuran kas warga, serta hanya bertindak sebagai penyedia sistem pencatatan digital, unggah bukti bayar, dan alat verifikasi pembukuan bagi Pengurus Lingkungan. Segala sengketa mengenai nominal iuran, mutasi kas, maupun kebenaran transfer dana menjadi tanggung jawab penuh antara warga dan Pengurus Lingkungan setempat.
+                  Homyx Warga tidak menampung, menghimpun, atau mengelola dana iuran kas warga, serta hanya bertindak sebagai penyedia sistem pencatatan digital, unggah bukti bayar, dan alat verifikasi pembukuan bagi Pengurus Lingkungan. Segala sengketa mengenai nominal iuran, mutasi kas, maupun kebenaran transfer dana menjadi tanggung jawab penuh antara warga dan Pengurus Lingkungan setempat.
                 </p>
               </div>
             </section>
@@ -610,16 +610,16 @@ export function LegalPages({
             <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-red-700 dark:text-red-400 uppercase tracking-wider">
                 <UserX className="w-4 h-4 shrink-0" />
-                <span>Informasi Resmi · Kebijakan Penghapusan Akun &amp; Data Homyx</span>
+                <span>Informasi Resmi · Kebijakan Penghapusan Akun &amp; Data Homyx Warga</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
-                Permohonan Penghapusan Akun &amp; Data Pribadi — Homyx
+                Permohonan Penghapusan Akun &amp; Data Pribadi — Homyx Warga
               </h1>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-                Halaman ini disediakan secara resmi oleh pengembang aplikasi <strong>Homyx</strong> untuk memfasilitasi warga, petugas keamanan (satpam), maupun pengurus RT/RW yang ingin menghapus akun atau data pribadi mereka sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) dan kebijakan Keamanan Data Google Play.
+                Halaman ini disediakan secara resmi oleh PT Homyx Digital Indonesia selaku pengembang aplikasi <strong>Homyx Warga</strong> untuk memfasilitasi warga, petugas keamanan (satpam), maupun pengurus RT/RW yang ingin menghapus akun atau data pribadi mereka sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) dan kebijakan Keamanan Data Google Play.
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 break-words">
-                Pengembang: Homyx · Kontak Resmi Privasi: <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span>
+                Pengembang: PT Homyx Digital Indonesia · Kontak Resmi Privasi: <span className="font-mono text-slate-700 dark:text-slate-300 break-all">{adminEmail}</span>
               </p>
             </header>
 
@@ -627,7 +627,7 @@ export function LegalPages({
             <section className="space-y-4">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span>1. Cara Menghapus Akun di Aplikasi Homyx</span>
+                <span>1. Cara Menghapus Akun di Aplikasi Homyx Warga</span>
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-slate-50/70 dark:bg-slate-800/60 space-y-2">
@@ -635,7 +635,7 @@ export function LegalPages({
                     Metode A: Langsung di Dalam Aplikasi (Instan / Terlacak)
                   </h3>
                   <ol className="list-decimal pl-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
-                    <li>Masuk (Login) ke aplikasi <strong>Homyx</strong> menggunakan Akun Google atau Nomor HP &amp; PIN Anda.</li>
+                    <li>Masuk (Login) ke aplikasi <strong>Homyx Warga</strong> menggunakan Akun Google atau Nomor HP &amp; PIN Anda.</li>
                     <li>Buka menu <strong>Hapus Akun</strong> di navigasi samping (desktop) atau melalui tombol <strong>Menu</strong> di pojok kiri atas (HP).</li>
                     <li>Pilih <strong>Opsi 1: Ajukan Penghapusan</strong> ke Pengurus/Admin, atau <strong>Opsi 2: Hapus Akun Permanen Sekarang</strong> untuk menghapus akun secara mandiri dan seketika.</li>
                   </ol>
@@ -738,7 +738,7 @@ export function LegalPages({
                   <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 break-words">
                     Anda sedang login sebagai{' '}
                     <strong className="break-all">{currentWarga?.nama || user?.email}</strong> (
-                    {perumahan?.nama_perumahan || mapping?.perumahan_id}). Permohonan dari formulir ini akan tercatat langsung ke sistem Homyx.
+                    {perumahan?.nama_perumahan || mapping?.perumahan_id}). Permohonan dari formulir ini akan tercatat langsung ke sistem Homyx Warga.
                   </div>
 
                   <div>
@@ -802,7 +802,7 @@ export function LegalPages({
               ) : (
                 <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 sm:p-5 bg-slate-50/70 dark:bg-slate-800/50 space-y-4">
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Lengkapi data akun yang ingin dihapus di bawah ini, lalu kirimkan permohonan langsung melalui WhatsApp atau Email resmi Admin Pusat Homyx. (Jika Anda masih bisa login, Anda juga dapat menghapus akun secara instan dari menu <strong>Hapus Akun</strong> di dalam aplikasi).
+                    Lengkapi data akun yang ingin dihapus di bawah ini, lalu kirimkan permohonan langsung melalui WhatsApp atau Email resmi Admin Pusat Homyx Warga. (Jika Anda masih bisa login, Anda juga dapat menghapus akun secara instan dari menu <strong>Hapus Akun</strong> di dalam aplikasi).
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -887,7 +887,7 @@ export function LegalPages({
                         buildStructuredDeleteText()
                       );
                       const mailtoHref = `mailto:${adminEmail}?subject=${encodeURIComponent(
-                        'Permohonan Hapus Akun / Data Homyx'
+                        'Permohonan Hapus Akun / Data Homyx Warga'
                       )}&body=${encodeURIComponent(buildStructuredDeleteText())}`;
                       return (
                         <>
@@ -924,13 +924,13 @@ export function LegalPages({
       <footer className="mt-auto bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-4 sm:px-8 py-7">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="font-semibold text-slate-900 dark:text-slate-100">Homyx</span>
+            <span className="font-semibold text-slate-900 dark:text-slate-100">Homyx Warga</span>
             <span aria-hidden="true">·</span>
             <span>PSE Privat Komdigi No. <span className="font-mono">120800032157600010001</span></span>
             <span aria-hidden="true">·</span>
             <span className="break-all">{adminEmail}</span>
             <span aria-hidden="true">·</span>
-            <span>© {new Date().getFullYear()} Homyx</span>
+            <span>© {new Date().getFullYear()} PT Homyx Digital Indonesia</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <a

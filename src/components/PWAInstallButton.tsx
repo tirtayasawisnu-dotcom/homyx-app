@@ -41,7 +41,7 @@ export function PWAInstallButton({
       }`}
       role="dialog"
       aria-modal="true"
-      aria-label="Panduan Pemasangan Aplikasi Homyx"
+      aria-label="Panduan Pemasangan Aplikasi Homyx Warga"
     >
       <div
         className={`w-full max-w-sm my-auto max-h-[90dvh] overflow-y-auto rounded-2xl border p-4 sm:p-5 shadow-2xl space-y-3.5 ${
@@ -61,8 +61,8 @@ export function PWAInstallButton({
             }`}
           >
             {showGuide === 'ios'
-              ? 'Pasang Homyx di iPhone / iPad'
-              : 'Pasang Aplikasi Homyx di Perangkat'}
+              ? 'Pasang Homyx Warga di iPhone / iPad'
+              : 'Pasang Aplikasi Homyx Warga di Perangkat'}
           </h3>
           <button
             type="button"
@@ -94,7 +94,7 @@ export function PWAInstallButton({
               <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong>.
             </li>
             <li>
-              Ketuk <strong>Tambah (Add)</strong> untuk memasang ikon Homyx di layar utama Anda.
+              Ketuk <strong>Tambah (Add)</strong> untuk memasang ikon Homyx Warga di layar utama Anda.
             </li>
           </ol>
         ) : (
@@ -116,7 +116,7 @@ export function PWAInstallButton({
               kanan kolom alamat browser.
             </li>
             <li>
-              Setelah terpasang, ikon Homyx akan muncul di layar utama HP seperti aplikasi biasa.
+              Setelah terpasang, ikon Homyx Warga akan muncul di layar utama HP seperti aplikasi biasa.
             </li>
           </ol>
         )}
@@ -172,7 +172,7 @@ export function PWAInstallButton({
         <button
           type="button"
           onClick={handleInstallClick}
-          aria-label="Pasang Aplikasi Homyx"
+          aria-label="Pasang Aplikasi Homyx Warga"
           title={isIOS ? 'Pasang Aplikasi di iPhone / Safari' : 'Pasang Aplikasi ke Perangkat (PWA)'}
           className={`w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-xl transition-colors cursor-pointer ${className}`}
         >
@@ -194,7 +194,7 @@ export function PWAInstallButton({
       <button
         type="button"
         onClick={handleInstallClick}
-        aria-label="Pasang Aplikasi Homyx"
+        aria-label="Pasang Aplikasi Homyx Warga"
         title={isIOS ? 'Pasang Aplikasi di iPhone / Safari' : 'Pasang Aplikasi ke Layar Utama (PWA)'}
         className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-[#E5C98B] bg-[#E5C98B]/12 hover:bg-[#E5C98B]/22 border border-[#E5C98B]/45 rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${className}`}
       >

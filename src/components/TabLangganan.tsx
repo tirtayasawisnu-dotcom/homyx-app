@@ -141,7 +141,7 @@ export function TabLangganan({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Langganan & Tagihan Perumahan Homyx</h2>
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Langganan & Tagihan Perumahan Homyx Warga</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           Khusus Pengurus RT/RW. Biaya dihitung otomatis dari jumlah <span className="font-semibold text-slate-700 dark:text-slate-200">No. KK unik</span> yang memiliki minimal 1 warga aktif di perumahan ini (bukan total akun individu).
         </p>

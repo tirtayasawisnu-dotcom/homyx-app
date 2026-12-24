@@ -161,13 +161,13 @@ function drawSlideChrome(
     doc.text('H', PAGE_W - 50.4, 15.2);
   }
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
+  doc.setFontSize(10.5);
   setText(doc, COLORS.emeraldDark);
-  doc.text('HOMYX', PAGE_W - 40, 14.3);
+  doc.text('HOMYX WARGA', PAGE_W - 41, 14.3);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.2);
   setText(doc, COLORS.slate500);
-  doc.text('warga.homyx.id', PAGE_W - 40, 18.4);
+  doc.text('warga.homyx.id', PAGE_W - 41, 18.4);
 
   // Kicker badge + Header title
   drawBadge(doc, 16, 8.5, kicker.toUpperCase(), COLORS.emeraldSoft, COLORS.emerald, COLORS.emeraldBorder);
@@ -197,7 +197,7 @@ function drawSlideChrome(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.8);
   setText(doc, COLORS.slate500);
-  doc.text('Materi Sosialisasi & Panduan Aplikasi Homyx  |  Manajemen Warga & Lingkungan RT/RW', 16, PAGE_H - 6.2);
+  doc.text('Materi Sosialisasi & Panduan Aplikasi Homyx Warga  |  Manajemen Warga & Lingkungan RT/RW', 16, PAGE_H - 6.2);
 
   doc.setFont('helvetica', 'bold');
   setText(doc, COLORS.emerald);
@@ -221,10 +221,10 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   });
 
   doc.setProperties({
-    title: 'Presentasi Perkenalan & Panduan Aplikasi Homyx',
+    title: 'Presentasi Perkenalan & Panduan Aplikasi Homyx Warga',
     subject: 'Sosialisasi Aplikasi Manajemen Warga, Iuran, Kas, Surat, dan Keamanan RT/RW',
     author: 'PT Homyx Digital Indonesia (warga.homyx.id)',
-    creator: 'Homyx',
+    creator: 'Homyx Warga',
   });
 
   // =========================================================================
@@ -261,11 +261,11 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
   setText(doc, COLORS.white);
-  doc.text('HOMYX', 44, 29);
+  doc.text('HOMYX WARGA', 44, 29);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   setText(doc, COLORS.emeraldBorder);
-  doc.text('Platform Digital Manajemen Warga & Lingkungan RT/RW', 44, 35.5);
+  doc.text('Portal Manajemen Warga & RT/RW · PT Homyx Digital Indonesia', 44, 35.5);
 
   // Main Cover Headline
   drawBadge(doc, 18, 52, 'MATERI SOSIALISASI & PANDUAN LENGKAP', [6, 95, 70], COLORS.emeraldBorder, COLORS.emeraldBright);
@@ -280,7 +280,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.setFontSize(11.5);
   setText(doc, COLORS.emeraldSoft);
   const coverDesc = doc.splitTextToSize(
-    'Perkenalan aplikasi Homyx, rincian fungsi fitur utama, serta panduan praktis penggunaan bagi Pengurus RT/RW, Warga, dan Petugas Keamanan (Satpam).',
+    'Perkenalan aplikasi Homyx Warga, rincian fungsi fitur utama, serta panduan praktis penggunaan bagi Pengurus RT/RW, Warga, dan Petugas Keamanan (Satpam).',
     165
   );
   doc.text(coverDesc, 18, 97);
@@ -323,7 +323,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.line(216, 44.5, 273, 44.5);
 
   const agendaItems = [
-    ['01', 'Latar Belakang & Manfaat Homyx'],
+    ['01', 'Latar Belakang & Manfaat Homyx Warga'],
     ['02', '3 Peran Pengguna & Hak Akses'],
     ['03', '8 Fitur Utama di Dalam Aplikasi'],
     ['04', 'Cara Pakai untuk Warga'],
@@ -354,7 +354,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     doc,
     2,
     'Latar Belakang',
-    'Mengapa Lingkungan Kita Membutuhkan Homyx?',
+    'Mengapa Lingkungan Kita Membutuhkan Homyx Warga?',
     'Menjawab kendala pencatatan manual agar administrasi warga jauh lebih rapi, transparan, dan cepat.',
     logoDataUrl
   );
@@ -404,7 +404,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   setText(doc, COLORS.emeraldDark);
-  doc.text('Solusi Digital Bersama Homyx', 160, 47.5);
+  doc.text('Solusi Digital Bersama Homyx Warga', 160, 47.5);
 
   drawBulletList(
     doc,
@@ -534,7 +534,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     doc,
     4,
     'Fungsi Fitur Aplikasi',
-    '8 Fitur Utama Homyx untuk Operasional Lingkungan',
+    '8 Fitur Utama Homyx Warga untuk Operasional Lingkungan',
     'Seluruh kebutuhan administrasi, keuangan, persuratan, dan keamanan warga terintegrasi dalam satu portal.',
     logoDataUrl
   );
@@ -841,7 +841,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
       },
       {
         title: 'Bebas Iklan & Pelacak',
-        text: 'Homyx tidak menampilkan iklan pihak ketiga dan tidak pernah memperjualbelikan data warga kepada pihak mana pun.',
+        text: 'Homyx Warga tidak menampilkan iklan pihak ketiga dan tidak pernah memperjualbelikan data warga kepada pihak mana pun.',
       },
       {
         title: 'Hak Hapus Akun Mandiri',
@@ -865,7 +865,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     doc,
     8,
     'Panduan Pengurus RT/RW (Bagian 1)',
-    'Langkah Persiapan Awal Lingkungan di Homyx',
+    'Langkah Persiapan Awal Lingkungan di Homyx Warga',
     'Pengurus dapat menyiapkan lingkungan digital dari nol hingga siap dipakai warga kurang dari 15 menit.',
     logoDataUrl
   );
@@ -1105,7 +1105,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
       accent: COLORS.emerald,
       soft: COLORS.emeraldSoft,
       border: COLORS.emeraldBorder,
-      body: 'Homyx TIDAK pernah menampung, memotong, atau menahan uang iuran warga. Seluruh transfer warga 100% langsung masuk ke rekening bank atau QRIS milik Pengurus Lingkungan setempat tanpa potongan biaya admin per transaksi.',
+      body: 'Homyx Warga TIDAK pernah menampung, memotong, atau menahan uang iuran warga. Seluruh transfer warga 100% langsung masuk ke rekening bank atau QRIS milik Pengurus Lingkungan setempat tanpa potongan biaya admin per transaksi.',
       footer: 'Rekening/QRIS resmi 100% dikelola pengurus RT/RW.',
     },
     {
@@ -1173,7 +1173,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   doc.setFontSize(25);
   setText(doc, COLORS.white);
   doc.text('Wujudkan Lingkungan yang Lebih', 18, 41);
-  doc.text('Rapi, Transparan, dan Aman Bersama Homyx', 18, 52.5);
+  doc.text('Rapi, Transparan, dan Aman Bersama Homyx Warga', 18, 52.5);
 
   // 3 Next-step cards
   const nextSteps = [

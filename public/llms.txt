@@ -1,12 +1,12 @@
-# Homyx
+# Homyx Warga
 
-> Homyx adalah platform sistem digital multi-tenant untuk manajemen warga, administrasi RT/RW, iuran, keuangan kas, persuratan PDF, dan keamanan lingkungan perumahan di Indonesia.
+> Homyx Warga adalah portal digital untuk manajemen warga, administrasi RT/RW, iuran, keuangan kas, persuratan PDF, dan keamanan lingkungan perumahan di Indonesia dari PT Homyx Digital Indonesia.
 
 ## Ringkasan Platform
-- **Jenis Layanan:** Aplikasi web manajemen perumahan dan RT/RW multi-tenant (berbasis cloud).
+- **Jenis Layanan:** Aplikasi web & PWA manajemen perumahan dan RT/RW (berbasis cloud).
 - **Target Pengguna:** Pengurus lingkungan (Ketua RT/RW, Sekretaris, Bendahara), Petugas Keamanan / Satpam, dan Warga perumahan/cluster di Indonesia.
 - **Kontak Resmi Admin Pusat:** halo@homyx.id
-- **Kepatuhan Privasi:** Dirancang selaras dengan UU PDP No. 27 Tahun 2022 melalui isolasi ketat berbasis kode lingkungan (`perumahan_id`) dan hak akses berbasis peran.
+- **Kepatuhan Privasi:** Dirancang selaras dengan UU PDP No. 27 Tahun 2022 melalui pemisahan data khusus per lingkungan (`perumahan_id`) dan hak akses berbasis peran.
 
 ## Fitur Utama
 1. **Iuran & Penagihan per No. KK:**

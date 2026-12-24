@@ -187,7 +187,7 @@ export function TabHapusAkun({
       setFeedback({
         type: 'success',
         message:
-          'Permohonan penghapusan akun/data berhasil dikirim ke Pengurus Lingkungan & Admin Pusat Homyx. Anda dapat memantau statusnya di bawah.',
+          'Permohonan penghapusan akun/data berhasil dikirim ke Pengurus Lingkungan & Admin Pusat Homyx Warga. Anda dapat memantau statusnya di bawah.',
       });
     } catch (err) {
       setFeedback({
@@ -316,7 +316,7 @@ export function TabHapusAkun({
             <span>Privasi &amp; Penghapusan Akun</span>
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
-            Kelola hak penghapusan akun dan data pribadi Anda di platform Homyx sesuai UU PDP &amp; kebijakan Google Play.
+            Kelola hak penghapusan akun dan data pribadi Anda di platform Homyx Warga sesuai UU PDP &amp; kebijakan Google Play.
           </p>
         </div>
 

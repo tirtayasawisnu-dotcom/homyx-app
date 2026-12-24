@@ -138,7 +138,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
 
   const waAdminUrl = buildWhatsAppUrl(
     billingConfig.whatsapp_admin_pusat,
-    'Halo Admin Pusat Homyx, saya ingin bertanya mengenai pendaftaran atau penggunaan aplikasi Homyx.'
+    'Halo Admin Pusat Homyx Warga, saya ingin bertanya mengenai pendaftaran atau penggunaan aplikasi Homyx Warga.'
   );
 
   const contactEmail = (billingConfig.email_admin_pusat || '').trim() || 'halo@homyx.id';
@@ -582,7 +582,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             {!clusterImgFailed ? (
               <img
                 src={clusterHeroImg}
-                alt="Ilustrasi lingkungan cluster perumahan modern yang dikelola secara digital dengan Homyx"
+                alt="Ilustrasi lingkungan cluster perumahan modern yang dikelola secara digital dengan Homyx Warga"
                 referrerPolicy="no-referrer"
                 onError={() => setClusterImgFailed(true)}
                 className="w-full h-full object-cover"
@@ -902,7 +902,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
             Pertanyaan yang Sering Diajukan
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Pilih kategori peran di bawah untuk membuka panduan singkat penggunaan Homyx.
+            Pilih kategori peran di bawah untuk membuka panduan singkat penggunaan Homyx Warga.
           </p>
         </div>
 
@@ -1058,7 +1058,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               Masih Butuh Bantuan?
             </h3>
             <p className="text-sm text-emerald-100/80 leading-relaxed">
-              Tim pendampingan Homyx siap membantu pendaftaran lingkungan baru, migrasi data Excel/CSV, hingga kendala login warga.
+              Tim pendampingan Homyx Warga siap membantu pendaftaran lingkungan baru, migrasi data Excel/CSV, hingga kendala login warga.
             </p>
           </div>
           {waAdminUrl ? (
@@ -1258,7 +1258,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
               {loginTab === 'google' ? (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Gunakan akun Google (<span className="font-mono">@gmail.com</span>) yang sudah didaftarkan pengurus RT/RW, atau masuk sebagai Admin Homyx / Pendaftar Lingkungan Baru.
+                    Gunakan akun Google (<span className="font-mono">@gmail.com</span>) yang sudah didaftarkan pengurus RT/RW, atau masuk sebagai Admin Homyx Warga / Pendaftar Lingkungan Baru.
                   </p>
                   <button
                     type="button"
@@ -1856,7 +1856,7 @@ export function LandingPage({ initialMode = null, onNavigate }: LandingPageProps
                 >
                   Kebijakan Privasi
                 </a>{' '}
-                Homyx.
+                Homyx Warga.
               </div>
             </div>
           </div>
