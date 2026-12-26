@@ -134,6 +134,21 @@ export function TabPengaturan({
   const [namaTtd, setNamaTtd] = useState(perumahan.pengaturan_surat?.nama_penandatangan || '');
   const [jabatanTtd, setJabatanTtd] = useState(perumahan.pengaturan_surat?.jabatan_penandatangan || '');
   const [stempelUrl, setStempelUrl] = useState(perumahan.pengaturan_surat?.stempel_ttd_url || '');
+  const [tampilkanTtdRw, setTampilkanTtdRw] = useState<boolean>(
+    perumahan.pengaturan_surat?.tampilkan_ttd_rw !== false
+  );
+  const [labelMengetahuiRw, setLabelMengetahuiRw] = useState(
+    perumahan.pengaturan_surat?.label_mengetahui_rw || 'Mengetahui,'
+  );
+  const [jabatanTtdRw, setJabatanTtdRw] = useState(
+    perumahan.pengaturan_surat?.jabatan_penandatangan_rw || 'Ketua RW'
+  );
+  const [namaTtdRw, setNamaTtdRw] = useState(
+    perumahan.pengaturan_surat?.nama_penandatangan_rw || ''
+  );
+  const [stempelRwUrl, setStempelRwUrl] = useState(
+    perumahan.pengaturan_surat?.stempel_ttd_rw_url || ''
+  );
   const [customVars, setCustomVars] = useState<CustomSuratVariable[]>(
     perumahan.pengaturan_surat?.variabel_custom || []
   );
@@ -259,6 +274,28 @@ export function TabPengaturan({
     }
   };
 
+  const buildPengaturanSuratPayload = (
+    overrides?: Partial<Perumahan['pengaturan_surat']>
+  ): Perumahan['pengaturan_surat'] => ({
+    ...perumahan.pengaturan_surat,
+    kop_baris_1: kop1,
+    kop_baris_2: kop2,
+    kop_baris_3: kop3,
+    format_nomor_surat: fmtNomor,
+    nama_penandatangan: namaTtd,
+    jabatan_penandatangan: jabatanTtd,
+    stempel_ttd_url: stempelUrl,
+    tampilkan_ttd_rw: tampilkanTtdRw,
+    label_mengetahui_rw: labelMengetahuiRw.trim() || 'Mengetahui,',
+    jabatan_penandatangan_rw: jabatanTtdRw.trim() || 'Ketua RW',
+    nama_penandatangan_rw: namaTtdRw.trim(),
+    stempel_ttd_rw_url: stempelRwUrl,
+    variabel_custom: customVars,
+    variabel_standar_nonaktif: disabledStandardVars,
+    variabel_standar_urutan: standardVarOrder,
+    ...overrides,
+  });
+
   const handleUploadStempel = async (file: File) => {
     if (!isPimpinan) return;
     setIsSaving(true);
@@ -267,24 +304,35 @@ export function TabPengaturan({
       const secureUrl = await uploadToCloudinary(file, 'guyubyuk/surat');
       setStempelUrl(secureUrl);
       await updateDoc(doc(db, 'perumahan', perumahan.id), {
-        pengaturan_surat: {
-          ...perumahan.pengaturan_surat,
-          kop_baris_1: kop1,
-          kop_baris_2: kop2,
-          kop_baris_3: kop3,
-          format_nomor_surat: fmtNomor,
-          nama_penandatangan: namaTtd,
-          jabatan_penandatangan: jabatanTtd,
+        pengaturan_surat: buildPengaturanSuratPayload({
           stempel_ttd_url: secureUrl,
-          variabel_custom: customVars,
-          variabel_standar_nonaktif: disabledStandardVars,
-          variabel_standar_urutan: standardVarOrder,
-        },
+        }),
         updated_at: serverTimestamp(),
       });
       setFeedback('Gambar stempel/TTD berhasil diunggah & disimpan.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Gagal unggah stempel.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleUploadStempelRw = async (file: File) => {
+    if (!isPimpinan) return;
+    setIsSaving(true);
+    setFeedback(null);
+    try {
+      const secureUrl = await uploadToCloudinary(file, 'guyubyuk/surat');
+      setStempelRwUrl(secureUrl);
+      await updateDoc(doc(db, 'perumahan', perumahan.id), {
+        pengaturan_surat: buildPengaturanSuratPayload({
+          stempel_ttd_rw_url: secureUrl,
+        }),
+        updated_at: serverTimestamp(),
+      });
+      setFeedback('Gambar stempel/TTD Ketua RW berhasil diunggah & disimpan.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Gagal unggah stempel/TTD Ketua RW.');
     } finally {
       setIsSaving(false);
     }
@@ -526,19 +574,9 @@ export function TabPengaturan({
 
     await savePerumahanPatch(
       {
-        pengaturan_surat: {
-          ...perumahan.pengaturan_surat,
-          kop_baris_1: kop1,
-          kop_baris_2: kop2,
-          kop_baris_3: kop3,
-          format_nomor_surat: fmtNomor,
-          nama_penandatangan: namaTtd,
-          jabatan_penandatangan: jabatanTtd,
-          stempel_ttd_url: stempelUrl,
+        pengaturan_surat: buildPengaturanSuratPayload({
           variabel_custom: nextVars,
-          variabel_standar_nonaktif: disabledStandardVars,
-          variabel_standar_urutan: standardVarOrder,
-        },
+        }),
       },
       `Variabel surat custom ${token} (${cleanLabel}) berhasil ditambahkan untuk perumahan ${perumahan.nama_perumahan}.`,
       {
@@ -557,19 +595,9 @@ export function TabPengaturan({
 
     await savePerumahanPatch(
       {
-        pengaturan_surat: {
-          ...perumahan.pengaturan_surat,
-          kop_baris_1: kop1,
-          kop_baris_2: kop2,
-          kop_baris_3: kop3,
-          format_nomor_surat: fmtNomor,
-          nama_penandatangan: namaTtd,
-          jabatan_penandatangan: jabatanTtd,
-          stempel_ttd_url: stempelUrl,
+        pengaturan_surat: buildPengaturanSuratPayload({
           variabel_custom: nextVars,
-          variabel_standar_nonaktif: disabledStandardVars,
-          variabel_standar_urutan: standardVarOrder,
-        },
+        }),
       },
       `Variabel surat custom ${target.token} (${target.label}) berhasil dihapus.`,
       {
@@ -592,19 +620,9 @@ export function TabPengaturan({
 
     await savePerumahanPatch(
       {
-        pengaturan_surat: {
-          ...perumahan.pengaturan_surat,
-          kop_baris_1: kop1,
-          kop_baris_2: kop2,
-          kop_baris_3: kop3,
-          format_nomor_surat: fmtNomor,
-          nama_penandatangan: namaTtd,
-          jabatan_penandatangan: jabatanTtd,
-          stempel_ttd_url: stempelUrl,
-          variabel_custom: customVars,
+        pengaturan_surat: buildPengaturanSuratPayload({
           variabel_standar_nonaktif: nextDisabled,
-          variabel_standar_urutan: standardVarOrder,
-        },
+        }),
       },
       isCurrentlyDisabled
         ? `Variabel standar ${token} (${label}) diaktifkan kembali.`
@@ -626,19 +644,9 @@ export function TabPengaturan({
 
     await savePerumahanPatch(
       {
-        pengaturan_surat: {
-          ...perumahan.pengaturan_surat,
-          kop_baris_1: kop1,
-          kop_baris_2: kop2,
-          kop_baris_3: kop3,
-          format_nomor_surat: fmtNomor,
-          nama_penandatangan: namaTtd,
-          jabatan_penandatangan: jabatanTtd,
-          stempel_ttd_url: stempelUrl,
-          variabel_custom: customVars,
+        pengaturan_surat: buildPengaturanSuratPayload({
           variabel_standar_nonaktif: [],
-          variabel_standar_urutan: standardVarOrder,
-        },
+        }),
       },
       'Seluruh 12 variabel standar kelurahan berhasil diaktifkan kembali.',
       {
@@ -661,19 +669,9 @@ export function TabPengaturan({
 
     await savePerumahanPatch(
       {
-        pengaturan_surat: {
-          ...perumahan.pengaturan_surat,
-          kop_baris_1: kop1,
-          kop_baris_2: kop2,
-          kop_baris_3: kop3,
-          format_nomor_surat: fmtNomor,
-          nama_penandatangan: namaTtd,
-          jabatan_penandatangan: jabatanTtd,
-          stempel_ttd_url: stempelUrl,
-          variabel_custom: customVars,
-          variabel_standar_nonaktif: disabledStandardVars,
+        pengaturan_surat: buildPengaturanSuratPayload({
           variabel_standar_urutan: nextTokens,
-        },
+        }),
       },
       `Urutan variabel ${moved} dipindahkan ke posisi #${targetIdx + 1}.`,
       {
@@ -691,19 +689,9 @@ export function TabPengaturan({
 
     await savePerumahanPatch(
       {
-        pengaturan_surat: {
-          ...perumahan.pengaturan_surat,
-          kop_baris_1: kop1,
-          kop_baris_2: kop2,
-          kop_baris_3: kop3,
-          format_nomor_surat: fmtNomor,
-          nama_penandatangan: namaTtd,
-          jabatan_penandatangan: jabatanTtd,
-          stempel_ttd_url: stempelUrl,
-          variabel_custom: customVars,
-          variabel_standar_nonaktif: disabledStandardVars,
+        pengaturan_surat: buildPengaturanSuratPayload({
           variabel_standar_urutan: [],
-        },
+        }),
       },
       'Urutan variabel standar dikembalikan ke urutan bawaan.',
       {
@@ -1364,25 +1352,13 @@ export function TabPengaturan({
               if (!isPimpinan) return;
               void savePerumahanPatch(
                 {
-                  pengaturan_surat: {
-                    ...perumahan.pengaturan_surat,
-                    kop_baris_1: kop1,
-                    kop_baris_2: kop2,
-                    kop_baris_3: kop3,
-                    format_nomor_surat: fmtNomor,
-                    nama_penandatangan: namaTtd,
-                    jabatan_penandatangan: jabatanTtd,
-                    stempel_ttd_url: stempelUrl,
-                    variabel_custom: customVars,
-                    variabel_standar_nonaktif: disabledStandardVars,
-                    variabel_standar_urutan: standardVarOrder,
-                  },
+                  pengaturan_surat: buildPengaturanSuratPayload(),
                 },
                 'Pengaturan Kop & Stempel Surat berhasil disimpan.',
                 {
                   kategori: 'Pengaturan & Backup',
                   jenis_aktivitas: 'Ubah Pengaturan Surat',
-                  detail: `Memperbarui kop surat, format nomor (${fmtNomor}), dan penandatangan (${namaTtd})`,
+                  detail: `Memperbarui kop surat, format nomor (${fmtNomor}), penandatangan (${namaTtd}), dan kolom TTD RW (${tampilkanTtdRw ? 'Aktif' : 'Nonaktif'})`,
                   target_info: fmtNomor,
                 }
               );
@@ -1440,6 +1416,129 @@ export function TabPengaturan({
                   }}
                   className="block w-full max-w-full min-h-[44px] sm:min-h-[40px] text-xs sm:text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100"
                 />
+              )}
+            </div>
+
+            {/* Penandatangan Kedua (Mengetahui — Ketua RW) */}
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Penandatangan Kedua (Mengetahui — Ketua RW)
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Menampilkan blok tanda tangan Ketua RW di sisi kiri sejajar dengan Ketua RT saat mencetak surat A4.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer select-none shrink-0">
+                  <input
+                    type="checkbox"
+                    disabled={!isPimpinan}
+                    checked={tampilkanTtdRw}
+                    onChange={(e) => setTampilkanTtdRw(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-700 rounded cursor-pointer disabled:cursor-not-allowed"
+                  />
+                  <span>Tampilkan kolom TTD Ketua RW di surat</span>
+                </label>
+              </div>
+
+              {tampilkanTtdRw && (
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Label Mengetahui
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!isPimpinan}
+                        value={labelMengetahuiRw}
+                        onChange={(e) => setLabelMengetahuiRw(e.target.value)}
+                        placeholder="Mengetahui,"
+                        className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Jabatan
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!isPimpinan}
+                        value={jabatanTtdRw}
+                        onChange={(e) => setJabatanTtdRw(e.target.value)}
+                        placeholder="Ketua RW"
+                        className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Nama Ketua RW (Opsional)
+                      </label>
+                      <input
+                        type="text"
+                        disabled={!isPimpinan}
+                        value={namaTtdRw}
+                        onChange={(e) => setNamaTtdRw(e.target.value)}
+                        placeholder="Kosongkan untuk garis TTD basah"
+                        className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 disabled:bg-slate-50 dark:disabled:bg-slate-800/60"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 -mt-2">
+                    Jika Nama Ketua RW dikosongkan, surat akan menampilkan garis titik-titik{' '}
+                    <span className="font-mono">( ........................................ )</span>{' '}
+                    untuk diisi/ditandatangani basah oleh Ketua RW.
+                  </p>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Stempel/TTD Ketua RW (Opsional)
+                    </label>
+                    {stempelRwUrl && (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <img
+                          src={stempelRwUrl}
+                          alt="Stempel & TTD Ketua RW"
+                          referrerPolicy="no-referrer"
+                          className="h-20 max-w-full object-contain rounded-lg border border-slate-200 dark:border-slate-700 p-1 bg-white"
+                        />
+                        {isPimpinan && (
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => {
+                              setStempelRwUrl('');
+                              void savePerumahanPatch(
+                                {
+                                  pengaturan_surat: buildPengaturanSuratPayload({
+                                    stempel_ttd_rw_url: '',
+                                  }),
+                                },
+                                'Gambar stempel/TTD Ketua RW dihapus (kembali ke ruang TTD basah).'
+                              );
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-800 rounded-lg cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Hapus Gambar</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {isPimpinan && (
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleUploadStempelRw(f);
+                        }}
+                        className="block w-full max-w-full min-h-[44px] sm:min-h-[40px] text-xs sm:text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 dark:file:bg-slate-800 file:text-slate-900 dark:file:text-slate-100"
+                      />
+                    )}
+                  </div>
+                </div>
               )}
             </div>
 

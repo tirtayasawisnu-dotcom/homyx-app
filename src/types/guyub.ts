@@ -155,6 +155,11 @@ export interface PengaturanSurat {
   nama_penandatangan: string;
   jabatan_penandatangan: string;
   stempel_ttd_url?: string;
+  tampilkan_ttd_rw?: boolean;
+  label_mengetahui_rw?: string;
+  jabatan_penandatangan_rw?: string;
+  nama_penandatangan_rw?: string;
+  stempel_ttd_rw_url?: string;
   jenis_surat_tersedia: string[];
   variabel_custom?: CustomSuratVariable[];
   variabel_standar_nonaktif?: string[];

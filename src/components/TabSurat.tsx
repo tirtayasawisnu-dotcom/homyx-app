@@ -1742,33 +1742,96 @@ export function TabSurat({
                 </div>
               )}
 
-              {/* Stempel & Tanda Tangan Perumahan */}
-              <div className="pt-8 flex justify-end">
-                <div className="text-center w-full sm:w-64 max-w-[260px] space-y-2">
-                  <p className="text-sm">
-                    {perumahan.kota || 'Setempat'},{' '}
-                    {formatDateId(previewSurat.approved_at || new Date())}
-                  </p>
-                  <p className="text-sm font-semibold">
-                    {perumahan.pengaturan_surat?.jabatan_penandatangan}
-                  </p>
-                  <div className="h-24 flex items-center justify-center">
-                    {perumahan.pengaturan_surat?.stempel_ttd_url ? (
-                      <img
-                        src={perumahan.pengaturan_surat.stempel_ttd_url}
-                        alt="Stempel & Tanda Tangan RT"
-                        referrerPolicy="no-referrer"
-                        className="max-h-24 object-contain"
-                      />
+              {/* Stempel & Tanda Tangan Perumahan (2 Kolom RW + RT atau 1 Kolom RT) */}
+              {perumahan.pengaturan_surat?.tampilkan_ttd_rw !== false ? (
+                <div className="pt-8 grid grid-cols-2 gap-6 sm:gap-10 print:grid-cols-2 print:gap-10 items-start break-inside-avoid">
+                  {/* Kolom Kiri: Mengetahui — Ketua RW */}
+                  <div className="text-center flex flex-col items-center space-y-1.5">
+                    <p className="text-sm">
+                      {(perumahan.pengaturan_surat?.label_mengetahui_rw || '').trim() ||
+                        'Mengetahui,'}
+                    </p>
+                    <p className="text-sm font-semibold">
+                      {(perumahan.pengaturan_surat?.jabatan_penandatangan_rw || '').trim() ||
+                        'Ketua RW'}
+                    </p>
+                    <div className="h-20 w-full flex items-center justify-center">
+                      {perumahan.pengaturan_surat?.stempel_ttd_rw_url ? (
+                        <img
+                          src={perumahan.pengaturan_surat.stempel_ttd_rw_url}
+                          alt="Stempel & Tanda Tangan RW"
+                          referrerPolicy="no-referrer"
+                          className="max-h-20 object-contain"
+                        />
+                      ) : (
+                        <span className="sr-only">Ruang tanda tangan dan stempel Ketua RW</span>
+                      )}
+                    </div>
+                    {(perumahan.pengaturan_surat?.nama_penandatangan_rw || '').trim() ? (
+                      <p className="text-sm font-bold underline">
+                        {perumahan.pengaturan_surat?.nama_penandatangan_rw?.trim()}
+                      </p>
                     ) : (
-                      <div className="text-xs text-slate-400 italic">[Tanda Tangan & Stempel]</div>
+                      <p className="text-sm font-medium tracking-tight text-slate-800 whitespace-nowrap">
+                        ( ........................................ )
+                      </p>
                     )}
                   </div>
-                  <p className="text-sm font-bold underline">
-                    {perumahan.pengaturan_surat?.nama_penandatangan}
-                  </p>
+
+                  {/* Kolom Kanan: Ketua RT */}
+                  <div className="text-center flex flex-col items-center space-y-1.5">
+                    <p className="text-sm">
+                      {perumahan.kota || 'Setempat'},{' '}
+                      {formatDateId(previewSurat.approved_at || new Date())}
+                    </p>
+                    <p className="text-sm font-semibold">
+                      {perumahan.pengaturan_surat?.jabatan_penandatangan}
+                    </p>
+                    <div className="h-20 w-full flex items-center justify-center">
+                      {perumahan.pengaturan_surat?.stempel_ttd_url ? (
+                        <img
+                          src={perumahan.pengaturan_surat.stempel_ttd_url}
+                          alt="Stempel & Tanda Tangan RT"
+                          referrerPolicy="no-referrer"
+                          className="max-h-20 object-contain"
+                        />
+                      ) : (
+                        <div className="text-xs text-slate-400 italic">[Tanda Tangan & Stempel]</div>
+                      )}
+                    </div>
+                    <p className="text-sm font-bold underline">
+                      {perumahan.pengaturan_surat?.nama_penandatangan}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="pt-8 flex justify-end break-inside-avoid">
+                  <div className="text-center w-full sm:w-64 max-w-[260px] space-y-2">
+                    <p className="text-sm">
+                      {perumahan.kota || 'Setempat'},{' '}
+                      {formatDateId(previewSurat.approved_at || new Date())}
+                    </p>
+                    <p className="text-sm font-semibold">
+                      {perumahan.pengaturan_surat?.jabatan_penandatangan}
+                    </p>
+                    <div className="h-24 flex items-center justify-center">
+                      {perumahan.pengaturan_surat?.stempel_ttd_url ? (
+                        <img
+                          src={perumahan.pengaturan_surat.stempel_ttd_url}
+                          alt="Stempel & Tanda Tangan RT"
+                          referrerPolicy="no-referrer"
+                          className="max-h-24 object-contain"
+                        />
+                      ) : (
+                        <div className="text-xs text-slate-400 italic">[Tanda Tangan & Stempel]</div>
+                      )}
+                    </div>
+                    <p className="text-sm font-bold underline">
+                      {perumahan.pengaturan_surat?.nama_penandatangan}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
