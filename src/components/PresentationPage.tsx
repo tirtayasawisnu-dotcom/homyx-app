@@ -1,17 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Download,
   FileText,
+  Loader2,
   Presentation,
+  RefreshCw,
   ShieldCheck,
   Users,
   Wallet,
 } from 'lucide-react';
 import { HomyxLogo } from './HomyxLogo';
 import { ThemeToggleButton, useTheme } from '../contexts/ThemeContext';
+import {
+  buildHomyxPresentationPdf,
+  loadHomyxLogoDataUrl,
+  PRESENTATION_PDF_FILENAME,
+} from '../utils/presentationPdfGenerator';
 
 interface PresentationPageProps {
   onNavigate?: (path: string) => void;
@@ -84,9 +91,9 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     kicker: 'Panduan Warga (Bagian 1)',
     title: 'Cara Masuk & Pengaturan Awal bagi Warga',
     summary:
-      'Alur 4 langkah dari membuka https://warga.homyx.id (Akses Web & PWA — install langsung dari Chrome/Safari di HP Android & iPhone), login No. HP + PIN awal 123456, hingga mengganti PIN pribadi.',
+      'Alur 4 langkah dari membuka https://warga.homyx.id di browser HP lalu memasangnya sebagai aplikasi web (PWA) lewat "Tambahkan ke Layar Utama / Install App", login No. HP + PIN awal 123456, hingga mengganti PIN pribadi.',
     highlights: [
-      'Akses Web & PWA langsung dari Chrome/Safari di HP Android & iPhone',
+      'Pasang langsung sebagai aplikasi web (PWA) dari browser di https://warga.homyx.id ("Tambahkan ke Layar Utama / Install App")',
       'Login dengan Nomor HP / Email terdaftar + PIN awal 123456',
       'Segera ubah PIN lewat ikon Profil (pojok kanan atas) -> Ganti PIN',
       'Panduan jika lupa PIN (Lupa PIN Email / Reset PIN via Pengurus)',
@@ -163,11 +170,11 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     kicker: 'Kepercayaan & Transparansi',
     title: 'Keamanan Dana, Legalitas Resmi & Skema Berlangganan',
     summary:
-      'Poin penenang untuk rapat warga: iuran 100% langsung masuk ke rekening/QRIS RT/RW tanpa potongan, dokumen tersimpan di penyimpanan privat yang aman, dan perpanjangan langganan pengurus didukung pembayaran Virtual Account Bank resmi secara otomatis.',
+      'Poin penenang untuk rapat warga: iuran 100% langsung masuk ke rekening/QRIS RT/RW tanpa potongan, uji coba gratis 30 hari, dilanjutkan Rp 300/KK/bulan atau Rp 3.000/KK/tahun dengan pembayaran otomatis via DOKU Virtual Account.',
     highlights: [
       'Iuran warga 100% langsung masuk ke rekening/QRIS RT/RW tanpa potongan',
       'Terdaftar PSE Komdigi & penyimpanan privat yang aman',
-      'Langganan per No. KK unik aktif dengan pembayaran Virtual Account Bank resmi otomatis',
+      'Uji coba gratis 30 hari, dilanjutkan Rp 300/KK/bulan atau Rp 3.000/KK/tahun via DOKU Virtual Account otomatis',
     ],
     audience: 'Umum',
   },
@@ -176,10 +183,10 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
     kicker: 'Penutup',
     title: 'Mari Mulai Bersama & Sesi Tanya Jawab',
     summary:
-      'Tiga langkah praktis seusai rapat warga beserta informasi kontak resmi portal Homyx Warga.',
+      'Tiga langkah praktis seusai rapat warga beserta informasi kontak resmi PT Homyx Digital Indonesia.',
     highlights: [
       '1) Pendataan awal KK & No. HP ke Pengurus RT/RW',
-      '2) Buka https://warga.homyx.id (Akses Web & PWA Chrome/Safari) & segera ganti PIN pribadi',
+      '2) Buka https://warga.homyx.id di browser lalu pilih "Tambahkan ke Layar Utama / Install App" (PWA) & ganti PIN pribadi',
       '3) Mulai gunakan layanan iuran, kas transparan, surat & SOS · Kontak: halo@homyx.id',
     ],
     audience: 'Umum',
@@ -189,8 +196,70 @@ const SLIDE_OUTLINE: SlidePreviewItem[] = [
 export function PresentationPage({ onNavigate }: PresentationPageProps) {
   const { isDark } = useTheme();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+  const [isGeneratingPreview, setIsGeneratingPreview] = useState(true);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [previewNonce, setPreviewNonce] = useState(0);
 
   const currentSlide = SLIDE_OUTLINE[activeIndex];
+
+  useEffect(() => {
+    let cancelled = false;
+    let createdUrl: string | null = null;
+
+    const buildPreview = async () => {
+      setIsGeneratingPreview(true);
+      setPdfError(null);
+      try {
+        const logoDataUrl = await loadHomyxLogoDataUrl();
+        const doc = buildHomyxPresentationPdf(logoDataUrl);
+        const blob = doc.output('blob');
+        createdUrl = URL.createObjectURL(blob);
+        if (cancelled) {
+          URL.revokeObjectURL(createdUrl);
+          return;
+        }
+        setPdfBlobUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return createdUrl;
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setPdfError(
+            err instanceof Error
+              ? err.message
+              : 'Gagal menyusun pratinjau PDF di browser.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsGeneratingPreview(false);
+        }
+      }
+    };
+
+    void buildPreview();
+
+    return () => {
+      cancelled = true;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [previewNonce]);
+
+  const handleDownloadPdf = async () => {
+    if (isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    try {
+      const logoDataUrl = await loadHomyxLogoDataUrl();
+      const doc = buildHomyxPresentationPdf(logoDataUrl);
+      doc.save(PRESENTATION_PDF_FILENAME);
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const handleBack = () => {
     if (onNavigate) {
@@ -228,14 +297,19 @@ export function PresentationPage({ onNavigate }: PresentationPageProps) {
 
           <div className="flex items-center gap-2 shrink-0">
             <ThemeToggleButton className="bg-white/10 hover:bg-white/20 text-white border-white/20" />
-            <a
-              href="/Presentasi-Homyx.pdf"
-              download="Presentasi-Homyx-Warga-Pengurus.pdf"
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg bg-white text-emerald-900 hover:bg-emerald-50 text-xs sm:text-sm font-semibold shadow-xs transition-colors"
+            <button
+              type="button"
+              disabled={isDownloadingPdf}
+              onClick={() => void handleDownloadPdf()}
+              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg bg-white text-emerald-900 hover:bg-emerald-50 disabled:opacity-60 text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer"
             >
-              <Download className="w-4 h-4 shrink-0" />
-              <span>Unduh PDF (12 Slide)</span>
-            </a>
+              {isDownloadingPdf ? (
+                <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 shrink-0" />
+              )}
+              <span>{isDownloadingPdf ? 'Menyiapkan PDF...' : 'Unduh PDF (12 Slide)'}</span>
+            </button>
           </div>
         </div>
       </header>
@@ -258,23 +332,43 @@ export function PresentationPage({ onNavigate }: PresentationPageProps) {
           </div>
 
           <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-            <a
-              href="/Presentasi-Homyx.pdf"
-              download="Presentasi-Homyx-Warga-Pengurus.pdf"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors"
+            <button
+              type="button"
+              disabled={isDownloadingPdf}
+              onClick={() => void handleDownloadPdf()}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
-              <Download className="w-4 h-4" />
-              <span>Download Presentasi-Homyx.pdf</span>
-            </a>
-            <a
-              href="/Presentasi-Homyx.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors"
-            >
-              <FileText className="w-4 h-4" />
-              <span>Buka PDF di Tab Baru</span>
-            </a>
+              {isDownloadingPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              <span>
+                {isDownloadingPdf
+                  ? 'Membuat PDF Terbaru...'
+                  : 'Download Presentasi-Homyx-Warga.pdf'}
+              </span>
+            </button>
+            {pdfBlobUrl ? (
+              <a
+                href={pdfBlobUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors"
+              >
+                <FileText className="w-4 h-4" />
+                <span>Buka PDF di Tab Baru</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-semibold opacity-70 cursor-not-allowed"
+              >
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Menyiapkan Pratinjau PDF...</span>
+              </button>
+            )}
           </div>
         </section>
 
@@ -343,25 +437,47 @@ export function PresentationPage({ onNavigate }: PresentationPageProps) {
               </div>
             </div>
 
-            {/* Embedded PDF Preview (Desktop-friendly) */}
+            {/* Embedded PDF Preview (Desktop-friendly, generated live in browser) */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Pratinjau Dokumen PDF Langsung
+                  Pratinjau Dokumen PDF Langsung (Otomatis Versi Terbaru)
                 </span>
-                <a
-                  href="/Presentasi-Homyx.pdf"
-                  download="Presentasi-Homyx-Warga-Pengurus.pdf"
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                <button
+                  type="button"
+                  disabled={isDownloadingPdf}
+                  onClick={() => void handleDownloadPdf()}
+                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline disabled:opacity-60 cursor-pointer"
                 >
-                  Simpan PDF ke Perangkat
-                </a>
+                  {isDownloadingPdf ? 'Menyiapkan...' : 'Simpan PDF ke Perangkat'}
+                </button>
               </div>
-              <iframe
-                src="/Presentasi-Homyx.pdf#view=FitH"
-                title="Pratinjau PDF Presentasi Homyx Warga"
-                className="w-full h-[420px] sm:h-[520px] bg-slate-100 dark:bg-slate-950"
-              />
+              {isGeneratingPreview ? (
+                <div className="w-full h-[420px] sm:h-[520px] bg-slate-100 dark:bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+                  <Loader2 className="w-6 h-6 animate-spin text-emerald-600 dark:text-emerald-400" />
+                  <p className="text-xs font-medium">Menyusun 12 slide PDF terbaru di browser...</p>
+                </div>
+              ) : pdfError || !pdfBlobUrl ? (
+                <div className="w-full h-[320px] bg-slate-100 dark:bg-slate-950 flex flex-col items-center justify-center gap-3 p-6 text-center">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {pdfError || 'Pratinjau PDF belum tersedia.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewNonce((n) => n + 1)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Muat Ulang Pratinjau</span>
+                  </button>
+                </div>
+              ) : (
+                <iframe
+                  src={`${pdfBlobUrl}#view=FitH`}
+                  title="Pratinjau PDF Presentasi Homyx Warga"
+                  className="w-full h-[420px] sm:h-[520px] bg-slate-100 dark:bg-slate-950"
+                />
+              )}
             </div>
           </div>
 

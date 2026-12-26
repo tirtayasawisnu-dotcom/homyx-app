@@ -195,9 +195,13 @@ function drawSlideChrome(
   doc.line(16, PAGE_H - 11.5, PAGE_W - 16, PAGE_H - 11.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.6);
   setText(doc, COLORS.slate500);
-  doc.text('Materi Sosialisasi & Panduan Aplikasi Homyx Warga  |  Manajemen Warga & Lingkungan RT/RW', 16, PAGE_H - 6.2);
+  doc.text(
+    'Homyx Warga  |  PT Homyx Digital Indonesia  |  https://warga.homyx.id  |  halo@homyx.id',
+    16,
+    PAGE_H - 6.2
+  );
 
   doc.setFont('helvetica', 'bold');
   setText(doc, COLORS.emerald);
@@ -626,8 +630,8 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   const wargaSteps = [
     {
       step: 'LANGKAH 1',
-      title: 'Buka Web & Install PWA',
-      body: 'Buka https://warga.homyx.id di Chrome/Safari (HP Android & iPhone). Klik Install PWA di halaman login agar tampil layaknya aplikasi, lalu klik Masuk.',
+      title: 'Buka Web & Pasang PWA',
+      body: 'Buka https://warga.homyx.id di browser Chrome/Safari HP. Pasang langsung sebagai aplikasi web (PWA) lewat menu "Tambahkan ke Layar Utama / Install App", lalu klik Masuk.',
     },
     {
       step: 'LANGKAH 2',
@@ -889,7 +893,7 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     {
       step: 'TAHAP 4',
       title: 'Sosialisasi ke Warga',
-      body: 'Bagikan tautan https://warga.homyx.id ke grup WA warga. Warga bisa langsung akses Web atau Install PWA (Chrome/Safari) lalu login No. HP/Email + PIN awal 123456.',
+      body: 'Bagikan tautan https://warga.homyx.id ke grup WA warga. Warga cukup buka di browser lalu pilih "Tambahkan ke Layar Utama / Install App" (PWA) dan login No. HP/Email + PIN awal 123456.',
     },
   ];
 
@@ -1118,13 +1122,13 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
       footer: 'Patuh UU PDP · Penyimpanan privat yang aman.',
     },
     {
-      badge: 'BIAYA SANGAT RINGAN',
-      title: 'Per No. KK Aktif & Virtual Account Bank',
+      badge: 'SKEMA BERLANGGANAN',
+      title: 'Gratis 30 Hari · Rp 300/KK/Bln',
       accent: COLORS.amberDark,
       soft: COLORS.amberSoft,
       border: COLORS.amberBorder,
-      body: 'Tersedia uji coba gratis bagi lingkungan baru. Setelahnya, biaya langganan dihitung per No. KK unik aktif (bukan per orang) dari kas RT. Perpanjangan langganan pengurus didukung pembayaran Virtual Account Bank resmi dengan aktivasi otomatis.',
-      footer: 'Aktivasi cepat & otomatis · Semua fitur termasuk.',
+      body: 'Uji coba gratis 30 hari penuh bagi lingkungan baru. Dilanjutkan Rp 300/KK/bulan atau Rp 3.000/KK/tahun (dihitung per No. KK unik aktif, bukan per orang) dengan pembayaran otomatis via DOKU Virtual Account.',
+      footer: 'DOKU Virtual Account otomatis · Semua fitur termasuk.',
     },
   ];
 
@@ -1184,8 +1188,8 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
     },
     {
       num: '2',
-      title: 'Aktivasi Akun & Ganti PIN',
-      desc: 'Buka https://warga.homyx.id (Akses Web & PWA — install langsung dari Chrome/Safari di HP Android & iPhone), login No. HP + PIN awal 123456, lalu ubah ke PIN pribadi.',
+      title: 'Pasang PWA & Ganti PIN',
+      desc: 'Buka https://warga.homyx.id di browser HP lalu pasang langsung sebagai aplikasi web (PWA) lewat "Tambahkan ke Layar Utama / Install App". Login No. HP + PIN awal 123456, lalu ubah PIN pribadi.',
     },
     {
       num: '3',
@@ -1232,9 +1236,58 @@ export function buildHomyxPresentationPdf(logoDataUrl?: string): jsPDF {
   setText(doc, COLORS.white);
   doc.text('Terima Kasih — Sesi Tanya Jawab', 43, 141);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.6);
+  doc.setFontSize(8.1);
   setText(doc, COLORS.emeraldBorder);
-  doc.text('Portal Resmi: https://warga.homyx.id   |   Email: halo@homyx.id   |   PSE Komdigi: 120800032157600010001', 43, 147.2);
+  doc.text(
+    'PT Homyx Digital Indonesia  |  https://warga.homyx.id  |  halo@homyx.id  |  PSE Komdigi: 120800032157600010001',
+    43,
+    147.2
+  );
 
   return doc;
+}
+
+export const PRESENTATION_PDF_FILENAME = 'Presentasi-Homyx-Warga-Pengurus.pdf';
+
+let cachedHomyxLogoDataUrl: string | undefined;
+
+export async function loadHomyxLogoDataUrl(): Promise<string | undefined> {
+  if (cachedHomyxLogoDataUrl) return cachedHomyxLogoDataUrl;
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') return undefined;
+
+  try {
+    const response = await fetch('/homyx-logo.jpg', { cache: 'force-cache' });
+    if (!response.ok) return undefined;
+    const blob = await response.blob();
+    const dataUrl = await new Promise<string | undefined>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        resolve(typeof reader.result === 'string' ? reader.result : undefined);
+      };
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(blob);
+    });
+    if (dataUrl) {
+      cachedHomyxLogoDataUrl = dataUrl;
+    }
+    return dataUrl;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function generateHomyxPresentationPdfDoc(): Promise<jsPDF> {
+  const logoDataUrl = await loadHomyxLogoDataUrl();
+  return buildHomyxPresentationPdf(logoDataUrl);
+}
+
+export async function generateHomyxPresentationPdfBlobUrl(): Promise<string> {
+  const doc = await generateHomyxPresentationPdfDoc();
+  const blob = doc.output('blob');
+  return URL.createObjectURL(blob);
+}
+
+export async function downloadHomyxPresentationPdf(): Promise<void> {
+  const doc = await generateHomyxPresentationPdfDoc();
+  doc.save(PRESENTATION_PDF_FILENAME);
 }

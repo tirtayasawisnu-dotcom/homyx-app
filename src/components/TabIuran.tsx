@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   Ban,
@@ -1217,6 +1217,152 @@ export function TabIuran({
     }
     return [];
   }, [perumahan.pos_iuran_rutin, tarifBulanan]);
+
+  // Auto-generate monthly routine bills for active KKs once per period when Pengurus opens TabIuran
+  const autoBillExecutedKeyRef = useRef<string | null>(null);
+  const autoBillInFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (isWarga || !isPengurus || !perumahan?.id || perumahan.id === 'global_admin') {
+      return;
+    }
+    if (activeResidents.length === 0) {
+      return;
+    }
+
+    const nowDate = new Date();
+    const curMonth = nowDate.getMonth() + 1;
+    const curYear = nowDate.getFullYear();
+    const curPeriodeKey = formatPeriodeBulan(curYear, curMonth);
+    const guardKey = `homyx_autobill_${perumahan.id}_${curYear}_${curMonth}`;
+
+    if (autoBillExecutedKeyRef.current === guardKey || autoBillInFlightRef.current) {
+      return;
+    }
+
+    try {
+      if (
+        window.sessionStorage.getItem(guardKey) === '1' ||
+        window.localStorage.getItem(guardKey) === '1'
+      ) {
+        autoBillExecutedKeyRef.current = guardKey;
+        return;
+      }
+    } catch {
+      // Ignore storage access restrictions in private/embedded webviews
+    }
+
+    const applicablePos = routinePosBreakdown.filter(
+      (item) =>
+        item &&
+        item.nama &&
+        Number(item.nominal) > 0 &&
+        (!item.berlaku_mulai || item.berlaku_mulai <= curPeriodeKey)
+    );
+    const applicablePosSum = applicablePos.reduce(
+      (sum, item) => sum + Math.max(0, Number(item.nominal || 0)),
+      0
+    );
+    const effectiveNominal =
+      applicablePosSum > 0
+        ? applicablePosSum
+        : tarifBulanan > 0
+        ? tarifBulanan
+        : Math.max(0, Number(massalNominal || 0));
+
+    if (effectiveNominal <= 0) {
+      return;
+    }
+
+    const hasMissingBillForCurrentPeriod = activeResidents.some((w) => {
+      const existingTagihan = getTagihanForResidentMonth(w, curMonth, curYear);
+      const existingPay = getPaymentForResidentMonth(w, curMonth, curYear);
+      return !existingTagihan && !existingPay;
+    });
+
+    const markGuardDone = () => {
+      autoBillExecutedKeyRef.current = guardKey;
+      try {
+        window.sessionStorage.setItem(guardKey, '1');
+        window.localStorage.setItem(guardKey, '1');
+      } catch {
+        // Ignore storage write errors
+      }
+    };
+
+    if (!hasMissingBillForCurrentPeriod) {
+      markGuardDone();
+      return;
+    }
+
+    const effectiveRincianPos: RincianPosSnapshotItem[] =
+      applicablePos.length > 0 && applicablePosSum === effectiveNominal
+        ? applicablePos.map((item) => ({
+            id: item.id,
+            nama: item.nama,
+            nominal: Math.max(0, Number(item.nominal)),
+          }))
+        : resolveEffectiveRincianPos(
+            undefined,
+            effectiveNominal,
+            routinePosBreakdown,
+            curPeriodeKey
+          );
+
+    const monthName = NAMA_BULAN_ID[curMonth - 1];
+    let cancelled = false;
+
+    // Brief settle delay so initial Firestore snapshots for tagihanList/iuranList populate first
+    const timerId = window.setTimeout(() => {
+      if (cancelled || autoBillInFlightRef.current || autoBillExecutedKeyRef.current === guardKey) {
+        return;
+      }
+      autoBillInFlightRef.current = true;
+      autoBillExecutedKeyRef.current = guardKey;
+
+      void generateMassalTagihanIuran(
+        perumahan.id,
+        {
+          bulan: curMonth,
+          tahun: curYear,
+          nominal: effectiveNominal,
+          rincian_pos: effectiveRincianPos.length > 0 ? effectiveRincianPos : undefined,
+          keterangan: `Iuran Rutin ${monthName} ${curYear}`,
+          perbarui_belum_bayar: false,
+        },
+        auditActor
+      )
+        .then((result) => {
+          markGuardDone();
+          if (!cancelled && result.createdCount > 0) {
+            setFeedback(
+              `Tagihan iuran bulan ${monthName} ${curYear} otomatis diterbitkan untuk ${result.createdCount} KK.`
+            );
+          }
+        })
+        .catch(() => {
+          // Keep in-memory ref guarded for this session to avoid retry loops; manual button remains available
+        })
+        .finally(() => {
+          autoBillInFlightRef.current = false;
+        });
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+    };
+  }, [
+    isWarga,
+    isPengurus,
+    perumahan?.id,
+    activeResidents,
+    routinePosBreakdown,
+    tarifBulanan,
+    massalNominal,
+    scopedTagihanList,
+    scopedIuranList,
+  ]);
 
   // Reads rincian_pos snapshot from a bill/payment document (plus any paid supplemental bills for that month)
   const getReceiptRincianPos = (
