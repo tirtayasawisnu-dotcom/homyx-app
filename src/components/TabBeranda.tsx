@@ -35,6 +35,7 @@ import {
   submitWargaIuranProof,
 } from '../services/perumahanService';
 import { sanitizeSafeHttpUrl } from '../utils/urlSafety';
+import { sendHomyxPush } from '../utils/webPush';
 import type {
   CmsContent,
   IuranSekaliBayar,
@@ -510,6 +511,14 @@ export function TabBeranda({
         detail: `Menerbitkan pengumuman "${judulVal}"${infoPenting ? ' (Penting)' : ''}`,
         target_info: judulVal,
       });
+      void sendHomyxPush({
+        perumahanId: perumahan.id,
+        target: 'warga',
+        title: 'Pengumuman Baru',
+        body: infoPenting ? `[Penting] ${judulVal} — ${infoIsi.trim().slice(0, 140)}` : `${judulVal} — ${infoIsi.trim().slice(0, 140)}`,
+        tag: `homyx-pengumuman-${Date.now()}`,
+        url: '/?tab=pengumuman',
+      });
       setInfoJudul('');
       setInfoIsi('');
       setInfoPenting(false);
@@ -567,6 +576,14 @@ export function TabBeranda({
           status: 'baru',
           created_at: serverTimestamp(),
           updated_at: serverTimestamp(),
+        });
+        void sendHomyxPush({
+          perumahanId: perumahan.id,
+          target: 'pengurus',
+          title: 'Laporan Warga Baru',
+          body: `${currentWarga?.nama || 'Warga'} (Rumah ${currentWarga?.no_rumah || '-'}) — [${lapKategori}] ${lapJudul.trim()}`,
+          tag: `homyx-laporan-${Date.now()}`,
+          url: '/?tab=laporan',
         });
         setLapFeedback('Laporan terkirim ke pengurus & keamanan.');
       }

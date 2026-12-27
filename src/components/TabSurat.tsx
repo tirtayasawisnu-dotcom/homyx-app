@@ -42,6 +42,7 @@ import {
 } from '../utils/cloudinaryUploader';
 import { getSignedR2Url, isR2PrivateSuratUrl } from '../utils/r2Uploader';
 import { formatDateId } from '../utils/imageCompressor';
+import { sendHomyxPush } from '../utils/webPush';
 import {
   getOrderedStandardSuratVariables,
   mergeTemplateRedaksi,
@@ -569,6 +570,17 @@ export function TabSurat({
       }
 
       await addDoc(collection(db, 'perumahan', perumahan.id, 'pengajuan_surat'), payload);
+
+      void sendHomyxPush({
+        perumahanId: perumahan.id,
+        target: 'pengurus',
+        title: 'Pengajuan Surat Baru',
+        body: `${currentWarga?.nama || 'Warga'}${
+          currentWarga?.no_rumah ? ` (Rumah ${currentWarga.no_rumah})` : ''
+        } mengajukan ${String(payload.jenis_surat || 'Surat Pengantar')}.`,
+        tag: `homyx-surat-baru-${Date.now()}`,
+        url: '/?tab=surat',
+      });
 
       // Persist applicant biodata & custom values to users_pii so subsequent letters auto-fill
       if (userUid) {

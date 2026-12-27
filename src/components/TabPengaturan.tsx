@@ -64,6 +64,7 @@ import {
   SURAT_TEMPLATE_VARIABLES,
   toCustomSuratToken,
 } from '../utils/suratTemplateUtils';
+import { PushNotificationToggle } from './PushNotificationToggle';
 
 interface TabPengaturanProps {
   perumahan: Perumahan;
@@ -872,6 +873,13 @@ export function TabPengaturan({
           </button>
         )}
       </div>
+
+      <PushNotificationToggle
+        perumahanId={perumahan.id}
+        role={role}
+        nama={actorNama}
+        variant="card"
+      />
 
       {/* 5 Sub-Tabs */}
       <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap gap-1.5 p-1.5 sm:p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg">

@@ -9,6 +9,7 @@ import {
   FileText,
   KeyRound,
   LogOut,
+  Megaphone,
   Menu,
   MessageSquareWarning,
   Moon,
@@ -37,7 +38,12 @@ export interface DashboardNavGroup {
   items: DashboardNavItem[];
 }
 
-export type DashboardNotificationCategory = 'darurat' | 'iuran' | 'surat' | 'laporan';
+export type DashboardNotificationCategory =
+  | 'darurat'
+  | 'iuran'
+  | 'surat'
+  | 'laporan'
+  | 'pengumuman';
 
 export interface DashboardNotificationItem {
   id: string;
@@ -48,6 +54,7 @@ export interface DashboardNotificationItem {
   timeLabel?: string;
   timestampMs: number;
   urgent?: boolean;
+  unread?: boolean;
   actionLabel?: string;
   onClick: () => void;
 }
@@ -56,6 +63,12 @@ export interface DashboardNotificationCenterConfig {
   items: DashboardNotificationItem[];
   allowedCategories: DashboardNotificationCategory[];
   emptyMessage?: string;
+  badgeCount?: number;
+  badgeLabel?: string;
+  onOpen?: () => void;
+  onClose?: () => void;
+  onMarkAllRead?: () => void;
+  footerContent?: ReactNode;
 }
 
 interface DashboardShellProps {
@@ -70,6 +83,7 @@ interface DashboardShellProps {
   onSignOut: () => void;
   onOpenBugReport?: () => void;
   onOpenChangePin?: () => void;
+  accountMenuExtra?: ReactNode;
   alertAction?: {
     count: number;
     tone: 'amber' | 'rose';
@@ -104,6 +118,7 @@ export function DashboardShell({
   onSignOut,
   onOpenBugReport,
   onOpenChangePin,
+  accountMenuExtra,
   alertAction,
   notificationCenter,
   topNotices,
@@ -138,12 +153,16 @@ export function DashboardShell({
         !notifMenuRef.current.contains(event.target as Node)
       ) {
         setNotifMenuOpen(false);
+        notificationCenter?.onClose?.();
       }
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setAccountMenuOpen(false);
-        setNotifMenuOpen(false);
+        if (notifMenuOpen) {
+          setNotifMenuOpen(false);
+          notificationCenter?.onClose?.();
+        }
       }
     };
     document.addEventListener('mousedown', handlePointerDown);
@@ -152,7 +171,7 @@ export function DashboardShell({
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [accountMenuOpen, notifMenuOpen]);
+  }, [accountMenuOpen, notifMenuOpen, notificationCenter]);
 
   useEffect(() => {
     if (!mobileDrawerOpen) return;
@@ -374,6 +393,25 @@ export function DashboardShell({
                   iconWrapClass:
                     'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400',
                 },
+                pengumuman: {
+                  label: 'Pengumuman',
+                  icon: Megaphone,
+                  badgeClass:
+                    'bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+                  iconWrapClass:
+                    'bg-teal-100 dark:bg-teal-950/80 text-teal-700 dark:text-teal-400',
+                },
+              };
+
+              const displayBadgeCount =
+                typeof notificationCenter.badgeCount === 'number'
+                  ? notificationCenter.badgeCount
+                  : totalCount;
+              const badgeSuffix = notificationCenter.badgeLabel || 'Menunggu';
+
+              const closeNotifMenu = () => {
+                setNotifMenuOpen(false);
+                notificationCenter.onClose?.();
               };
 
               return (
@@ -382,13 +420,21 @@ export function DashboardShell({
                     type="button"
                     onClick={() => {
                       setAccountMenuOpen(false);
-                      setNotifMenuOpen((prev) => !prev);
+                      setNotifMenuOpen((prev) => {
+                        const next = !prev;
+                        if (next) {
+                          notificationCenter.onOpen?.();
+                        } else {
+                          notificationCenter.onClose?.();
+                        }
+                        return next;
+                      });
                     }}
                     aria-haspopup="dialog"
                     aria-expanded={notifMenuOpen}
                     aria-label={
-                      totalCount > 0
-                        ? `Pusat Notifikasi (${totalCount} menunggu)`
+                      displayBadgeCount > 0
+                        ? `Pusat Notifikasi (${displayBadgeCount} ${badgeSuffix.toLowerCase()})`
                         : 'Pusat Notifikasi'
                     }
                     title="Pusat Notifikasi"
@@ -399,7 +445,7 @@ export function DashboardShell({
                     }`}
                   >
                     <Bell className="w-4 h-4 shrink-0" />
-                    {totalCount > 0 && (
+                    {displayBadgeCount > 0 && (
                       <span
                         className={`text-[11px] font-mono tabular-nums font-bold px-1.5 py-0.5 rounded-md ${
                           urgentCount > 0
@@ -407,7 +453,7 @@ export function DashboardShell({
                             : 'bg-amber-400 text-slate-950'
                         }`}
                       >
-                        {totalCount > 99 ? '99+' : totalCount}
+                        {displayBadgeCount > 99 ? '99+' : displayBadgeCount}
                       </span>
                     )}
                   </button>
@@ -425,7 +471,7 @@ export function DashboardShell({
                             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                               Pusat Notifikasi
                             </h3>
-                            {totalCount > 0 && (
+                            {displayBadgeCount > 0 && (
                               <span
                                 className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded ${
                                   urgentCount > 0
@@ -433,7 +479,7 @@ export function DashboardShell({
                                     : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
                                 }`}
                               >
-                                {totalCount} Menunggu
+                                {displayBadgeCount} {badgeSuffix}
                               </span>
                             )}
                           </div>
@@ -441,14 +487,25 @@ export function DashboardShell({
                             Khusus lingkungan {workspaceName}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setNotifMenuOpen(false)}
-                          aria-label="Tutup notifikasi"
-                          className="p-1.5 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {notificationCenter.onMarkAllRead && displayBadgeCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => notificationCenter.onMarkAllRead?.()}
+                              className="px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg cursor-pointer"
+                            >
+                              Tandai dibaca
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={closeNotifMenu}
+                            aria-label="Tutup notifikasi"
+                            className="p-1.5 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
 
                       {/* Category Filter Strip */}
@@ -473,6 +530,7 @@ export function DashboardShell({
                               iuran: 'Iuran',
                               surat: 'Surat',
                               laporan: 'Laporan',
+                              pengumuman: 'Pengumuman',
                             };
                             return (
                               <button
@@ -519,12 +577,14 @@ export function DashboardShell({
                                 key={item.id}
                                 type="button"
                                 onClick={() => {
-                                  setNotifMenuOpen(false);
+                                  closeNotifMenu();
                                   item.onClick();
                                 }}
                                 className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${
                                   item.urgent
                                     ? 'bg-rose-50/70 dark:bg-rose-950/35 hover:bg-rose-100/70 dark:hover:bg-rose-950/60'
+                                    : item.unread
+                                    ? 'bg-emerald-50/50 dark:bg-emerald-950/25 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                                     : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                                 }`}
                               >
@@ -535,11 +595,19 @@ export function DashboardShell({
                                 </span>
                                 <div className="min-w-0 flex-1 space-y-1">
                                   <div className="flex items-center justify-between gap-2">
-                                    <span
-                                      className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded border ${meta.badgeClass}`}
-                                    >
-                                      {meta.label}
-                                    </span>
+                                    <div className="flex items-center gap-1.5">
+                                      <span
+                                        className={`inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded border ${meta.badgeClass}`}
+                                      >
+                                        {meta.label}
+                                      </span>
+                                      {item.unread && (
+                                        <span
+                                          className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0"
+                                          aria-label="Baru"
+                                        />
+                                      )}
+                                    </div>
                                     {item.timeLabel && (
                                       <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
                                         {item.timeLabel}
@@ -571,6 +639,12 @@ export function DashboardShell({
                           })
                         )}
                       </div>
+
+                      {notificationCenter.footerContent && (
+                        <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900">
+                          {notificationCenter.footerContent}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -655,6 +729,12 @@ export function DashboardShell({
                     {userSubLabel ? ` · ${userSubLabel}` : ''}
                   </p>
                 </div>
+
+                {accountMenuExtra && (
+                  <div className="px-2 pt-2 pb-1 border-b border-slate-100 dark:border-slate-800">
+                    {accountMenuExtra}
+                  </div>
+                )}
 
                 <div className="p-1.5 space-y-0.5">
                   {onOpenChangePin && (

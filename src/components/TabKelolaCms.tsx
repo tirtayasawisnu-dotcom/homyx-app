@@ -35,6 +35,7 @@ import {
   uploadImageToCloudinary,
 } from '../utils/cloudinaryUploader';
 import { formatDateTimeId } from '../utils/imageCompressor';
+import { sendHomyxPush } from '../utils/webPush';
 
 interface TabKelolaCmsProps {
   userUid: string;
@@ -353,6 +354,17 @@ export function TabKelolaCms({
           detail: `Membuat konten baru "${cleanTitle}" [${category}] untuk target ${perumahanNameMap[effectivePerumahanId] || effectivePerumahanId} (Status: ${status})`,
           target_info: `${docRef.id} · ${cleanTitle}`,
         });
+
+        if (status === 'published' && effectivePerumahanId && effectivePerumahanId !== 'ALL') {
+          void sendHomyxPush({
+            perumahanId: effectivePerumahanId,
+            target: 'warga',
+            title: 'Pengumuman Baru',
+            body: `${cleanTitle} — ${cleanContent.slice(0, 140)}`,
+            tag: `homyx-pengumuman-${docRef.id}`,
+            url: '/?tab=pengumuman',
+          });
+        }
 
         setFeedback(`Konten "${cleanTitle}" berhasil disimpan ke cms_contents.`);
       }

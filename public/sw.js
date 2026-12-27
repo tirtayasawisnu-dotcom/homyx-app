@@ -1,5 +1,7 @@
-/* Homyx Warga Service Worker — Anti-Stuck CSS & Assets Strategy */
-const CACHE_NAME = 'homyx-warga-v5';
+/* Homyx Warga Service Worker — Anti-Stuck CSS & Assets Strategy + Web Push */
+importScripts('/push-sw.js');
+
+const CACHE_NAME = 'homyx-warga-v6';
 
 const STATIC_ICON_PATHS = new Set([
   '/favicon.svg',
@@ -93,6 +95,7 @@ self.addEventListener('fetch', (event) => {
   // Never intercept service worker script, manifest, well-known, or API routes
   if (
     url.pathname === '/sw.js' ||
+    url.pathname === '/push-sw.js' ||
     url.pathname === '/manifest.webmanifest' ||
     url.pathname.startsWith('/.well-known/') ||
     url.pathname.startsWith('/api/')

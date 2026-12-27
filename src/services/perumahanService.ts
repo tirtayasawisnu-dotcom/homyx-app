@@ -30,6 +30,7 @@ import type {
   WargaPrivatePii,
 } from '../types/guyub';
 import { downloadTextFile, exportToCsv, NAMA_BULAN_ID } from '../utils/imageCompressor';
+import { sendHomyxPush } from '../utils/webPush';
 import {
   appendAuditLogToBatch,
   recordAdminActivity,
@@ -423,6 +424,18 @@ export async function approveSuratWithNumber(
           : `Menolak pengajuan ${surat.jenis_surat} milik ${surat.pemohon_nama} (${surat.no_rumah || '-'})`,
       target_info: `${surat.pemohon_nama} (${surat.no_rumah || '-'})`,
     });
+
+    if (decision === 'disetujui' && surat.pemohon_uid) {
+      void sendHomyxPush({
+        perumahanId,
+        target: 'user',
+        targetUid: surat.pemohon_uid,
+        title: 'Surat Anda Sudah Siap',
+        body: `${surat.jenis_surat}${generatedNumber ? ` (No. ${generatedNumber})` : ''} telah disetujui pengurus dan siap diunduh/dicetak.`,
+        tag: `homyx-surat-siap-${surat.id}`,
+        url: '/?tab=surat',
+      });
+    }
 
     return generatedNumber;
   } catch (error) {
@@ -1698,6 +1711,20 @@ export async function submitWargaIuranProof(
         updated_at: serverTimestamp(),
       });
     }
+
+    const bulanNama = NAMA_BULAN_ID[(Number(payload.periode_bulan) || 1) - 1] || '';
+    void sendHomyxPush({
+      perumahanId,
+      target: 'pengurus',
+      title: 'Bukti Iuran Baru',
+      body: `${safeNamaWarga} (Rumah ${safeNoRumah}) mengunggah bukti pembayaran ${
+        payload.tipe === 'sekali_bayar'
+          ? 'iuran sekali bayar'
+          : `iuran ${bulanNama} ${payload.periode_tahun}`
+      } sebesar Rp${lockedNominal.toLocaleString('id-ID')}.`,
+      tag: `homyx-iuran-baru-${batchId}`,
+      url: '/?tab=iuran',
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -1834,6 +1861,19 @@ export async function submitMultiMonthWargaIuranProof(
         updated_at: serverTimestamp(),
       });
     }
+
+    const periodeText =
+      payload.periodes.length === 1
+        ? `${NAMA_BULAN_ID[(payload.periodes[0].bulan || 1) - 1] || ''} ${payload.periodes[0].tahun}`
+        : `${payload.periodes.length} bulan`;
+    void sendHomyxPush({
+      perumahanId,
+      target: 'pengurus',
+      title: 'Bukti Iuran Baru',
+      body: `${safeNamaWarga} (Rumah ${safeNoRumah}) mengunggah bukti transfer iuran ${periodeText}. Mohon verifikasi.`,
+      tag: `homyx-iuran-baru-${batchId}`,
+      url: '/?tab=iuran',
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -1946,6 +1986,20 @@ export async function verifyBatchWargaIuranPayments(
       OperationType.UPDATE,
       `perumahan/${perumahanId}/pembayaran_iuran/${first.id}`
     );
+  }
+
+  if (decision === 'lunas' && first.uid_warga) {
+    void sendHomyxPush({
+      perumahanId,
+      target: 'user',
+      targetUid: first.uid_warga,
+      title: 'Iuran Dikonfirmasi Lunas',
+      body: `Pembayaran iuran ${
+        payments.length > 1 ? `${payments.length} bulan (${periodLabels})` : `periode ${periodLabels}`
+      } sebesar Rp${totalNominal.toLocaleString('id-ID')} telah diverifikasi lunas.`,
+      tag: `homyx-iuran-lunas-${first.id}`,
+      url: '/?tab=iuran',
+    });
   }
 }
 
@@ -2156,6 +2210,22 @@ export async function recordMultiMonthCashIuranPayment(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `perumahan/${perumahanId}/pembayaran_iuran`);
+  }
+
+  if (payload.uid_warga) {
+    void sendHomyxPush({
+      perumahanId,
+      target: 'user',
+      targetUid: payload.uid_warga,
+      title: 'Iuran Dikonfirmasi Lunas',
+      body: `Pembayaran tunai iuran ${
+        payload.periodes.length > 1
+          ? `${payload.periodes.length} bulan (${periodLabels})`
+          : `periode ${periodLabels}`
+      } sebesar Rp${resolvedTotalNominal.toLocaleString('id-ID')} telah dicatat lunas.`,
+      tag: `homyx-iuran-lunas-${batchId}`,
+      url: '/?tab=iuran',
+    });
   }
 }
 
@@ -3111,6 +3181,18 @@ export async function triggerSosAlert(
       status: 'aktif',
       created_at: serverTimestamp(),
       updated_at: serverTimestamp(),
+    });
+
+    void sendHomyxPush({
+      perumahanId,
+      target: 'pengurus',
+      title: 'SINYAL DARURAT',
+      body: `${payload.jenis_darurat} — ${payload.pengirim_nama} (Rumah ${payload.no_rumah})${
+        payload.catatan?.trim() ? `: ${payload.catatan.trim()}` : ''
+      }`,
+      tag: `homyx-sos-${Date.now()}`,
+      url: '/?tab=darurat',
+      urgency: 'high',
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);

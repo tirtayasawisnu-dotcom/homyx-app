@@ -34,6 +34,7 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPage } from './components/LandingPage';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { PushNotificationToggle } from './components/PushNotificationToggle';
 import { SosFloatingButton } from './components/SosFloatingButton';
 import { TabBeranda } from './components/TabBeranda';
 import { lazyWithRetry } from './utils/chunkRecovery';
@@ -127,6 +128,33 @@ function normalizeRoutePath(pathname: string): string {
   return trimmed || '/';
 }
 
+function resolveTabFromSearch(search: string): {
+  tab: TenantTabId;
+  scrollTarget?: 'laporan' | 'darurat' | 'pengumuman';
+} | null {
+  try {
+    const params = new URLSearchParams(search);
+    const raw = (params.get('tab') || '').trim().toLowerCase();
+    if (!raw) return null;
+    if (raw === 'iuran') return { tab: 'iuran' };
+    if (raw === 'surat') return { tab: 'surat' };
+    if (raw === 'kas') return { tab: 'kas' };
+    if (raw === 'cctv') return { tab: 'cctv' };
+    if (raw === 'warga') return { tab: 'warga' };
+    if (raw === 'pengaturan') return { tab: 'pengaturan' };
+    if (raw === 'cms') return { tab: 'cms' };
+    if (raw === 'faq') return { tab: 'faq' };
+    if (raw === 'langganan') return { tab: 'langganan' };
+    if (raw === 'laporan') return { tab: 'beranda', scrollTarget: 'laporan' };
+    if (raw === 'darurat') return { tab: 'beranda', scrollTarget: 'darurat' };
+    if (raw === 'pengumuman') return { tab: 'beranda', scrollTarget: 'pengumuman' };
+    if (raw === 'beranda') return { tab: 'beranda' };
+  } catch {
+    // Ignore malformed query string
+  }
+  return null;
+}
+
 function TenantPortal() {
   const {
     user,
@@ -149,7 +177,13 @@ function TenantPortal() {
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizeRoutePath(window.location.pathname)
   );
-  const [activeTab, setActiveTab] = useState<TenantTabId>('beranda');
+  const [activeTab, setActiveTab] = useState<TenantTabId>(() => {
+    const resolved = resolveTabFromSearch(window.location.search);
+    return resolved?.tab || 'beranda';
+  });
+  const [pendingScrollTarget, setPendingScrollTarget] = useState<
+    'laporan' | 'darurat' | 'pengumuman' | null
+  >(() => resolveTabFromSearch(window.location.search)?.scrollTarget || null);
   const [showBugModal, setShowBugModal] = useState(false);
   const [showChangePinModal, setShowChangePinModal] = useState(false);
   const canChangePin = useMemo(() => canUserChangePin(user), [user]);
@@ -175,10 +209,30 @@ function TenantPortal() {
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(normalizeRoutePath(window.location.pathname));
+      const resolved = resolveTabFromSearch(window.location.search);
+      if (resolved) {
+        setActiveTab(resolved.tab);
+        setPendingScrollTarget(resolved.scrollTarget || null);
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    if (!pendingScrollTarget || !perumahan || activeTab !== 'beranda') return;
+    const timer = window.setTimeout(() => {
+      if (pendingScrollTarget === 'laporan') {
+        document
+          .getElementById('daftar-laporan-warga')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      setPendingScrollTarget(null);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [pendingScrollTarget, perumahan, activeTab]);
 
   const navigateTo = useCallback((path: string) => {
     const normalized = normalizeRoutePath(path);
@@ -223,6 +277,34 @@ function TenantPortal() {
     currentWarga?.no_rumah ||
     ''
   ).trim();
+
+  const wargaNotifStorageKey =
+    user && perumahanId ? `homyx_warga_notif_last_read_${perumahanId}_${user.uid}` : '';
+  const [wargaNotifReadAt, setWargaNotifReadAt] = useState<number>(0);
+
+  useEffect(() => {
+    if (!wargaNotifStorageKey) {
+      setWargaNotifReadAt(0);
+      return;
+    }
+    try {
+      const saved = Number(window.localStorage.getItem(wargaNotifStorageKey) || '0');
+      setWargaNotifReadAt(Number.isFinite(saved) && saved > 0 ? saved : 0);
+    } catch {
+      setWargaNotifReadAt(0);
+    }
+  }, [wargaNotifStorageKey]);
+
+  const markWargaNotificationsRead = useCallback(() => {
+    const nowMs = Date.now();
+    setWargaNotifReadAt(nowMs);
+    if (!wargaNotifStorageKey) return;
+    try {
+      window.localStorage.setItem(wargaNotifStorageKey, String(nowMs));
+    } catch {
+      // Ignore storage quota / private mode error
+    }
+  }, [wargaNotifStorageKey]);
 
   // Subscribe to per-tenant collections strictly scoped to user's role & limit(50)
   useEffect(() => {
@@ -715,6 +797,194 @@ function TenantPortal() {
       role === 'sekretaris' ||
       role === 'bendahara' ||
       role === 'pengurus';
+    const isWarga = role === 'warga';
+
+    if (isWarga && user) {
+      const wargaItems: DashboardNotificationItem[] = [];
+      const userKkNorm = currentUserNoKk.trim().toLowerCase();
+      const userRumahNorm = (currentWarga?.no_rumah || '').trim().toLowerCase();
+
+      const belongsToWargaHousehold = (docUid?: string, docNoKk?: string, docNoRumah?: string) => {
+        if (docUid && docUid === user.uid) return true;
+        if (userKkNorm && docNoKk && docNoKk.trim().toLowerCase() === userKkNorm) return true;
+        if (userRumahNorm && docNoRumah && docNoRumah.trim().toLowerCase() === userRumahNorm) {
+          return true;
+        }
+        return false;
+      };
+
+      // 1. Pengumuman terbaru lingkungan (maks 10 terbaru)
+      const latestAnnouncements = [...pengumumanList]
+        .sort((a, b) => (b.created_at?.toMillis?.() ?? 0) - (a.created_at?.toMillis?.() ?? 0))
+        .slice(0, 10);
+      for (const info of latestAnnouncements) {
+        const ts = info.created_at?.toMillis?.() ?? 0;
+        wargaItems.push({
+          id: `warga_pengumuman_${info.id}`,
+          category: 'pengumuman',
+          title: info.penting ? `[Penting] ${info.judul}` : info.judul,
+          description: info.isi,
+          meta: info.author_nama ? `Oleh ${info.author_nama}` : 'Pengumuman Pengurus',
+          timeLabel: info.created_at ? formatDateTimeId(info.created_at) : undefined,
+          timestampMs: ts,
+          unread: ts > wargaNotifReadAt,
+          actionLabel: 'Baca',
+          onClick: () => {
+            markWargaNotificationsRead();
+            setActiveTab('beranda');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          },
+        });
+      }
+
+      // 2. Status Tagihan Iuran belum bayar / ditolak (khusus KK warga ini)
+      const wargaUnpaidBills = tagihanList.filter(
+        (t) =>
+          (t.status === 'belum_bayar' || t.status === 'ditolak') &&
+          belongsToWargaHousehold(t.uid_warga, t.no_kk, t.no_rumah)
+      );
+      for (const t of wargaUnpaidBills.slice(0, 8)) {
+        const ts = t.updated_at?.toMillis?.() ?? t.created_at?.toMillis?.() ?? 0;
+        const bulanNama = NAMA_BULAN_ID[(t.bulan || 1) - 1] || '';
+        const nominal = Number(t.total_nominal ?? t.nominal ?? 0);
+        wargaItems.push({
+          id: `warga_tagihan_${t.id}`,
+          category: 'iuran',
+          title:
+            t.status === 'ditolak'
+              ? `Bukti Iuran Ditolak — ${bulanNama} ${t.tahun}`
+              : `Tagihan Iuran Belum Lunas — ${bulanNama} ${t.tahun}`,
+          description:
+            t.status === 'ditolak'
+              ? 'Bukti pembayaran perlu diperiksa & diunggah ulang di menu Iuran.'
+              : t.keterangan || `Tagihan iuran lingkungan periode ${bulanNama} ${t.tahun}.`,
+          meta: formatRupiah(nominal),
+          timeLabel: t.updated_at
+            ? formatDateTimeId(t.updated_at)
+            : t.created_at
+            ? formatDateTimeId(t.created_at)
+            : undefined,
+          timestampMs: ts,
+          unread: ts > wargaNotifReadAt || wargaNotifReadAt === 0,
+          actionLabel: 'Bayar / Cek',
+          onClick: () => {
+            markWargaNotificationsRead();
+            setActiveTab('iuran');
+          },
+        });
+      }
+
+      // 2b. Iuran yang baru dikonfirmasi LUNAS (maks 6 terbaru)
+      const wargaPaidIuran = iuranList
+        .filter(
+          (p) =>
+            p.status === 'lunas' &&
+            belongsToWargaHousehold(p.uid_warga, p.no_kk, p.no_rumah)
+        )
+        .sort(
+          (a, b) =>
+            (b.updated_at?.toMillis?.() ?? b.created_at?.toMillis?.() ?? 0) -
+            (a.updated_at?.toMillis?.() ?? a.created_at?.toMillis?.() ?? 0)
+        )
+        .slice(0, 6);
+      for (const p of wargaPaidIuran) {
+        const ts = p.updated_at?.toMillis?.() ?? p.created_at?.toMillis?.() ?? 0;
+        const bulanNama = NAMA_BULAN_ID[(p.periode_bulan || 1) - 1] || '';
+        const nominal = Number(p.total_nominal ?? p.nominal ?? 0);
+        wargaItems.push({
+          id: `warga_lunas_${p.id}`,
+          category: 'iuran',
+          title: `Iuran Dikonfirmasi Lunas — ${bulanNama} ${p.periode_tahun}`,
+          description: 'Pembayaran iuran Anda telah diverifikasi lunas dan tercatat di kas lingkungan.',
+          meta: formatRupiah(nominal),
+          timeLabel: p.updated_at
+            ? formatDateTimeId(p.updated_at)
+            : p.created_at
+            ? formatDateTimeId(p.created_at)
+            : undefined,
+          timestampMs: ts,
+          unread: ts > wargaNotifReadAt,
+          actionLabel: 'Lihat Kuitansi',
+          onClick: () => {
+            markWargaNotificationsRead();
+            setActiveTab('iuran');
+          },
+        });
+      }
+
+      // 3. Status Surat Selesai / Disetujui atau Ditolak (milik warga ini)
+      const wargaProcessedSurat = suratList
+        .filter(
+          (s) =>
+            s.pemohon_uid === user.uid &&
+            (s.status === 'disetujui' || s.status === 'ditolak')
+        )
+        .sort(
+          (a, b) =>
+            (b.approved_at?.toMillis?.() ?? b.created_at?.toMillis?.() ?? 0) -
+            (a.approved_at?.toMillis?.() ?? a.created_at?.toMillis?.() ?? 0)
+        )
+        .slice(0, 8);
+      for (const s of wargaProcessedSurat) {
+        const ts = s.approved_at?.toMillis?.() ?? s.created_at?.toMillis?.() ?? 0;
+        const isApproved = s.status === 'disetujui';
+        wargaItems.push({
+          id: `warga_surat_${s.id}`,
+          category: 'surat',
+          title: isApproved
+            ? `Surat Siap — ${s.jenis_surat}`
+            : `Pengajuan Surat Ditolak — ${s.jenis_surat}`,
+          description: isApproved
+            ? `Surat bernomor ${s.nomor_surat || '-'} telah disetujui pengurus dan siap diunduh/dicetak.`
+            : s.catatan_pengurus || 'Pengajuan surat ditolak pengurus. Cek detail di menu Surat-Menyurat.',
+          meta: s.nomor_surat ? `No. ${s.nomor_surat}` : s.jenis_surat,
+          timeLabel: s.approved_at
+            ? formatDateTimeId(s.approved_at)
+            : s.created_at
+            ? formatDateTimeId(s.created_at)
+            : undefined,
+          timestampMs: ts,
+          unread: ts > wargaNotifReadAt,
+          actionLabel: 'Buka Surat',
+          onClick: () => {
+            markWargaNotificationsRead();
+            setActiveTab('surat');
+          },
+        });
+      }
+
+      wargaItems.sort((a, b) => b.timestampMs - a.timestampMs);
+      const unreadCount = wargaItems.filter((item) => item.unread).length;
+
+      return {
+        center: {
+          items: wargaItems,
+          allowedCategories: ['pengumuman', 'iuran', 'surat'],
+          badgeCount: unreadCount,
+          badgeLabel: 'Baru',
+          onClose: () => {
+            if (unreadCount > 0) {
+              markWargaNotificationsRead();
+            }
+          },
+          onMarkAllRead: markWargaNotificationsRead,
+          emptyMessage:
+            'Belum ada pengumuman baru, tagihan iuran aktif, atau pembaruan surat untuk rumah Anda.',
+          footerContent: (
+            <PushNotificationToggle
+              perumahanId={perumahanId}
+              role={role}
+              nama={currentWarga?.nama || user.displayName || 'Warga'}
+              variant="compact"
+            />
+          ),
+        },
+        activeSosCount: 0,
+        pendingIuranCount: 0,
+        pendingSuratCount: 0,
+        newLaporanCount: 0,
+      };
+    }
 
     if (!isPengurus && !isSecurity) {
       return {
@@ -865,13 +1135,35 @@ function TenantPortal() {
         emptyMessage: isPengurus
           ? 'Tidak ada sinyal darurat, bukti iuran, pengajuan surat, atau laporan baru.'
           : 'Tidak ada sinyal darurat SOS atau laporan keamanan baru.',
+        footerContent: (
+          <PushNotificationToggle
+            perumahanId={perumahanId}
+            role={role}
+            nama={currentWarga?.nama || user?.displayName || 'Pengurus'}
+            variant="compact"
+          />
+        ),
       },
       activeSosCount: activeSos.length,
       pendingIuranCount,
       pendingSuratCount,
       newLaporanCount: newLaporan.length,
     };
-  }, [role, perumahanId, sosAlerts, iuranList, suratList, laporanList]);
+  }, [
+    role,
+    perumahanId,
+    user,
+    currentWarga,
+    currentUserNoKk,
+    sosAlerts,
+    iuranList,
+    tagihanList,
+    suratList,
+    laporanList,
+    pengumumanList,
+    wargaNotifReadAt,
+    markWargaNotificationsRead,
+  ]);
 
   const navGroups = useMemo<DashboardNavGroup[]>(() => {
     if (!role) return [];
@@ -1206,6 +1498,14 @@ function TenantPortal() {
         onSignOut={() => void signOutUser()}
         onOpenBugReport={() => setShowBugModal(true)}
         onOpenChangePin={canChangePin ? () => setShowChangePinModal(true) : undefined}
+        accountMenuExtra={
+          <PushNotificationToggle
+            perumahanId={perumahan.id}
+            role={mapping.role}
+            nama={currentWarga?.nama || user.displayName || user.email || 'Pengguna'}
+            variant="compact"
+          />
+        }
         notificationCenter={dashboardNotifications.center}
         topNotices={topNotices}
         pageSubtitle={`${perumahan.nama_perumahan} · ${workspaceMeta}`}
