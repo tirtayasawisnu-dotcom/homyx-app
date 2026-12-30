@@ -6,6 +6,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import {
+  AlertCircle,
   Bug,
   Camera,
   CreditCard,
@@ -13,6 +14,7 @@ import {
   HelpCircle,
   History,
   Home,
+  Info,
   Newspaper,
   Receipt,
   Settings,
@@ -155,6 +157,20 @@ function resolveTabFromSearch(search: string): {
   return null;
 }
 
+type WargaPayReturnStatus = 'return' | 'cancel';
+
+function resolveWargaPayReturnStatus(search: string): WargaPayReturnStatus | null {
+  try {
+    const params = new URLSearchParams(search);
+    const raw = (params.get('warga_pay') || '').trim().toLowerCase();
+    if (raw === 'return') return 'return';
+    if (raw === 'cancel') return 'cancel';
+  } catch {
+    // Ignore malformed query string
+  }
+  return null;
+}
+
 function TenantPortal() {
   const {
     user,
@@ -177,9 +193,14 @@ function TenantPortal() {
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizeRoutePath(window.location.pathname)
   );
+  const [wargaPayBanner, setWargaPayBanner] = useState<WargaPayReturnStatus | null>(() =>
+    resolveWargaPayReturnStatus(window.location.search)
+  );
   const [activeTab, setActiveTab] = useState<TenantTabId>(() => {
     const resolved = resolveTabFromSearch(window.location.search);
-    return resolved?.tab || 'beranda';
+    if (resolved?.tab) return resolved.tab;
+    if (resolveWargaPayReturnStatus(window.location.search)) return 'langganan';
+    return 'beranda';
   });
   const [pendingScrollTarget, setPendingScrollTarget] = useState<
     'laporan' | 'darurat' | 'pengumuman' | null
@@ -189,6 +210,21 @@ function TenantPortal() {
   const canChangePin = useMemo(() => canUserChangePin(user), [user]);
   const [loadingStuck, setLoadingStuck] = useState(false);
   const isPlayStoreCompanion = useMemo(() => isAndroidPlayStoreCompanionMode(), []);
+
+  useEffect(() => {
+    if (!wargaPayBanner) return;
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('warga_pay')) {
+        url.searchParams.delete('warga_pay');
+        const nextSearch = url.searchParams.toString();
+        const nextUrl = `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // Ignore URL manipulation failure
+    }
+  }, [wargaPayBanner]);
 
   const isWaitingStartup =
     !isAuthReady ||
@@ -210,9 +246,15 @@ function TenantPortal() {
     const handlePopState = () => {
       setCurrentPath(normalizeRoutePath(window.location.pathname));
       const resolved = resolveTabFromSearch(window.location.search);
+      const payStatus = resolveWargaPayReturnStatus(window.location.search);
+      if (payStatus) {
+        setWargaPayBanner(payStatus);
+      }
       if (resolved) {
         setActiveTab(resolved.tab);
         setPendingScrollTarget(resolved.scrollTarget || null);
+      } else if (payStatus) {
+        setActiveTab('langganan');
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -1463,6 +1505,43 @@ function TenantPortal() {
       {isOffline && (
         <div className="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800 px-4 sm:px-6 py-2.5 text-xs text-amber-950 dark:text-amber-100 no-print">
           Peringatan: Tidak dapat terhubung ke Cloud Firestore. Periksa koneksi internet atau konfigurasi Firebase Anda.
+        </div>
+      )}
+
+      {wargaPayBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`border-b px-4 sm:px-6 py-3 flex items-start sm:items-center justify-between gap-3 text-xs sm:text-sm no-print ${
+            wargaPayBanner === 'return'
+              ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-200 dark:border-sky-800 text-sky-950 dark:text-sky-100'
+              : 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-950 dark:text-amber-100'
+          }`}
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            {wargaPayBanner === 'return' ? (
+              <Info className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+            )}
+            <span className="min-w-0 break-words leading-relaxed">
+              {wargaPayBanner === 'return'
+                ? 'Anda kembali dari halaman pembayaran. Jika Anda sudah melunasi tagihan, langganan perumahan akan aktif otomatis dalam beberapa detik. Jika dibatalkan atau belum dibayar, tidak ada langganan yang diaktifkan.'
+                : 'Pembayaran dibatalkan. Tidak ada langganan perumahan yang diaktifkan.'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setWargaPayBanner(null)}
+            aria-label="Tutup pemberitahuan pembayaran"
+            className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg shrink-0 cursor-pointer ${
+              wargaPayBanner === 'return'
+                ? 'hover:bg-sky-100 dark:hover:bg-sky-900/50'
+                : 'hover:bg-amber-100 dark:hover:bg-amber-900/50'
+            }`}
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
