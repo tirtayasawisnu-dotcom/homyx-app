@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
-import { Building2, CreditCard, Loader2, ShieldCheck } from 'lucide-react';
+import { Building2, CheckCircle2, CreditCard, Loader2, QrCode, ShieldCheck } from 'lucide-react';
 import { auth, db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import {
@@ -8,6 +8,7 @@ import {
   createDokuWargaCheckout,
   DOKU_VA_ADMIN_FEE,
   ENABLE_DOKU_WARGA_CHECKOUT,
+  type DokuWargaPaymentMethod,
 } from '../services/billingService';
 import { countUniqueActiveKkForPerumahan } from '../services/perumahanService';
 import type {
@@ -47,6 +48,7 @@ export function TabLangganan({
 }: TabLanggananProps) {
   const isPlayStoreCompanion = useMemo(() => isAndroidPlayStoreCompanionMode(), []);
   const [paket, setPaket] = useState<'bulanan' | 'tahunan'>('bulanan');
+  const [paymentMethod, setPaymentMethod] = useState<DokuWargaPaymentMethod>('qris');
   const [isCreatingDoku, setIsCreatingDoku] = useState(false);
   const [dokuError, setDokuError] = useState<string | null>(null);
   const [history, setHistory] = useState<PembayaranLangganan[]>([]);
@@ -99,7 +101,9 @@ export function TabLangganan({
   }
 
   const calc = calculateSubscriptionFee(kkAktif, paket, billingConfig);
-  const totalWithDokuAdmin = calc.totalTagihan + DOKU_VA_ADMIN_FEE;
+  const subtotal = calc.totalTagihan;
+  const adminFee = paymentMethod === 'qris' ? 0 : DOKU_VA_ADMIN_FEE;
+  const totalAmount = subtotal + adminFee;
 
   const handleDokuCheckout = async () => {
     setIsCreatingDoku(true);
@@ -119,12 +123,13 @@ export function TabLangganan({
         jumlahKkAktif: calc.jumlahKk,
         payerName,
         payerEmail,
+        paymentMethod,
         returnOrigin: window.location.origin,
       });
 
       const safeUrl = sanitizeSafeHttpUrl(result.paymentUrl);
       if (!safeUrl || !safeUrl.startsWith('https://')) {
-        throw new Error('Tautan pembayaran DOKU tidak valid.');
+        throw new Error('Tautan pembayaran tidak valid.');
       }
 
       window.location.assign(safeUrl);
@@ -132,7 +137,9 @@ export function TabLangganan({
       setDokuError(
         err instanceof Error
           ? err.message
-          : 'Gagal memulai pembayaran Virtual Account DOKU. Silakan coba lagi.'
+          : paymentMethod === 'qris'
+          ? 'Gagal memulai pembayaran QRIS. Silakan coba lagi.'
+          : 'Gagal memulai pembayaran Virtual Account Bank. Silakan coba lagi.'
       );
       setIsCreatingDoku(false);
     }
@@ -190,12 +197,107 @@ export function TabLangganan({
             </button>
           </div>
 
+          {/* Pilihan Metode Pembayaran (QRIS vs Virtual Account Bank) */}
+          <div className="space-y-2.5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Pilih Metode Pembayaran
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                aria-pressed={paymentMethod === 'qris'}
+                onClick={() => {
+                  setPaymentMethod('qris');
+                  setDokuError(null);
+                }}
+                className={`p-4 rounded-xl border text-left cursor-pointer transition-all space-y-2 ${
+                  paymentMethod === 'qris'
+                    ? 'border-emerald-700 dark:border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/45 ring-1 ring-emerald-700/20 dark:ring-emerald-500/30'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0 ${
+                        paymentMethod === 'qris'
+                          ? 'bg-emerald-700 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <QrCode className="w-4 h-4" />
+                    </span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      QRIS
+                    </span>
+                  </div>
+                  {paymentMethod === 'qris' && (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-block px-2 py-0.5 text-[11px] font-semibold rounded bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800">
+                    Bebas Biaya Admin
+                  </span>
+                  <span className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                    (Rp 0)
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Semua e-Wallet &amp; Mobile Banking
+                </p>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={paymentMethod === 'va'}
+                onClick={() => {
+                  setPaymentMethod('va');
+                  setDokuError(null);
+                }}
+                className={`p-4 rounded-xl border text-left cursor-pointer transition-all space-y-2 ${
+                  paymentMethod === 'va'
+                    ? 'border-emerald-700 dark:border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/45 ring-1 ring-emerald-700/20 dark:ring-emerald-500/30'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0 ${
+                        paymentMethod === 'va'
+                          ? 'bg-emerald-700 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <Building2 className="w-4 h-4" />
+                    </span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      Virtual Account Bank
+                    </span>
+                  </div>
+                  {paymentMethod === 'va' && (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  )}
+                </div>
+                <div>
+                  <span className="inline-block px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                    +Rp 4.500
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Transfer antar bank (BCA, Mandiri, BRI, BNI, Permata, dll.)
+                </p>
+              </button>
+            </div>
+          </div>
+
           {/* Transparent Cost Breakdown */}
           <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-2.5 text-sm">
             <div className="flex items-start justify-between gap-3">
               <div className="text-slate-600 dark:text-slate-300 min-w-0">
                 <div>
-                  Subtotal (
+                  Tagihan Langganan (
                   <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                     {calc.jumlahKk}
                   </span>{' '}
@@ -206,44 +308,61 @@ export function TabLangganan({
                 </p>
               </div>
               <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 shrink-0">
-                {formatRupiah(calc.totalTagihan)}
+                {formatRupiah(subtotal)}
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-3 text-slate-600 dark:text-slate-300">
-              <span>Biaya Admin Virtual Account</span>
-              <span className="font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200 shrink-0">
-                {formatRupiah(DOKU_VA_ADMIN_FEE)}
+              <span>
+                Biaya Admin ({paymentMethod === 'qris' ? 'QRIS' : 'Virtual Account Bank'})
               </span>
+              {adminFee === 0 ? (
+                <span className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                  Rp 0 (Gratis)
+                </span>
+              ) : (
+                <span className="font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200 shrink-0">
+                  {formatRupiah(adminFee)}
+                </span>
+              )}
             </div>
 
             <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Total Bayar Virtual Account
+                  Total Bayar
                 </p>
                 <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                  Paket {paket === 'tahunan' ? 'Tahunan (365 Hari)' : 'Bulanan (30 Hari)'}
+                  Paket {paket === 'tahunan' ? 'Tahunan (365 Hari)' : 'Bulanan (30 Hari)'} ·{' '}
+                  {paymentMethod === 'qris' ? 'QRIS' : 'Virtual Account Bank'}
                 </p>
               </div>
               <p className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
-                {formatRupiah(totalWithDokuAdmin)}
+                {formatRupiah(totalAmount)}
               </p>
             </div>
           </div>
 
-          {/* Official Payment Method: Virtual Account DOKU (Auto-Verified) */}
+          {/* Automatic Checkout Action */}
           <div className="p-4 sm:p-5 bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-3.5">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
-                <Building2 className="w-4 h-4" />
+                {paymentMethod === 'qris' ? (
+                  <QrCode className="w-4 h-4" />
+                ) : (
+                  <Building2 className="w-4 h-4" />
+                )}
               </div>
               <div className="min-w-0 space-y-0.5">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Virtual Account DOKU (Otomatis Terverifikasi)
+                  {paymentMethod === 'qris'
+                    ? 'QRIS Otomatis (Bebas Biaya Admin)'
+                    : 'Virtual Account Bank (Otomatis Terverifikasi)'}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Bayar melalui Virtual Account BCA, Mandiri, BRI, BNI, BSI, Permata, atau bank lainnya. Masa aktif perumahan langsung diperpanjang otomatis tanpa perlu unggah bukti transfer.
+                  {paymentMethod === 'qris'
+                    ? 'Pindai kode QRIS dari GoPay, OVO, DANA, ShopeePay, LinkAja, atau aplikasi Mobile Banking bank mana pun. Masa aktif perumahan langsung diperpanjang otomatis tanpa perlu unggah bukti transfer.'
+                    : 'Bayar melalui Virtual Account BCA, Mandiri, BRI, BNI, BSI, Permata, atau bank lainnya. Masa aktif perumahan langsung diperpanjang otomatis tanpa perlu unggah bukti transfer.'}
                 </p>
               </div>
             </div>
@@ -263,20 +382,26 @@ export function TabLangganan({
               {isCreatingDoku ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Menyiapkan Virtual Account DOKU...</span>
+                  <span>
+                    {paymentMethod === 'qris'
+                      ? 'Menyiapkan Pembayaran QRIS...'
+                      : 'Menyiapkan Virtual Account Bank...'}
+                  </span>
                 </>
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>
-                    Bayar via Virtual Account DOKU — {formatRupiah(totalWithDokuAdmin)}
+                    {paymentMethod === 'qris'
+                      ? `Bayar Otomatis via QRIS — ${formatRupiah(totalAmount)}`
+                      : `Bayar Otomatis via Virtual Account — ${formatRupiah(totalAmount)}`}
                   </span>
                 </>
               )}
             </button>
 
             <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center">
-              Pembayaran diproses aman melalui gerbang pembayaran resmi DOKU dan langsung terverifikasi otomatis.
+              Pembayaran diproses aman secara otomatis dan masa aktif perumahan langsung diperpanjang setelah lunas.
             </p>
           </div>
         </div>

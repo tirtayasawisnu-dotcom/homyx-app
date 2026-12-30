@@ -35,6 +35,8 @@ export const DEFAULT_BILLING_CONFIG: PlatformBillingConfig = {
   email_admin_pusat: 'halo@homyx.id',
 };
 
+export type DokuWargaPaymentMethod = 'qris' | 'va';
+
 export interface CreateDokuWargaCheckoutInput {
   perumahanId: string;
   namaPerumahan: string;
@@ -42,6 +44,7 @@ export interface CreateDokuWargaCheckoutInput {
   jumlahKkAktif: number;
   payerName: string;
   payerEmail: string;
+  paymentMethod: DokuWargaPaymentMethod;
   returnOrigin?: string;
 }
 
@@ -77,6 +80,9 @@ export async function createDokuWargaCheckout(
     input.returnOrigin ||
     (typeof window !== 'undefined' ? window.location.origin : 'https://warga.homyx.id');
 
+  const paymentMethod: DokuWargaPaymentMethod = input.paymentMethod === 'va' ? 'va' : 'qris';
+  const methodLabel = paymentMethod === 'qris' ? 'QRIS' : 'Virtual Account Bank';
+
   const response = await fetch(`${safeBase.replace(/\/+$/, '')}/warga/create-checkout`, {
     method: 'POST',
     headers: {
@@ -90,6 +96,7 @@ export async function createDokuWargaCheckout(
       jumlahKkAktif: Math.max(1, Math.round(input.jumlahKkAktif)),
       payerName: input.payerName.trim() || 'Pengurus',
       payerEmail: input.payerEmail.trim() || currentUser.email || '',
+      paymentMethod,
       returnOrigin,
     }),
   });
@@ -113,8 +120,8 @@ export async function createDokuWargaCheckout(
     }
     throw new Error(
       errDetail
-        ? `Gagal membuat tagihan Virtual Account DOKU: ${errDetail}`
-        : `Gagal membuat tagihan Virtual Account DOKU (HTTP ${response.status}).`
+        ? `Gagal membuat tagihan ${methodLabel}: ${errDetail}`
+        : `Gagal membuat tagihan ${methodLabel} (HTTP ${response.status}).`
     );
   }
 
